@@ -1,0 +1,116 @@
+"""Query-understanding tests.
+
+The whole safety argument for turning phrases into filters is that detection is
+validated against the vocabulary actually present in the index. These tests pin
+that: an unknown code must never become a filter, because a filter for a code no
+document declares silently reduces the result set to nothing.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from cite.query import parse_district_filters
+from cite.sources.legistar import parse_districts
+
+VOCAB = frozenset({"R", "R-1", "R-2", "R-4", "R-2F", "AR-1", "AR-O", "CPD", "PUD-6",
+                   "L-C-4", "C-4", "SR", "M", "L-M", "ARLD"})
+
+
+# ----------------------------------------------------------------------
+# Extraction at ingest
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        (
+            "To rezone 106 W. CASTLE ROAD. (43207), being 5.64 acres, From: SR, "
+            "Suburban Residential District, To: AR-1, Apartment Residential District.",
+            {"from_district": "SR", "to_district": "AR-1"},
+        ),
+        (
+            "From: C-4, Commercial District and C-5, Commercial District, "
+            "To: CPD, Commercial Planned Development District.",
+            {"from_district": "C-4", "to_district": "CPD"},
+        ),
+        (
+            "From: R, Rural District, To: PUD-6, Planned Unit Development District.",
+            {"from_district": "R", "to_district": "PUD-6"},
+        ),
+        (
+            "From: L-C-4, Limited Commercial District, To: L-AR-1, Limited Apartment.",
+            {"from_district": "L-C-4", "to_district": "L-AR-1"},
+        ),
+    ],
+)
+def test_parse_districts_extracts_codes(text, expected):
+    assert parse_districts(text) == expected
+
+
+def test_parse_districts_ignores_non_rezonings():
+    """Council variances have no From:/To: clause and must yield nothing."""
+    assert parse_districts(
+        "To grant a Variance from the provisions of Section 3312.49, Required parking."
+    ) == {}
+
+
+def test_parse_districts_handles_line_wrapped_text():
+    assert parse_districts(
+        "From:\n  R-2,\n  Residential District,\n  To:\n  AR-1, Apartment Residential District."
+    ) == {"from_district": "R-2", "to_district": "AR-1"}
+
+
+def test_parse_districts_survives_junk():
+    for junk in ("", "From: To:", "no clause here at all"):
+        assert isinstance(parse_districts(junk), dict)
+
+
+# ----------------------------------------------------------------------
+# Detection at query time
+# ----------------------------------------------------------------------
+
+def test_detects_target_district():
+    assert parse_district_filters(
+        "Which property was rezoned to R-4, Residential District?", VOCAB
+    ) == {"to_district": "R-4"}
+
+
+def test_detects_both_sides():
+    found = parse_district_filters("what went from R-2 to AR-1 last year", VOCAB)
+    assert found == {"from_district": "R-2", "to_district": "AR-1"}
+
+
+def test_detection_is_case_insensitive():
+    assert parse_district_filters("anything rezoned to cpd?", VOCAB) == {"to_district": "CPD"}
+
+
+def test_unknown_code_is_never_filtered_on():
+    """The safety property. A filter for a code no document declares would
+    silently return zero results, so an unrecognised token must be ignored."""
+    assert parse_district_filters("was anything rezoned to Z-99?", VOCAB) == {}
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "was anything rezoned to allow apartments",
+        "what did they change it to",
+        "rezoned to a new use",
+        "what happened to my street",
+        "from the city council",
+    ],
+)
+def test_ordinary_prose_produces_no_filter(query):
+    """False positives are the real danger: reading 'to a' as a district code
+    would filter the corpus down to nothing on a perfectly normal question."""
+    assert parse_district_filters(query, VOCAB) == {}
+
+
+def test_empty_vocabulary_disables_filtering():
+    """Before any attributes are indexed, filtering must be a no-op."""
+    assert parse_district_filters("rezoned to R-4", frozenset()) == {}
+
+
+def test_no_query_is_safe():
+    assert parse_district_filters("", VOCAB) == {}

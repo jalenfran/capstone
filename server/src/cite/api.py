@@ -1,0 +1,281 @@
+"""HTTP API for the web front-end.
+
+    make api     (or: uvicorn cite.api:app --reload --port 8000)
+
+WHY SERVER-SENT EVENTS
+----------------------
+A local model takes 8-25 seconds to write an answer. Retrieval takes about
+70 milliseconds. Holding a blank screen for the full generation -- which is what
+a plain request/response endpoint forces -- wastes the fact that we know the
+sources almost immediately.
+
+So `/api/ask` streams. It emits the citations first, then answer tokens as they
+are produced. The UI can render the entire sources panel while the model is
+still writing, which makes the wait feel like work happening rather than a hang.
+
+SSE rather than WebSockets because the traffic is one-directional and SSE
+survives proxies, reconnects on its own, and needs no protocol handshake.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .config import settings
+from .embeddings import get_embedder
+from .esindex import hybrid_search, make_client
+from .llm import get_llm
+from .rag import answer_question_stream
+from .security import sanitize_query
+
+log = logging.getLogger(__name__)
+
+app = FastAPI(
+    title="Cite Columbus API",
+    version="0.1.0",
+    description="Civic RAG over City of Columbus public records.",
+)
+
+# The Vite dev server runs on a different origin. In production the frontend is
+# built to static files and served from this same origin, so this is dev-only
+# convenience rather than a permanent hole.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+# ----------------------------------------------------------------------
+# Lazily-built singletons
+# ----------------------------------------------------------------------
+_backends: dict[str, Any] = {}
+
+
+def backends():
+    """Elasticsearch client, embedder, and LLM. Built once, reused."""
+    if not _backends:
+        _backends["es"] = make_client(settings.es_url)
+        _backends["embedder"] = get_embedder(settings.embedder)
+        _backends["llm"] = get_llm(settings.llm or None)
+    return _backends["es"], _backends["embedder"], _backends["llm"]
+
+
+# ----------------------------------------------------------------------
+# Schemas
+# ----------------------------------------------------------------------
+Tier = Literal["official", "community"]
+
+
+class AskRequest(BaseModel):
+    question: str = Field(max_length=2000)
+    k: int = Field(default=settings.top_k, ge=1, le=12)
+    tiers: list[Tier] | None = None
+    community_weight: float = Field(default=0.55, ge=0.0, le=1.0)
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(max_length=2000)
+    k: int = Field(default=6, ge=1, le=25)
+    tiers: list[Tier] | None = None
+
+
+# ----------------------------------------------------------------------
+# Routes
+# ----------------------------------------------------------------------
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/status")
+def status() -> dict[str, Any]:
+    """Everything the UI needs to render its status rail and empty states.
+
+    Never raises: a degraded backend must produce a UI that explains what is
+    wrong, not a spinner that hangs forever.
+    """
+    payload: dict[str, Any] = {
+        "elasticsearch": {"url": settings.es_url, "reachable": False},
+        "index": {"name": settings.index, "exists": False, "chunks": 0, "tiers": {}, "sources": {}},
+        "llm": None,
+        "embedder": None,
+    }
+
+    try:
+        es, embedder, llm = backends()
+    except Exception as exc:
+        payload["error"] = f"backend init failed: {exc}"
+        return payload
+
+    payload["llm"] = getattr(llm, "name", None)
+    payload["embedder"] = {
+        "name": getattr(embedder, "model_name", "?"),
+        "dimensions": getattr(embedder, "dimensions", 0),
+    }
+
+    try:
+        payload["elasticsearch"]["reachable"] = bool(es.ping())
+    except Exception:
+        return payload
+
+    if not payload["elasticsearch"]["reachable"]:
+        return payload
+
+    try:
+        if not es.indices.exists(index=settings.index):
+            return payload
+        payload["index"]["exists"] = True
+        payload["index"]["chunks"] = es.count(index=settings.index)["count"]
+        aggs = es.search(
+            index=settings.index,
+            size=0,
+            aggs={
+                "tiers": {"terms": {"field": "tier"}},
+                "sources": {"terms": {"field": "source"}},
+            },
+        )
+        payload["index"]["tiers"] = {
+            b["key"]: b["doc_count"] for b in aggs["aggregations"]["tiers"]["buckets"]
+        }
+        payload["index"]["sources"] = {
+            b["key"]: b["doc_count"] for b in aggs["aggregations"]["sources"]["buckets"]
+        }
+    except Exception as exc:
+        payload["error"] = str(exc)
+
+    return payload
+
+
+def _sse(events: Iterator[dict[str, Any]]) -> Iterator[str]:
+    """Serialize events as SSE frames."""
+    for event in events:
+        yield f"data: {json.dumps(event)}\n\n"
+
+
+@app.post("/api/ask")
+def ask(request: AskRequest) -> StreamingResponse:
+    """Stream an answer. Citations arrive first, then tokens.
+
+    Input is sanitized inside the RAG layer, so a hostile question produces a
+    normal (possibly empty) answer rather than an error.
+    """
+    es, embedder, llm = backends()
+
+    events = answer_question_stream(
+        request.question,
+        es,
+        embedder,
+        llm,
+        index=settings.index,
+        k=request.k,
+        tiers=request.tiers,
+        tier_weights={"official": 1.0, "community": request.community_weight},
+    )
+
+    return StreamingResponse(
+        _sse(events),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",  # stop nginx buffering the stream
+        },
+    )
+
+
+@app.post("/api/search")
+def search(request: SearchRequest) -> dict[str, Any]:
+    """Retrieval only -- no generation. Exposes the fusion internals so the UI
+    can show *why* a passage was retrieved, which is the useful thing to look at
+    when tuning or demoing."""
+    es, embedder, _ = backends()
+    clean = sanitize_query(request.query)
+    if clean.is_empty:
+        return {"query": "", "results": [], "warnings": clean.notes}
+
+    hits = hybrid_search(
+        es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers
+    )
+    return {
+        "query": clean.text,
+        "warnings": clean.notes,
+        "results": [
+            {
+                "doc_id": h["_source"].get("doc_id"),
+                "tier": h["_source"].get("tier"),
+                "source": h["_source"].get("source"),
+                "title": h["_source"].get("title"),
+                "snippet": " ".join((h["_source"].get("text") or "").split())[:280],
+                "url": h["_source"].get("url"),
+                "date": h["_source"].get("date"),
+                "status": h["_source"].get("status"),
+                "file_number": h["_source"].get("file_number"),
+                "score": h.get("_rrf_score"),
+                "ranks": h.get("_ranks", {}),
+            }
+            for h in hits
+        ],
+    }
+
+
+# ----------------------------------------------------------------------
+# Static front-end (production)
+# ----------------------------------------------------------------------
+# In development the UI is served by Vite on :5173 and proxies /api here. In
+# production `npm run build` emits web/dist and we serve it from this same
+# origin, which removes CORS from the picture entirely.
+def _find_web_dist() -> Path | None:
+    """Locate the built front-end by walking up from this file.
+
+    Hardcoding a parent depth breaks the moment the package moves (it did:
+    src/cite -> server/src/cite). Walking up finds it regardless of nesting and
+    returns None when the UI has simply not been built yet.
+    """
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "web" / "dist"
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
+_DIST = _find_web_dist()
+
+if _DIST is not None:
+    app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
+
+    @app.get("/")
+    def index() -> FileResponse:
+        return FileResponse(_DIST / "index.html")
+
+    @app.get("/{path:path}")
+    def spa(path: str) -> FileResponse:
+        """Serve real files; fall back to index.html so client routing works.
+
+        Anything under /api never reaches here -- those routes are registered
+        first and FastAPI matches in declaration order.
+        """
+        candidate = (_DIST / path).resolve()
+        if candidate.is_file() and candidate.is_relative_to(_DIST):
+            return FileResponse(candidate)
+        return FileResponse(_DIST / "index.html")
+else:  # pragma: no cover - only when the UI has not been built
+    @app.get("/")
+    def index_missing() -> dict[str, str]:
+        return {
+            "message": "UI not built. Run `make web-build`, or `make dev` for hot reload.",
+            "api_docs": "/docs",
+        }

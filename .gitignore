@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local config (copy .env.example to .env)
+.env
+
+# Raw document store: fetched corpus, rebuildable with `cite fetch`.
+# Can reach hundreds of MB, so it is data rather than source. Share a snapshot
+# by zipping data/raw/ rather than committing it.
+data/
+!data/.gitkeep
+cite-columbus-corpus.tar.gz
+columbus-corpus.tar.gz
+
+# Web front-end
+web/node_modules/
+web/dist/
+web/.vite/
+*.local
+*.log
+
+# macOS
+.DS_Store

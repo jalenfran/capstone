@@ -1,0 +1,203 @@
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { AnswerBody } from "@/components/AnswerBody";
+import { Composer } from "@/components/Composer";
+import { EmptyState } from "@/components/EmptyState";
+import { ProvenanceBanner } from "@/components/ProvenanceBanner";
+import { StatusRail } from "@/components/StatusRail";
+import { SCOPE_TO_TIERS, type Scope } from "@/lib/scope";
+import { SourcesPanel } from "@/components/SourcesPanel";
+import { TopBar } from "@/components/TopBar";
+import { AnswerSkeleton } from "@/components/ui/Skeleton";
+import { Button } from "@/components/ui/Button";
+import { useAsk } from "@/hooks/useAsk";
+import { useStatus } from "@/hooks/useStatus";
+
+/** Backend is unreachable or unusable — say what is wrong and what to run. */
+function BackendDown({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-1 items-center justify-center p-8">
+      <div className="max-w-md">
+        <p className="label-micro text-alert">Backend unavailable</p>
+        <h1 className="mt-3 text-[17px] font-semibold text-text">
+          Nothing is answering on the API
+        </h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">{message}</p>
+        <div className="mt-5 space-y-2 rounded-md border border-line bg-surface p-4">
+          <p className="label-micro text-subtle">Start the stack</p>
+          <pre className="tabular text-[12px] leading-relaxed text-muted">
+            make up{"\n"}make api{"\n"}make ingest
+          </pre>
+        </div>
+        <Button variant="secondary" className="mt-5" onClick={onRetry}>
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function NoIndex() {
+  return (
+    <div className="max-w-md">
+      <p className="label-micro text-alert">Empty index</p>
+      <h1 className="mt-3 text-[17px] font-semibold text-text">No records indexed yet</h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+        The search backend is running but holds no documents, so there is nothing to
+        answer from.
+      </p>
+      <pre className="tabular mt-4 rounded-md border border-line bg-surface p-4 text-[12px] leading-relaxed text-muted">
+        make ingest{"\n"}make ingest-reddit
+      </pre>
+    </div>
+  );
+}
+
+export default function App() {
+  const { status, loading: statusLoading, error: statusError, refresh } = useStatus();
+  const { state, ask, stop, reset } = useAsk();
+
+  const [draft, setDraft] = useState("");
+  const [scope, setScope] = useState<Scope>("all");
+  const [topK, setTopK] = useState(6);
+  const [communityWeight, setCommunityWeight] = useState(0.55);
+
+  const answerRef = useRef<HTMLDivElement>(null);
+
+  // Follow the stream, but only while the reader is already at the bottom —
+  // yanking the viewport away from someone who scrolled up to read a citation
+  // is worse than not following at all.
+  useEffect(() => {
+    const el = answerRef.current;
+    if (!el || state.status !== "streaming") return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (nearBottom) el.scrollTop = el.scrollHeight;
+  }, [state.answer, state.status]);
+
+  const busy = state.status === "retrieving" || state.status === "streaming";
+  const indexReady = Boolean(status?.index.exists);
+  const backendDown = Boolean(statusError) || (status ? !status.elasticsearch.reachable : false);
+
+  function submit() {
+    const question = draft.trim();
+    if (!question) return;
+    void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+  }
+
+  function pickExample(question: string) {
+    setDraft(question);
+    void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+  }
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg">
+      <TopBar status={status} />
+
+      <div className="flex min-h-0 flex-1">
+        <StatusRail
+          status={status}
+          loading={statusLoading}
+          scope={scope}
+          onScopeChange={setScope}
+          topK={topK}
+          onTopKChange={setTopK}
+          communityWeight={communityWeight}
+          onCommunityWeightChange={setCommunityWeight}
+          disabled={backendDown}
+        />
+
+        {backendDown ? (
+          <BackendDown
+            message={statusError ?? "Elasticsearch is not reachable from the API."}
+            onRetry={() => void refresh()}
+          />
+        ) : (
+          <>
+            {/* Main column. max-w keeps the measure readable; it is left-aligned
+                inside a wider column rather than centred in the viewport. */}
+            <main className="flex min-w-0 flex-1 flex-col">
+              <div ref={answerRef} className="flex-1 overflow-y-auto px-8 py-8">
+                <div className="max-w-[680px]">
+                  {!indexReady && !statusLoading ? (
+                    <NoIndex />
+                  ) : state.status === "idle" ? (
+                    <EmptyState onPick={pickExample} />
+                  ) : (
+                    <article className="space-y-5">
+                      <div>
+                        <h2 className="label-micro text-subtle">Question</h2>
+                        <p className="mt-2 text-[15px] font-medium leading-snug text-text">
+                          {state.question}
+                        </p>
+                      </div>
+
+                      {state.status === "error" ? (
+                        <div className="flex gap-3 rounded-md border border-alert/30 bg-alert-dim px-4 py-3">
+                          <AlertCircle className="mt-px h-4 w-4 shrink-0 text-alert" />
+                          <p className="text-[13px] leading-relaxed text-muted">{state.error}</p>
+                        </div>
+                      ) : (
+                        <>
+                          <ProvenanceBanner
+                            official={state.officialCount}
+                            community={state.communityCount}
+                          />
+
+                          {state.status === "retrieving" || !state.answer ? (
+                            <AnswerSkeleton />
+                          ) : (
+                            <AnswerBody
+                              text={state.answer}
+                              streaming={state.status === "streaming"}
+                            />
+                          )}
+                        </>
+                      )}
+
+                      {state.warnings.length > 0 && (
+                        <ul className="space-y-1 border-t border-line pt-4">
+                          {state.warnings.map((warning) => (
+                            <li key={warning} className="text-[11px] leading-snug text-subtle">
+                              {warning}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {state.status === "done" && (
+                        <Button variant="ghost" size="sm" onClick={reset} className="-ml-3">
+                          Ask something else
+                        </Button>
+                      )}
+                    </article>
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0 border-t border-line bg-bg px-8 py-4">
+                <div className="max-w-[680px]">
+                  <Composer
+                    value={draft}
+                    onChange={setDraft}
+                    onSubmit={submit}
+                    onStop={stop}
+                    busy={busy}
+                    disabled={!indexReady}
+                  />
+                </div>
+              </div>
+            </main>
+
+            <SourcesPanel
+              citations={state.citations}
+              loading={state.status === "retrieving"}
+              hasAsked={state.status !== "idle"}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
