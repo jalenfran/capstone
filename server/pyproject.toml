@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cite-columbus"
+version = "0.1.0"
+description = "Retrieval-augmented question answering over City of Columbus, Ohio public records"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "CSE 5914 Team" }]
+keywords = ["rag", "elasticsearch", "civic-tech", "columbus"]
+
+dependencies = [
+    "elasticsearch>=8.15,<9",   # matches the ES 8.15 container in docker-compose.yml
+    "model2vec>=0.3",           # fallback embeddings: no torch, ~30MB
+    "numpy>=1.26",
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+# Cloud LLM providers. Not needed when using local Ollama (the default).
+gemini = ["google-genai>=1.0"]
+groq = ["groq>=0.11"]
+# Higher-quality embeddings at the cost of a ~2.5GB PyTorch install.
+minilm = ["sentence-transformers>=3.0"]
+
+[project.scripts]
+cite = "cite.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # long lines are usually explanatory comments we want to keep
