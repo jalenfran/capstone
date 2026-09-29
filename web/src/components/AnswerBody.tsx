@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const TOKEN = /(\*\*[^*]+\*\*|\[\d+\])/g;
 
-function Inline({ text }: { text: string }) {
+function Inline({ text, onCite }: { text: string; onCite?: () => void }) {
   const parts = useMemo(() => text.split(TOKEN).filter(Boolean), [text]);
 
   return (
@@ -40,9 +40,14 @@ function Inline({ text }: { text: string }) {
               href={`#citation-${n}`}
               onClick={(e) => {
                 e.preventDefault();
-                document
-                  .getElementById(`citation-${n}`)
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                // On narrow screens the sources live in a closed drawer; open it
+                // first, then scroll once it has become visible.
+                onCite?.();
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById(`citation-${n}`)
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                );
               }}
               className={cn(
                 "tabular mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center",
@@ -62,7 +67,13 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-export function AnswerBody({ text, streaming }: { text: string; streaming: boolean }) {
+interface AnswerBodyProps {
+  text: string;
+  streaming: boolean;
+  onCite?: () => void;
+}
+
+export function AnswerBody({ text, streaming, onCite }: AnswerBodyProps) {
   const blocks = useMemo(() => text.split(/\n{2,}/).filter((b) => b.trim()), [text]);
 
   return (
@@ -79,7 +90,7 @@ export function AnswerBody({ text, streaming }: { text: string; streaming: boole
                 <li key={i} className="flex gap-2.5">
                   <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-line-strong" />
                   <span>
-                    <Inline text={line.replace(/^\s*[-*]\s+/, "")} />
+                    <Inline text={line.replace(/^\s*[-*]\s+/, "")} onCite={onCite} />
                   </span>
                 </li>
               ))}
@@ -89,7 +100,7 @@ export function AnswerBody({ text, streaming }: { text: string; streaming: boole
 
         return (
           <p key={blockIndex} className={cn(streaming && last && "caret")}>
-            <Inline text={block} />
+            <Inline text={block} onCite={onCite} />
           </p>
         );
       })}
