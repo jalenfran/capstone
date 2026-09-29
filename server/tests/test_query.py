@@ -114,3 +114,27 @@ def test_empty_vocabulary_disables_filtering():
 
 def test_no_query_is_safe():
     assert parse_district_filters("", VOCAB) == {}
+
+
+# ----------------------------------------------------------------------
+# Recency weighting
+# ----------------------------------------------------------------------
+
+def test_recency_weight_decays_with_age_but_never_below_the_floor():
+    from datetime import date
+
+    from cite.esindex import RECENCY_FLOOR, recency_weight
+
+    today = date(2026, 9, 29)
+    fresh = recency_weight("2026-09-29", 540, today)
+    middling = recency_weight("2025-04-01", 540, today)
+    ancient = recency_weight("1970-01-01", 540, today)
+
+    assert fresh == 1.0
+    assert RECENCY_FLOOR < middling < fresh
+    assert ancient >= RECENCY_FLOOR
+
+    # No date, unparseable date, or the feature switched off: no penalty.
+    assert recency_weight(None, 540, today) == 1.0
+    assert recency_weight("not a date", 540, today) == 1.0
+    assert recency_weight("2019-01-01", 0, today) == 1.0
