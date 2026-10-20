@@ -18,8 +18,9 @@ make this app actively harmful: a user asking whether their block got rezoned
 would get a rumor delivered in the register of a city clerk.
 
 Our defense is three-layered:
-  1. Retrieval  -- tier weighting in esindex.hybrid_search ranks the legal
-                   record above chatter before the LLM ever sees it.
+  1. Retrieval  -- esindex.hybrid_search retrieves each tier separately and
+                   gives community a fixed share of the slots, so the mix the
+                   LLM sees is exactly the mix the user asked for.
   2. Prompt     -- the two tiers arrive in *separate, labeled blocks* with an
                    explicit instruction never to merge them, and community
                    claims must be attributed ("residents say"), never asserted.
@@ -194,7 +195,7 @@ def answer_question(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> Answer:
     """End-to-end question answering. Never raises on bad input."""
     clean = sanitize_query(question)
@@ -217,7 +218,7 @@ def answer_question(
             index=index,
             k=k,
             tiers=tiers,
-            tier_weights=tier_weights,
+            community_share=community_share,
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -296,7 +297,7 @@ def retrieve(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> RetrievalResult:
     """Sanitize and retrieve. Split out from generation so the UI can render
     sources the moment they exist -- about a second -- instead of holding a
@@ -310,7 +311,7 @@ def retrieve(
     try:
         hits = hybrid_search(
             es, clean.text, embedder, index=index, k=k,
-            tiers=tiers, tier_weights=tier_weights,
+            tiers=tiers, community_share=community_share,
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -336,7 +337,7 @@ def answer_question_stream(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Yield the answer as a sequence of events.
 
@@ -349,7 +350,7 @@ def answer_question_stream(
     model is still writing.
     """
     result = retrieve(question, es, embedder, index=index, k=k,
-                      tiers=tiers, tier_weights=tier_weights)
+                      tiers=tiers, community_share=community_share)
 
     if result.error:
         messages = {

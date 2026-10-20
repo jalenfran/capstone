@@ -185,7 +185,10 @@ def cmd_search(args: argparse.Namespace) -> int:
     embedder = get_embedder(settings.embedder)
     tiers = [args.tier] if args.tier else None
 
-    hits = hybrid_search(es, args.query, embedder, index=args.index, k=args.k, tiers=tiers)
+    hits = hybrid_search(
+        es, args.query, embedder, index=args.index, k=args.k, tiers=tiers,
+        community_share=args.community_share,
+    )
     if not hits:
         print("No results.")
         return 0
@@ -194,7 +197,9 @@ def cmd_search(args: argparse.Namespace) -> int:
         src = hit["_source"]
         ranks = hit.get("_ranks", {})
         print(f"{i}. [{src.get('tier')}] {src.get('title', '')[:72]}")
-        print(f"   score={hit['_rrf_score']:.5f}  ranks={ranks}  {src.get('file_number','')} {src.get('status','')}")
+        sim = hit.get("_similarity")
+        sim_text = f"{sim:.3f}" if sim is not None else "-"
+        print(f"   score={hit['_rrf_score']:.5f}  sim={sim_text}  ranks={ranks}  {src.get('file_number','')} {src.get('status','')}")
         print(f"   {' '.join(src.get('text','').split())[:180]}")
         print()
     return 0
@@ -385,6 +390,10 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("query")
     p_search.add_argument("-k", type=int, default=settings.top_k)
     p_search.add_argument("--tier", choices=["official", "community"])
+    p_search.add_argument(
+        "--community-share", type=float, default=None,
+        help="fraction of the k results drawn from community posts (0-1)",
+    )
     p_search.set_defaults(func=cmd_search)
 
     p_status = sub.add_parser("status", help="show index, raw store, and provider status")
