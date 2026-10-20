@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]  # httpx: FastAPI's TestClient
 # Cloud LLM providers. Not needed when using local Ollama (the default).
 gemini = ["google-genai>=1.0"]
 groq = ["groq>=0.11"]
