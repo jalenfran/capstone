@@ -23,6 +23,9 @@ class Settings:
     embedder: str = os.getenv("CITE_EMBEDDER", "auto")
     llm: str = os.getenv("CITE_LLM", "")
     top_k: int = int(os.getenv("CITE_TOP_K", "6"))
+    # Cosine similarity a community passage needs to be cited at all. Scale
+    # depends on the embedding model, so re-tune it when CITE_EMBEDDER changes.
+    community_min_similarity: float = float(os.getenv("CITE_COMMUNITY_MIN_SIMILARITY", "0.45"))
     ingest_since: str = os.getenv("CITE_INGEST_SINCE", "2024-01-01")
 
 

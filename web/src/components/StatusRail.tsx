@@ -114,8 +114,8 @@ export function StatusRail({
           max={1}
           step={0.05}
           onChange={onCommunityWeightChange}
-          format={(v) => v.toFixed(2)}
-          hint="How much a resident's opinion counts against the official record when ranking. Official is always 1.00."
+          format={(v) => `${Math.round(v * 100)}%`}
+          hint={`Share of sources from resident posts: ${Math.round(topK * communityWeight)} of ${topK}. Unused slots go to the other kind only if it has relevant matches; 0% means no community posts.`}
         />
       </Section>
 
