@@ -65,7 +65,9 @@ class RawStore:
         """Which sources have anything stored."""
         if not self.root.is_dir():
             return []
-        return sorted(p.stem for p in self.root.glob("*.jsonl"))
+        # Dotfiles are skipped: archives made on macOS carry `._<name>` AppleDouble
+        # metadata files that match the glob but are binary, not JSONL.
+        return sorted(p.stem for p in self.root.glob("*.jsonl") if not p.name.startswith("."))
 
     # ------------------------------------------------------------------
     def write(self, documents: Iterable[SourceDocument], source: str) -> int:
