@@ -62,7 +62,7 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [topK, setTopK] = useState(6);
-  const [communityWeight, setCommunityWeight] = useState(0.55);
+  const [communityWeight, setCommunityWeight] = useState(0.35);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const closeFilters = useCallback(() => setFiltersOpen(false), []);

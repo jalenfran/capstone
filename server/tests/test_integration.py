@@ -142,17 +142,32 @@ def test_official_outranks_community_by_default(es, embedder, seeded):
     assert hits[0]["_source"]["tier"] == "official"
 
 
-def test_raising_community_weight_promotes_community(es, embedder, seeded):
-    """The weighting must actually be a knob, not a hardcoded sort."""
-    weighted = hybrid_search(
-        es,
-        "what is happening on Bethesda Ave",
-        embedder,
-        index=TEST_INDEX,
-        k=5,
-        tier_weights={"official": 0.1, "community": 1.0},
+def test_zero_community_share_returns_no_community(es, embedder, seeded):
+    """REGRESSION: with a score multiplier, weight 0 only sorted Reddit to the
+    bottom, and it still filled every slot the official record could not."""
+    hits = hybrid_search(
+        es, "what is happening on Bethesda Ave", embedder, index=TEST_INDEX, k=5,
+        community_share=0.0,
     )
-    assert weighted[0]["_source"]["tier"] == "community"
+    assert hits and all(h["_source"]["tier"] == "official" for h in hits)
+
+
+def test_full_community_share_returns_only_community(es, embedder, seeded):
+    hits = hybrid_search(
+        es, "what is happening on Bethesda Ave", embedder, index=TEST_INDEX, k=5,
+        community_share=1.0, min_community_similarity=-1.0,
+    )
+    assert hits and all(h["_source"]["tier"] == "community" for h in hits)
+
+
+def test_off_topic_community_is_not_forced_in(es, embedder, seeded):
+    """An impossible floor must empty the community tier rather than letting
+    the thread in to fill its slots."""
+    hits = hybrid_search(
+        es, "what is happening on Bethesda Ave", embedder, index=TEST_INDEX, k=5,
+        community_share=0.5, min_community_similarity=1.01,
+    )
+    assert hits and all(h["_source"]["tier"] == "official" for h in hits)
 
 
 def test_naughty_query_does_not_break_search(es, embedder, seeded):
