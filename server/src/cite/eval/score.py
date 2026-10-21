@@ -44,12 +44,14 @@ def evaluate(
     k: int,
     index: str,
     structured_filters: bool = True,
+    recency: bool = True,
 ) -> dict[str, Any]:
     """Run one retrieval mode over the whole question set.
 
-    `structured_filters=False` disables query-time attribute filtering, which
-    is how we isolate what that feature actually contributes rather than
-    crediting it for gains that came from elsewhere.
+    `structured_filters=False` disables query-time attribute filtering, and
+    `recency=False` disables the age decay. Both exist for the same reason: to
+    isolate what a feature actually contributes rather than crediting it for
+    gains that came from elsewhere.
     """
     hits_at_k = 0
     reciprocal_ranks: list[float] = []
@@ -69,6 +71,7 @@ def evaluate(
             retrievers=retrievers,
             # `{}` skips query understanding; `None` runs it.
             attributes=None if structured_filters else {},
+            recency_half_life_days=None if recency else 0,
         )
         retrieved = [h["_source"]["doc_id"] for h in results]
 

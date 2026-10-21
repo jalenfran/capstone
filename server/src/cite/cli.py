@@ -246,6 +246,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         mode: evaluate(
             es, embedder, questions, MODES[mode], args.k, args.index,
             structured_filters=not args.no_filters,
+            recency=not args.no_recency,
         )
         for mode in modes
     }
@@ -408,6 +409,11 @@ def main(argv: list[str] | None = None) -> int:
         "--no-filters",
         action="store_true",
         help="ablation: disable query-time attribute filtering",
+    )
+    p_eval.add_argument(
+        "--no-recency",
+        action="store_true",
+        help="ablation: disable the recency decay",
     )
     p_eval.set_defaults(func=cmd_eval)
 
