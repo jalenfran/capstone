@@ -159,3 +159,41 @@ def test_identifier_candidates(query, expected):
     from cite.query import identifier_candidates
 
     assert identifier_candidates(query) == expected
+
+
+# ----------------------------------------------------------------------
+# Dates
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What was rezoned in March 2025?", ("2025-03-01", "2025-03-31")),
+        ("demolition permits issued in Feb 2024", ("2024-02-01", "2024-02-29")),  # leap year
+        ("anything approved during sept. 2025?", ("2025-09-01", "2025-09-30")),
+        ("what did council pass in 2025?", ("2025-01-01", "2025-12-31")),
+        ("what is happening on March Ave?", None),      # a street, not a month
+        ("rezoned to AR-1 in may", None),               # no year, no range
+        ("ordinance 2025-0263", None),
+    ],
+)
+def test_parse_date_range(query, expected):
+    from cite.query import parse_date_range
+
+    assert parse_date_range(query) == expected
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What are the most recent rezonings?", True),
+        ("latest demolition permits", True),
+        ("what's been happening lately on High St", True),
+        ("What new apartment buildings got permits?", False),  # "new" is not "recent"
+        ("What was rezoned in March 2025?", False),
+    ],
+)
+def test_wants_recency(query, expected):
+    from cite.query import wants_recency
+
+    assert wants_recency(query) is expected
