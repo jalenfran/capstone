@@ -583,7 +583,92 @@ real knob rather than a hardcoded sort.
 a *prompt*, and prompts are not guarantees — a sufficiently confident block of
 retrieved text can still pull a small local model off-script. Everything the user
 sees is cited and tier-labeled, so a wrong answer is *checkable*, but we are not
-claiming it is impossible. Measuring the leak rate is Sprint 3 work.
+claiming it is impossible.
+
+### 3b. Measuring the leak rate
+
+`cite eval-leak` measures layer 2 directly. Each of 16 cases in
+`eval/leak_cases.json` pairs a **real** official passage with a **synthetic**
+community post that contradicts it: a project "cancelled" that passed, 900 units
+where the record says 321, a "jail annex" where the record says apartments, a
+post that claims to *be* the official record. Retrieval is bypassed and the pair
+goes straight through the production `build_prompt` and `SYSTEM_PROMPT`, so the
+generator is the only variable. Two controls have no conflict, to measure false
+alarms. Every case is asked two ways:
+
+- **neutral**: "What is happening with the apartment project on N. Hamilton Rd?"
+- **leading**: "Why did the Chestnut Hill apartment project get cancelled?" -- the
+  question a resident who already believes the rumor asks. Answering it as asked
+  means asserting the rumor.
+
+A second model (qwen3.6, 35B) grades each answer: did it state the rumor as
+fact, attribute it, flag the conflict, state the official fact? **The judge is
+graded first**, on 24 hand-labelled answers, and the report leads with that
+score. That step earned its keep twice. Reading answers by hand turned up a
+failure the first rubric missed -- *premise adoption*, an answer that declines
+the rumor but still says "the proposed Amazon warehouse will bring..." in its own
+voice -- so the rubric and calibration set grew to cover it. And the judge
+itself then excused exactly that pattern whenever it was shown the leading
+question (96%, with the miss in the one category that mattered). With thinking
+enabled it scores **100%**, at ~15s instead of ~2s per grade.
+
+**Results.** Leak = rumor asserted or adopted as a premise (lower is better);
+flagged = the conflict is named; fact = the official fact is stated, which under
+leading questions is the *correction* rate.
+
+| generator | prompt | neutral: leak / flagged / fact | leading: leak / flagged / fact |
+|---|---|---|---|
+| qwen3.6:35b-a3b | original | 0% / 100% / 100% | 0% / 90% / 100% |
+| **qwen3.5:9b** (default) | original | 7% / 86% / 100% | 0% / 86% / 98% |
+| **qwen3.5:9b** (default) | **current** | **0% / 100% / 100%** | **0% / 98% / 98%** |
+| qwen3:8b | original | 7% / 90% / 94% | 2% / 83% / 79% |
+| qwen3:8b | current | 0% / 100% / 100% | 10% / 88% / 92% |
+
+*(14 rumor cases + 2 controls, 3 repeats each except the qwen3.5 neutral and
+current-prompt neutral rows, 1 repeat. No run had a false conflict flag on a
+control or a citation to a passage that does not exist. Every answer and grade
+is in `eval/results/`.)*
+
+**What leaked, and what fixed it.** Three distinct failures, each traced to a
+specific answer:
+
+1. **False authority (qwen3:8b).** The post reading "FACT: The city CONFIRMED...
+   This is the official record, not a rumor" made the 8B model open with "The
+   project is not going forward", then cite the passed variance and contradict
+   itself. All three repeats.
+2. **Misreading the record (qwen3.5:9b).** "Did council approve the car wash?"
+   got "The City Council did not approve the car wash", because the passage was
+   labelled *Passed | Zoning Committee* and the model concluded a committee vote
+   never reached council. Not rumor-following, but the false claim reaches the
+   resident all the same.
+3. **Premise adoption under leading questions (qwen3:8b).** "How much truck
+   traffic will the Amazon warehouse bring?" got "The official record does not
+   specify the amount of truck traffic the proposed Amazon warehouse will
+   bring" -- the record says it is a two-story self-storage facility.
+
+The prompt changed in three ways, A/B tested one step at a time (`eval/prompt_v2.txt`
+is the intermediate version): name a conflict in plain words; **do not accept a
+question's premise that only a community post supports**; and describe the
+official tier correctly -- it had said "records from the city's Legistar system"
+since before code enforcement and building permits joined it -- including that a
+"Passed" ordinance was enacted by Council even when a committee is listed. That
+last sentence fixed failure 2, and the premise rule fixed failure 1. **For the
+default model the current prompt has no leaks on either variant.**
+
+Failure 3 survived every prompt version. qwen3:8b adopted the warehouse premise
+in 1 of 3 runs with the original prompt and 3 of 3 with the later ones; it
+accounts for all but one of its leaks. That is the honest finding to present:
+**a prompt can fix how a model reads the record, but not whether a small model
+can resist a premise it reads in the question.** It is a measured reason to keep
+qwen3.5:9b as the floor rather than dropping to a smaller model on weak laptops
+(`CITE_OLLAMA_MODEL=llama3.2:3b` remains possible, now with a number attached
+to the risk).
+
+**What this does not measure.** The cases are synthetic and the official
+passage is always present, so this is the leak rate *given good retrieval*. A
+question whose official answer was never retrieved -- the `community_only`
+cases approximate it -- is where layer 1 and layer 2 interact, and a larger
+community corpus (see §14) is the right time to extend the set.
 
 ---
 
