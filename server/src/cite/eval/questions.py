@@ -19,6 +19,26 @@ high Recall@5 on the generated slice mostly proves that exact-match retrieval
 works. The handwritten `semantic` and `community` rows are the harder and more
 meaningful signal.
 
+THE HARDER TIER
+---------------
+By Sprint 2 every original category sat at 1.000 recall, so the set could no
+longer tell retrieval modes apart. These categories were added to fix that:
+
+  address_variant  the address as a resident types it: "106 castle rd", not
+                   "106 W. CASTLE ROAD." -- no directional, abbreviations
+                   swapped, lowercase.
+  permit_lookup    "What is being built at 135 cleveland ave?" against the
+                   building permits source, again with a resident-style address.
+  paraphrase       a local LLM reads one record and writes the question a
+                   resident would ask about it, FORBIDDEN from using its file
+                   number, street number, or any 4-word run from its title.
+                   Rejections are checked mechanically, not trusted to the LLM.
+                   Only built when `--paraphrase-model` is given; the committed
+                   eval/questions.json is the artifact.
+  temporal         "What are the most recent rezonings?" / "What was rezoned in
+                   March 2025?" -- ground truth is a date range, which is what
+                   recency weighting needs before it can be tuned honestly.
+
 Regenerating is deterministic given the same index and seed.
 """
 
@@ -27,6 +47,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -48,8 +69,9 @@ _FROM_TO_RE = re.compile(
 # variance and scored it as a miss.
 BROAD_GROUND_TRUTH_CAP = 500
 
-# (question, type, phrases -- a document matching any of them is relevant)
-HANDWRITTEN: list[tuple[str, str, list[str]]] = [
+# (question, type, phrases -- a document matching any of them is relevant).
+# A phrase may itself be a list, meaning ALL of those phrases must match.
+HANDWRITTEN: list[tuple[str, str, list[str | list[str]]]] = [
     ("What parking variances has council granted?", "semantic", ["3312.49", "Required parking"]),
     ("Has anything been rezoned to allow apartments?", "semantic", ["To: AR", "Apartment Residential"]),
     ("Were any properties rezoned from commercial to residential?", "semantic", ["From: C-", "To: R"]),
@@ -58,14 +80,67 @@ HANDWRITTEN: list[tuple[str, str, list[str]]] = [
     ("Are students having problems with off-campus landlords?", "community", ["landlord"]),
     ("What complaints have been filed about building structures?", "semantic", ["Housing Code Inspection", "Structure"]),
     ("Which properties have open code enforcement cases?", "semantic", ["Code enforcement case"]),
+    # --- added with the building permit source and Legistar action history ---
+    ("Which buildings are being torn down?", "semantic", ["demolition of a"]),
+    ("What new apartment buildings got building permits?", "semantic",
+     [["construction of a new multi-family building", "dwelling units"]]),
+    ("Who made the motions to approve rezonings in the Zoning Committee?", "semantic",
+     [["Moved by", "Zoning Committee: Approved"]]),
+    # --- community: enough of them to tune the community similarity floor ---
+    ("What do people think about data centers coming to Columbus?", "community", ["data center"]),
+    ("What are students saying about Taylor Tower?", "community", ["Taylor Tower"]),
+    ("Do people get towed for street sweeping near campus?", "community", ["street sweeping"]),
+    ("What do residents think of Zone In Phase 2?", "community", ["Zone In Phase 2"]),
+    ("Are people complaining about slumlords on the west side?", "community", ["slumlord"]),
+    ("Why is there so much development on the southeast side?", "community", ["development boom"]),
+    ("What do students think about luxury apartments near campus?", "community", ["luxury housing"]),
+    ("Is anyone talking about Vision Zero and traffic deaths?", "community", ["Vision Zero"]),
 ]
+
+
+_PERMIT_ADDR_RE = re.compile(r"\bat\s+(.+?),\s*Columbus, Ohio")
+# Zoning case numbers (Z24-013, CV24-122) -- forbidden in paraphrases, like file numbers.
+_CASE_NO_RE = re.compile(r"\b[A-Z]{1,4}\d{2}-\d{2,3}[A-Z]?\b")
+
+_STREET_TYPES = {
+    "ROAD": "rd", "RD": "road", "AVENUE": "ave", "AVE": "avenue", "STREET": "st",
+    "ST": "street", "DRIVE": "dr", "DR": "drive", "BOULEVARD": "blvd", "BLVD": "boulevard",
+    "COURT": "ct", "CT": "court", "LANE": "ln", "LN": "lane", "PLACE": "pl", "PL": "place",
+    "PARKWAY": "pkwy", "PKWY": "parkway",
+}
+_DIRECTIONALS = {"N", "S", "E", "W", "NORTH", "SOUTH", "EAST", "WEST"}
+
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December",
+)
 
 
 def _clean(text: str) -> str:
     return " ".join(text.split()).strip(" .,")
 
 
-def _fetch_ordinances(es, index: str, limit: int = 400) -> list[dict[str, Any]]:
+def resident_address(address: str) -> str:
+    """'106 W. CASTLE ROAD.' -> '106 castle rd': how people actually type it.
+
+    Drops a leading directional and periods, keeps only the first number of a
+    range ('6955-6999' -> '6955'), and swaps the street type between its long
+    and short form. Every one of these is a token BM25 can no longer lean on.
+    """
+    address = re.split(r"\s+(?:UNIT|APT|STE|SUITE|BLDG)\b", address, maxsplit=1, flags=re.I)[0]
+    tokens = address.replace(".", " ").replace(",", " ").split()
+    if not tokens:
+        return ""
+    out = [tokens[0].split("-")[0]]
+    for i, token in enumerate(tokens[1:], start=1):
+        upper = token.upper()
+        if i == 1 and upper in _DIRECTIONALS and len(tokens) > 3:
+            continue
+        out.append(_STREET_TYPES.get(upper, token) if i == len(tokens) - 1 else token)
+    return " ".join(out).lower()
+
+
+def _fetch_ordinances(es, index: str, limit: int = 5000) -> list[dict[str, Any]]:
     """The Title chunk of every legistar ordinance -- one per document."""
     resp = es.search(
         index=index,
@@ -102,6 +177,21 @@ def _generate(doc: dict[str, Any]) -> list[dict[str, Any]]:
     if address:
         out.append(entry(f"What did Columbus City Council decide about {address.title()}?",
                          "address_lookup"))
+        variant = resident_address(address)
+        if variant and variant != address.lower():
+            templates = (
+                "what's going on at {a}?",
+                "anything happening at {a}",
+                "did the city approve something at {a}?",
+            )
+            # Template chosen by the record's id number, so it varies across
+            # questions but is stable across rebuilds.
+            pick = int(re.sub(r"\D", "", doc_id) or 0) % len(templates)
+            question = entry(templates[pick].format(a=variant), "address_variant")
+            # Every document about this address is a right answer, not just
+            # this one (amendments, companion variances).
+            question["resolve"] = {"title_phrase": address}
+            out.append(question)
     if file_number:
         out.append(entry(f"What is ordinance {file_number} about?", "file_number"))
 
@@ -129,9 +219,218 @@ def _generate(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _fetch_permits(es, index: str, limit: int = 5000) -> list[dict[str, Any]]:
+    """One chunk per building permit (permits are single-chunk documents)."""
+    try:
+        resp = es.search(
+            index=index,
+            size=limit,
+            query={"bool": {"filter": [{"term": {"source": "permits"}}]}},
+            collapse={"field": "doc_id"},
+            _source=["doc_id", "title", "text", "attributes", "date"],
+        )
+    except Exception:
+        return []
+    return [h["_source"] for h in resp["hits"]["hits"]]
+
+
+def _generate_permit(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    match = _PERMIT_ADDR_RE.search(doc.get("text", ""))
+    if not match:
+        return []
+    address = _clean(match.group(1))
+    variant = resident_address(address)
+    demolition = (doc.get("attributes") or {}).get("permit_work") == "demolition"
+    template = "is the building at {a} being torn down?" if demolition else "what is being built at {a}?"
+    return [{
+        "question": template.format(a=variant),
+        "relevant_doc_ids": [doc["doc_id"]],
+        "type": "permit_lookup",
+        "scope": "narrow",
+        "origin": "generated",
+        "resolve": {"title_phrase": address, "source": "permits"},
+    }]
+
+
+def _resolve_title_phrase(es, index: str, spec: dict[str, Any]) -> list[str]:
+    filters: list[dict[str, Any]] = [{"match_phrase": {"title": spec["title_phrase"]}}]
+    if spec.get("source"):
+        filters.append({"term": {"source": spec["source"]}})
+    resp = es.search(
+        index=index,
+        size=BROAD_GROUND_TRUTH_CAP,
+        query={"bool": {"filter": filters}},
+        collapse={"field": "doc_id"},
+        _source=["doc_id"],
+    )
+    return [h["_source"]["doc_id"] for h in resp["hits"]["hits"]]
+
+
+def _date_range_docs(es, index: str, filters: list[dict[str, Any]], gte: str, lte: str) -> list[str]:
+    resp = es.search(
+        index=index,
+        size=BROAD_GROUND_TRUTH_CAP,
+        query={"bool": {"filter": [*filters, {"range": {"date": {"gte": gte, "lte": lte}}}]}},
+        collapse={"field": "doc_id"},
+        _source=["doc_id"],
+    )
+    return [h["_source"]["doc_id"] for h in resp["hits"]["hits"]]
+
+
+def _temporal_questions(es, index: str, seed: int, per_kind: int = 3) -> list[dict[str, Any]]:
+    """Questions whose ground truth is a date range.
+
+    Recency weighting is off by default because every setting lost MRR on a set
+    with no time-sensitive questions -- which proves nothing about time-sensitive
+    questions. These are that missing half.
+    """
+    kinds = [
+        ("rezoning", "What was rezoned in {when}?",
+         [{"term": {"source": "legistar"}}, {"match_phrase": {"title": "Rezoning"}}]),
+        ("demolition", "What demolition permits were issued in {when}?",
+         [{"term": {"source": "permits"}}, {"term": {"attributes.permit_work": "demolition"}}]),
+    ]
+    rng = random.Random(seed)
+    out: list[dict[str, Any]] = []
+    for kind, template, filters in kinds:
+        resp = es.search(
+            index=index,
+            size=0,
+            query={"bool": {"filter": filters}},
+            aggs={"months": {"date_histogram": {"field": "date", "calendar_interval": "month",
+                                                "min_doc_count": 3}},
+                  "latest": {"max": {"field": "date"}}},
+        )
+        buckets = resp["aggregations"]["months"]["buckets"]
+        latest = resp["aggregations"]["latest"].get("value_as_string")
+        if latest:
+            # "Most recent" = the last 90 days of what the index holds.
+            end = latest[:10]
+            start = (date.fromisoformat(end) - timedelta(days=90)).isoformat()
+            doc_ids = _date_range_docs(es, index, filters, start, end)
+            if doc_ids:
+                noun = "rezonings" if kind == "rezoning" else "demolition permits"
+                out.append({
+                    "question": f"What are the most recent {noun}?",
+                    "relevant_doc_ids": doc_ids,
+                    "type": "temporal",
+                    "scope": "broad",
+                    "origin": "generated",
+                })
+        for bucket in rng.sample(buckets, min(per_kind, len(buckets))):
+            month = date.fromisoformat(bucket["key_as_string"][:10])
+            last = (month.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            doc_ids = _date_range_docs(es, index, filters, month.isoformat(), last.isoformat())
+            if doc_ids:
+                out.append({
+                    "question": template.format(when=f"{_MONTHS[month.month - 1]} {month.year}"),
+                    "relevant_doc_ids": doc_ids,
+                    "type": "temporal",
+                    "scope": "broad",
+                    "origin": "generated",
+                })
+    return out
+
+
+PARAPHRASE_SYSTEM = """You write the questions Columbus, Ohio residents type into a city records search box. Residents have NOT read the record. They use everyday words ("apartments", "tear down", "the city's contract with"), not legal or zoning terms."""
+
+PARAPHRASE_USER = """PUBLIC RECORD
+Title: {title}
+{text}
+
+Write ONE question, under 20 words, that a resident would ask and that this record answers. Rules:
+- No file numbers, case numbers, or permit numbers.
+- No street NUMBER. You may use the street name or neighborhood.
+- Do not copy phrases from the title; say it the way a neighbor would.
+Output only the question."""
+
+
+def paraphrase_problems(question: str, doc: dict[str, Any]) -> list[str]:
+    """Mechanical reasons to reject an LLM-written paraphrase question."""
+    problems: list[str] = []
+    words = question.split()
+    if not 4 <= len(words) <= 30:
+        problems.append("length")
+    file_number = (doc.get("file_number") or "").strip()
+    if file_number and file_number.lower() in question.lower():
+        problems.append("file number")
+    if _CASE_NO_RE.search(question.upper()):
+        problems.append("case number")
+    street_number = re.match(r"\s*(\d+)", doc.get("address") or "")
+    if street_number and re.search(rf"\b{street_number.group(1)}\b", question):
+        problems.append("street number")
+    title_words = re.findall(r"[a-z0-9]+", (doc.get("title") or "").lower())
+    title_grams = {tuple(title_words[i : i + 4]) for i in range(len(title_words) - 3)}
+    q_words = re.findall(r"[a-z0-9]+", question.lower())
+    if any(tuple(q_words[i : i + 4]) in title_grams for i in range(len(q_words) - 3)):
+        problems.append("copies title")
+    return problems
+
+
+def _paraphrase_candidates(es, index: str) -> dict[str, list[dict[str, Any]]]:
+    """First chunk of every document, grouped by stratum (body or source)."""
+    resp = es.search(
+        index=index,
+        size=10000,
+        query={"bool": {"filter": [
+            {"terms": {"source": ["legistar", "permits"]}},
+            {"term": {"chunk_index": 0}},
+        ]}},
+        _source=["doc_id", "title", "text", "file_number", "body_name", "source"],
+    )
+    strata: dict[str, list[dict[str, Any]]] = {}
+    for hit in resp["hits"]["hits"]:
+        doc = hit["_source"]
+        match = _ADDRESS_RE.search(doc["text"]) or _VARIANCE_ADDR_RE.search(doc["text"]) \
+            or _PERMIT_ADDR_RE.search(doc["text"])
+        doc["address"] = _clean(match.group(1)) if match else ""
+        key = "permits" if doc["source"] == "permits" else doc.get("body_name") or "legistar"
+        strata.setdefault(key, []).append(doc)
+    return strata
+
+
+def _paraphrase_questions(
+    es, index: str, generate, per_stratum: int, seed: int, log=print
+) -> list[dict[str, Any]]:
+    rng = random.Random(seed)
+    out: list[dict[str, Any]] = []
+    for stratum, docs in sorted(_paraphrase_candidates(es, index).items()):
+        rng.shuffle(docs)
+        kept = 0
+        for doc in docs:
+            if kept >= per_stratum:
+                break
+            body = doc["text"].removeprefix(doc["title"]).strip()[:1500]
+            try:
+                question = generate(
+                    PARAPHRASE_SYSTEM, PARAPHRASE_USER.format(title=doc["title"], text=body)
+                )
+            except Exception as exc:
+                log(f"  ! paraphrase generation failed: {exc}")
+                return out
+            question = " ".join(question.strip().strip('"').split())
+            problems = paraphrase_problems(question, doc)
+            if problems:
+                log(f"  - rejected ({', '.join(problems)}): {question[:70]}")
+                continue
+            out.append({
+                "question": question,
+                "relevant_doc_ids": [doc["doc_id"]],
+                "type": "paraphrase",
+                "scope": "narrow",
+                "origin": "llm",
+                "stratum": stratum,
+            })
+            kept += 1
+        log(f"  paraphrase {stratum[:40]:<42} {kept}")
+    return out
+
+
 def _resolve_attribute(es, index: str, question: dict[str, Any]) -> list[str]:
     """Ground truth for an attribute question: every document carrying it."""
     spec = question["resolve"]
+    if "title_phrase" in spec:
+        return _resolve_title_phrase(es, index, spec)
     resp = es.search(
         index=index,
         size=BROAD_GROUND_TRUTH_CAP,
@@ -146,13 +445,16 @@ def _resolve_handwritten(es, index: str, log=print) -> list[dict[str, Any]]:
     """Attach ground truth to the handwritten questions by searching the index."""
     resolved: list[dict[str, Any]] = []
     for question, qtype, phrases in HANDWRITTEN:
+        should = [
+            {"bool": {"filter": [{"match_phrase": {"text": q}} for q in p]}}
+            if isinstance(p, list)
+            else {"match_phrase": {"text": p}}
+            for p in phrases
+        ]
         resp = es.search(
             index=index,
             size=BROAD_GROUND_TRUTH_CAP,
-            query={"bool": {
-                "should": [{"match_phrase": {"text": p}} for p in phrases],
-                "minimum_should_match": 1,
-            }},
+            query={"bool": {"should": should, "minimum_should_match": 1}},
             collapse={"field": "doc_id"},
             _source=["doc_id"],
         )
@@ -179,14 +481,24 @@ def build_question_set(
     seed: int = 5914,
     path: Path = DEFAULT_QUESTIONS_PATH,
     log=print,
+    paraphrase=None,
+    paraphrase_per_stratum: int = 4,
 ) -> dict[str, Any]:
-    """Generate the question set and write it to `path`."""
+    """Generate the question set and write it to `path`.
+
+    `paraphrase` is an optional `generate(system, user) -> str` callable (an
+    LLM). Without it the paraphrase category is skipped.
+    """
     ordinances = _fetch_ordinances(es, index)
-    log(f"Found {len(ordinances)} legistar ordinances in the index")
+    permit_docs = _fetch_permits(es, index)
+    log(f"Found {len(ordinances)} legistar ordinances and {len(permit_docs)} permits in the index")
 
     by_type: dict[str, list[dict[str, Any]]] = {}
     for doc in ordinances:
         for question in _generate(doc):
+            by_type.setdefault(question["type"], []).append(question)
+    for doc in permit_docs:
+        for question in _generate_permit(doc):
             by_type.setdefault(question["type"], []).append(question)
 
     # Sample EVENLY across question types rather than taking a flat random
@@ -217,16 +529,25 @@ def build_question_set(
         resolved_generated.append(question)
     generated = resolved_generated
 
-    log(f"Generated {len(generated)} questions from ordinances")
+    generated.extend(_temporal_questions(es, index, seed))
+    if paraphrase is not None:
+        generated.extend(
+            _paraphrase_questions(es, index, paraphrase, paraphrase_per_stratum, seed, log=log)
+        )
+    else:
+        log("  (no --paraphrase-model: skipping the paraphrase category)")
+
+    log(f"Generated {len(generated)} questions")
 
     handwritten = _resolve_handwritten(es, index, log=log)
     log(f"Resolved {len(handwritten)} handwritten questions")
 
     payload = {
         "_note": (
-            "Generated questions reuse each document's own vocabulary and are "
-            "therefore easier than real user questions; the handwritten "
-            "'semantic' and 'community' rows are the meaningful signal."
+            "address_lookup/file_number/district_change reuse each document's own "
+            "vocabulary and are easy by construction. address_variant, "
+            "permit_lookup, paraphrase, temporal, and the handwritten rows are "
+            "the meaningful signal; see cite/eval/questions.py."
         ),
         "seed": seed,
         "index": index,
