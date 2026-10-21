@@ -21,6 +21,12 @@ retriever, for two reasons:
   2. It is ~15 lines, and it lets us apply the tier weighting below inside the
      same fusion pass instead of bolting on a second rerank.
 
+RECENCY
+-------
+Council repeals and amends itself constantly, so between two equally good
+matches the newer one is usually the answer the resident wants. `recency_weight`
+decays a document's contribution with age, with a floor -- see RECENCY_FLOOR.
+
 CONTEXT WEIGHTING (the project's core problem)
 ---------------------------------------------
 A Reddit rant is not a zoning resolution. `tier_weights` scales each source
@@ -33,6 +39,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from datetime import date, datetime
 from typing import Any
 
 from elasticsearch import Elasticsearch, helpers
@@ -57,6 +64,38 @@ RRF_K = 60
 # How much each tier's evidence counts during fusion. Tuned by hand against
 # the eval questions in eval/questions.json (`make eval`).
 DEFAULT_TIER_WEIGHTS = {"official": 1.0, "community": 0.55}
+
+# Oldest a document's recency weight can fall to. Decay without a floor makes a
+# 2019 ordinance effectively unreachable, which is wrong: "what was the original
+# zoning on Parsons?" is a legitimate question whose answer is old by nature.
+# The floor keeps age a tiebreaker between comparable matches rather than a
+# filter that silently hides history.
+RECENCY_FLOOR = 0.6
+
+
+def recency_weight(
+    doc_date: object,
+    half_life_days: float,
+    today: date | None = None,
+) -> float:
+    """Multiplier in [RECENCY_FLOOR, 1.0] for a document of this age.
+
+    Exponential decay: a document `half_life_days` old scores halfway between
+    1.0 and the floor. Undated documents get 1.0 -- absence of a date is not
+    evidence of age, and penalising it would quietly demote whole sources.
+    """
+    if not half_life_days or half_life_days <= 0 or not doc_date:
+        return 1.0
+    try:
+        parsed = datetime.fromisoformat(str(doc_date)[:10]).date()
+    except ValueError:
+        return 1.0
+
+    age_days = ((today or date.today()) - parsed).days
+    if age_days <= 0:  # today, or a future-dated council agenda
+        return 1.0
+    decay = 0.5 ** (age_days / half_life_days)
+    return RECENCY_FLOOR + (1.0 - RECENCY_FLOOR) * decay
 
 
 def make_client(url: str = "http://localhost:9200", **kwargs: Any) -> Elasticsearch:
@@ -267,6 +306,7 @@ def hybrid_search(
     tier_weights: dict[str, float] | None = None,
     retrievers: Sequence[str] = ("bm25", "knn"),
     attributes: dict[str, str] | None = None,
+    recency_half_life_days: float | None = None,
 ) -> list[dict[str, Any]]:
     """BM25 + kNN, fused with tier-weighted Reciprocal Rank Fusion.
 
@@ -280,6 +320,8 @@ def hybrid_search(
     pick this?" panel).
     """
     tier_weights = tier_weights or DEFAULT_TIER_WEIGHTS
+    if recency_half_life_days is None:
+        recency_half_life_days = settings.recency_half_life_days
 
     # Structured signals in the question become filters. "Which property was
     # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
@@ -331,8 +373,13 @@ def hybrid_search(
     for entry in fused.values():
         hit = entry["hit"]
         tier = hit["_source"].get("tier", "official")
-        weighted = entry["score"] * tier_weights.get(tier, 1.0)
+        # Recency is applied in the same pass as the tier weight, for the same
+        # reason: it scales a document's whole contribution instead of
+        # distorting either retriever's internal ranking.
+        recency = recency_weight(hit["_source"].get("date"), recency_half_life_days)
+        weighted = entry["score"] * tier_weights.get(tier, 1.0) * recency
         hit["_rrf_score"] = weighted
+        hit["_recency_weight"] = recency
         hit["_ranks"] = entry["ranks"]
         results.append(hit)
 
