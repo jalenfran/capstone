@@ -30,6 +30,7 @@ Our defense is three-layered:
 
 from __future__ import annotations
 
+import html
 import logging
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
@@ -104,7 +105,16 @@ class Answer:
 
 
 def _format_passage(number: int, source: dict[str, Any]) -> str:
-    """Render one retrieved chunk with its provenance header."""
+    """Render one retrieved chunk with its provenance header.
+
+    Every interpolated value is HTML-escaped, because the passage body is
+    attacker-controlled: a Reddit post is free text a stranger wrote. Without
+    this, a post containing `</passage>` closes its own fence, and whatever
+    follows lands *outside* the block the system prompt calls untrusted data --
+    exactly the injection the fencing exists to stop. Reddit titles in the live
+    corpus already carry double quotes, which broke the title="..." attribute
+    the same way.
+    """
     bits = []
     if source.get("file_number"):
         bits.append(f"file {source['file_number']}")
@@ -116,10 +126,10 @@ def _format_passage(number: int, source: dict[str, Any]) -> str:
         bits.append(str(source["date"])[:10])
     meta = " | ".join(bits)
 
-    title = source.get("title", "")
-    text = source.get("text", "")
+    title = html.escape(str(source.get("title", "")), quote=True)
+    text = html.escape(str(source.get("text", "")), quote=False)
     return (
-        f'<passage id="{number}" title="{title}" meta="{meta}">\n'
+        f'<passage id="{number}" title="{title}" meta="{html.escape(meta, quote=True)}">\n'
         f"{text}\n"
         f"</passage>"
     )
