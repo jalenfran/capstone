@@ -23,6 +23,12 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
+# Record identifiers: ordinance file numbers (3400-2024), code enforcement case
+# ids (24440-00184), permit ids (NEWM2406308), zoning case numbers (CV24-122).
+# Anything with a digit, 6+ characters, made of the characters identifiers use.
+# Like districts, a candidate only counts once the index confirms it exists.
+_IDENTIFIER_RE = re.compile(r"\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]{4,18}[A-Za-z0-9]\b")
+
 # Words that follow "to"/"from" and are emphatically not district codes.
 _STOPWORDS = {"A", "AN", "THE", "BE", "ALLOW", "IT", "US", "ME", "MY", "NEW"}
 
@@ -88,6 +94,42 @@ def parse_district_filters(query: str, vocabulary: frozenset[str]) -> dict[str, 
                 found[key] = candidate
                 break
     return found
+
+
+def identifier_candidates(query: str) -> list[str]:
+    """Tokens in `query` shaped like a record identifier, uppercased, deduplicated."""
+    return list(dict.fromkeys(m.group(0).upper() for m in _IDENTIFIER_RE.finditer(query or "")))
+
+
+def exact_identifier_matches(
+    es, index: str, query: str, filters: list[dict[str, Any]] | None = None, size: int = 5
+) -> list[dict[str, Any]]:
+    """Chunks whose `file_number` is exactly an identifier named in `query`.
+
+    "What is ordinance 3400-2024 about?" has exactly one right answer, and BM25
+    ranks it first -- but RRF then let documents ranked ~15th by BOTH retrievers
+    outscore it, because agreement between two noisy lists beats a single
+    confident one: 1/75 + 1/71 > 1/61. When the user names a record that
+    exists, they get that record. Returns [] when nothing matches, so a
+    number-shaped word that is not an identifier changes nothing.
+    """
+    candidates = identifier_candidates(query)
+    if not candidates:
+        return []
+    try:
+        resp = es.search(
+            index=index,
+            size=size,
+            query={"bool": {"filter": [{"terms": {"file_number": candidates}}, *(filters or [])]}},
+            # The Title chunk is the one that says what the record IS.
+            sort=[{"chunk_index": "asc"}],
+            collapse={"field": "doc_id"},
+            _source={"excludes": ["embedding"]},
+        )
+    except Exception as exc:
+        log.debug("identifier lookup failed: %s", exc)
+        return []
+    return list(resp["hits"]["hits"])
 
 
 def understand(es, index: str, query: str) -> dict[str, Any]:

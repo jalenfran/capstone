@@ -13,6 +13,8 @@ So we run both and fuse with Reciprocal Rank Fusion:
 
     score(d) = SUM over each ranked list L of  weight_L / (RRF_K + rank_L(d))
 
+(weight_L defaults to 1.0 per retriever; Settings.rrf_weight_* override it.)
+
 We implement RRF in Python rather than using Elasticsearch's built-in `rrf`
 retriever, for two reasons:
   1. Licensing -- the built-in retriever is not available on the free Basic
@@ -47,7 +49,7 @@ from elasticsearch import Elasticsearch, helpers
 from .chunking import Chunk
 from .config import settings
 from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
-from .query import understand
+from .query import exact_identifier_matches, understand
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +68,25 @@ TIERS = ("official", "community")
 # Fraction of the k result slots reserved for community posts. At the default
 # k=6 this is 2 community and 4 official.
 DEFAULT_COMMUNITY_SHARE = 0.35
+
+# Cosine similarity a community passage needs to be cited at all, per embedder.
+# Cosine scales are not comparable across models: under nomic-embed-text the
+# best Reddit match for a question with NO community answer (an address or
+# file-number lookup) has a median cosine of ~0.66, so the original single
+# floor of 0.45 admitted every off-topic thread -- it was a no-op. Each value
+# here is calibrated by `cite eval-embedders`; see docs/DESIGN.md section 2f.
+COMMUNITY_FLOORS: dict[str, float] = {
+    "minishlab/potion-base-8M": 0.45,
+}
+DEFAULT_COMMUNITY_FLOOR = 0.45
+
+
+def community_floor(embedder: Embedder) -> float:
+    """The community similarity floor for `embedder`, unless overridden."""
+    if settings.community_min_similarity is not None:
+        return settings.community_min_similarity
+    return COMMUNITY_FLOORS.get(getattr(embedder, "model_name", ""), DEFAULT_COMMUNITY_FLOOR)
+
 
 # Oldest a document's recency weight can fall to.
 RECENCY_FLOOR = 0.6
@@ -411,9 +432,15 @@ def _fused_ranking(
     filters: list[dict[str, Any]],
     retrievers: Sequence[str],
     recency_half_life_days: float,
+    rrf_weights: dict[str, float] | None = None,
+    pin_identifiers: bool = True,
 ) -> list[dict[str, Any]]:
     """BM25 + kNN over one filter set, fused with RRF and deduplicated by
-    document. Returns every surviving candidate, best first."""
+    document. Returns every surviving candidate, best first.
+
+    Records whose file number is named in the query are pinned ahead of the
+    fused list (see query.exact_identifier_matches)."""
+    weights = rrf_weights or {}
     lexical: list[dict[str, Any]] = []
     if "bm25" in retrievers:
         try:
@@ -436,7 +463,7 @@ def _fused_ranking(
                 hit["_id"], {"hit": hit, "score": 0.0, "ranks": {}, "similarity": None}
             )
             entry["ranks"][list_name] = rank
-            entry["score"] += 1.0 / (RRF_K + rank)
+            entry["score"] += weights.get(list_name, 1.0) / (RRF_K + rank)
             if list_name == "knn":
                 # ES reports cosine kNN hits as (1 + cos) / 2; undo that so
                 # the floor is expressed as a plain cosine similarity.
@@ -453,6 +480,20 @@ def _fused_ranking(
         results.append(hit)
 
     results.sort(key=lambda h: h["_rrf_score"], reverse=True)
+
+    # Pinning is a lookup, not a retriever, so it applies in every mode --
+    # including knn-only, which otherwise scores 0.000 on file numbers. The
+    # ablation is `cite eval --no-pin`.
+    if pin_identifiers:
+        exact = exact_identifier_matches(es, index, query, filters)
+        if exact:
+            top = results[0]["_rrf_score"] if results else 0.0
+            for hit in exact:
+                hit["_rrf_score"] = top + 1.0 / (RRF_K + 1)
+                hit["_recency_weight"] = 1.0
+                hit["_ranks"] = {"exact": 1}
+                hit["_similarity"] = None
+            results = exact + results
 
     # Deduplicate by parent document so the LLM sees six *different* ordinances
     # rather than six adjacent chunks of the same one.
@@ -510,6 +551,8 @@ def hybrid_search(
     attributes: dict[str, str] | None = None,
     min_community_similarity: float | None = None,
     recency_half_life_days: float | None = None,
+    rrf_weights: dict[str, float] | None = None,
+    pin_identifiers: bool = True,
 ) -> list[dict[str, Any]]:
     """BM25 + kNN fused with Reciprocal Rank Fusion, run once per tier, then
     merged by slot allocation (see the module docstring).
@@ -531,13 +574,11 @@ def hybrid_search(
     """
     share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
     share = min(max(share, 0.0), 1.0)
-    floor = (
-        settings.community_min_similarity
-        if min_community_similarity is None
-        else min_community_similarity
-    )
+    floor = community_floor(embedder) if min_community_similarity is None else min_community_similarity
     if recency_half_life_days is None:
         recency_half_life_days = settings.recency_half_life_days
+    if rrf_weights is None:
+        rrf_weights = {"bm25": settings.rrf_weight_bm25, "knn": settings.rrf_weight_knn}
 
     # Structured signals in the question become filters. "Which property was
     # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
@@ -580,6 +621,8 @@ def hybrid_search(
             filters,
             retrievers,
             recency_half_life_days,
+            rrf_weights,
+            pin_identifiers,
         )
         if tier == "community" and "knn" in retrievers:
             hits = [h for h in hits if h["_similarity"] is not None and h["_similarity"] >= floor]
