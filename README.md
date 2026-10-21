@@ -24,8 +24,10 @@ Built for **CSE 5914 Knowledge Based Systems**.
 2. **It knows the difference between law and gossip.** The bot reads the legal
    record *and* what residents say, and never lets the second quietly contradict
    the first. See [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
-3. **Retrieval quality is measured, not asserted.** `make eval` scores it:
-   Recall@5 of **1.000**, versus 0.981 keyword-only and 0.698 vector-only.
+3. **Retrieval quality is measured, not asserted.** `make eval` scores it on
+   125 questions, including ones paraphrased the way residents ask them:
+   Recall@5 of **0.920**, versus 0.840 keyword-only. `make eval-leak` measures
+   how often the language model states a rumor as fact.
 4. **Sources appear before the answer does.** Retrieval takes ~70ms; local
    generation takes 8–25s. The UI streams, so the full sources panel is on
    screen while the model is still writing.
@@ -45,7 +47,7 @@ There are two paths. Almost everyone wants the first one.
 ### A. Use the shared corpus (the normal case)
 
 The fetched corpus lives on Google Drive, not in git — it is data, and it would
-bloat the repo for no reason. It is about **1 MB** compressed.
+bloat the repo for no reason. It is about **4 MB** compressed.
 
 ```bash
 git clone git@github.com:jalenfran/capstone.git
@@ -78,7 +80,7 @@ Nothing needs unzipping by hand. If you want to anyway,
 
 ```bash
 make setup && make up
-make fetch            # download every source to data/raw/  (~30 min)
+make fetch            # download every source to data/raw/  (~2.5 h)
 make index            # ~95s
 make corpus-export    # -> cite-columbus-corpus.tar.gz, upload it and update CORPUS_URL
 make dev
@@ -130,20 +132,21 @@ and no-Ollama setups, rebuild with `make reindex`.
 
 | Source | Tier | Auth | What it gives you |
 |---|---|---|---|
-| **Legistar** — council & zoning ordinances | `official` | None | Full ordinance text, votes, status, dates |
+| **Legistar** — ordinances from five council committees | `official` | None | Full ordinance text, status, dates, and the action history: who moved it, how the vote went, when the mayor signed |
 | **Columbus Open Data** — code enforcement | `official` | None | Complaints and inspections by street address |
+| **Columbus Open Data** — building permits | `official` | None | New apartment and commercial buildings and demolitions: units, square feet, value, contractor |
 | **r/Columbus + r/OSU** | `community` | None | What residents and students actually say |
 
-Roughly **6,300 passages** covering 2024–2025 after a full ingest.
+Roughly **30,000 passages** from 5,200 documents covering 2024–2026 after a full ingest.
 
 ### Replicating this on another machine
 
 Only one person needs to run the slow fetch. **The whole corpus compresses to
-about 1 MB**, so everyone else works from a snapshot.
+about 4 MB**, so everyone else works from a snapshot.
 
 ```bash
 # whoever fetched it:
-make corpus-export          # -> cite-columbus-corpus.tar.gz (~1 MB)
+make corpus-export          # -> cite-columbus-corpus.tar.gz (~4 MB)
 
 # everyone else:
 make setup && make up
@@ -156,7 +159,7 @@ What replication actually costs:
 
 | | size | notes |
 |---|---|---|
-| the corpus | **1 MB** | a tarball, not a 30-minute download |
+| the corpus | **4 MB** | a tarball, not a 2.5-hour download |
 | Elasticsearch image | 1.35 GB | one `docker pull` |
 | Python venv + node_modules | ~650 MB | `make setup` |
 | `nomic-embed-text` | 274 MB | optional |
@@ -244,6 +247,9 @@ cite search "apartments downtown" -k 5             # retrieval only, shows RRF s
 cite search "Lane Avenue" --tier official          # restrict to one tier
 cite status                                        # index + provider status
 cite reddit-check                                  # which Reddit backend is live
+cite eval                                          # retrieval: bm25 vs knn vs hybrid
+cite eval-embedders                                # compare embedding models, one index each
+cite eval-leak --models qwen3:8b qwen3.5:9b        # how often each LLM states a rumor as fact
 ```
 
 `cite search` is the tuning tool: it prints the fused score and which retriever
@@ -326,22 +332,36 @@ the tool rather than living as loose scripts.
 
 | mode | Recall@5 | MRR | BroadP@5 |
 |---|---|---|---|
-| bm25 only | 1.000 | **0.938** | 0.774 |
-| knn only | 0.698 | 0.629 | 0.852 |
-| **hybrid** | **1.000** | 0.912 | **0.852** |
+| bm25 only | 0.840 | 0.741 | 0.576 |
+| knn only | 0.904 | 0.764 | 0.762 |
+| **hybrid** | **0.920** | **0.820** | **0.762** |
 
-Every category now sits at 1.000 recall, which means **the question set has
-become too easy to discriminate between modes** — the next honest step is harder
-questions, not better numbers.
+*(125 questions over 30,076 chunks.)* The old 53-question set had every category
+at 1.000, which meant it could no longer tell the modes apart. The current set
+adds addresses typed the way residents type them, building-permit lookups,
+questions paraphrased by a local LLM that is forbidden from reusing the record's
+wording, and date questions ("what was rezoned in March 2025?"). Paraphrases
+are the weakest category (0.625) and the honest next target. See
+[docs/DESIGN.md §2g–2h](docs/DESIGN.md).
 
-`cite eval --no-filters` runs the same set with query-time attribute filtering
-disabled, so the contribution of any retrieval feature can be isolated rather
-than assumed.
+`cite eval --no-filters`, `--no-pin` and `--no-recency` switch individual
+retrieval features off, so the contribution of each can be isolated rather than
+assumed. `--bm25-weight` / `--knn-weight` sweep the fusion weights.
 
 The interesting part isn't that hybrid wins overall — it's that the two
-retrievers fail on *disjoint* question types. Vector search scores 0.000 on file
-number lookups; keyword search has the worst precision on broad topical
-questions. See [docs/DESIGN.md §2b](docs/DESIGN.md).
+retrievers fail on *disjoint* question types. Keyword search has the worst
+precision on broad topical questions; vector search alone cannot find a file
+number, which is why a question that names one now gets that record pinned first
+(see [docs/DESIGN.md §2f](docs/DESIGN.md)).
+
+### Comparing embedding models and LLMs
+
+```bash
+make eval-embedders   # one index per embedding model, each with a calibrated floor
+make eval-leak        # rumor-as-fact rate per local LLM, neutral and leading questions
+```
+
+Results from the last run are committed in `eval/results/`.
 
 ---
 
@@ -354,10 +374,12 @@ so you can override.
 |---|---|---|
 | `CITE_ES_URL` | `http://localhost:9200` | Elasticsearch endpoint |
 | `CITE_INDEX` | `columbus_docs` | Index name |
-| `CITE_EMBEDDER` | `auto` | `auto` / `ollama` / `model2vec` / `minilm` |
+| `CITE_EMBEDDER` | `auto` | `auto` / `ollama` / `ollama:<model>` / `model2vec` / `minilm` |
 | `CITE_LLM` | *(auto-detect)* | `ollama` / `gemini` / `groq` / `extractive` |
 | `CITE_OLLAMA_MODEL` | `qwen3.5:9b` | Local generation model |
 | `CITE_TOP_K` | `6` | Passages retrieved per question |
+| `CITE_RRF_WEIGHT_BM25` / `CITE_RRF_WEIGHT_KNN` | *(tuned)* | Per-retriever weight in rank fusion |
+| `CITE_COMMUNITY_MIN_SIMILARITY` | *(per embedder)* | Force one community similarity floor instead of the calibrated one |
 | `REDDIT_BACKEND` | `auto` | `arctic` (no auth) / `oauth` (needs approval) |
 
 ---
@@ -372,7 +394,7 @@ so you can override.
 | Changed chunking and want to see the effect | `make reindex` — offline, ~90s, no re-fetch |
 | `ModuleNotFoundError: cite` | `pip install -e ./server` — or just `make setup` |
 | `make setup` fails on `npm` | Node 18+ is required; `make setup` installs the web dependencies too |
-| `make corpus-import` says the archive is missing | Download it from the Drive link at the top, or pass `FILE=/path/to/cite-columbus-corpus.tar.gz`. Or run `make fetch` yourself (~30 min). |
+| `make corpus-import` says the archive is missing | Download it from the Drive link at the top, or pass `FILE=/path/to/cite-columbus-corpus.tar.gz`. Or run `make fetch` yourself (~2.5 h). |
 | Answers say "no LLM configured" | Start Ollama, or set a cloud key in `.env`. `make status` shows what was detected. |
 | Ollama answers come back empty | You're on a thinking model without `think:false`. Handled in `llm.py`; check there if you swapped models. |
 | Citation links say "Invalid parameters" | Stale index from before the URL fix — re-run `make ingest`. |
