@@ -8,6 +8,7 @@ import type { IndexStatus } from "@/types";
 const SOURCE_NAMES: Record<string, string> = {
   legistar: "City Council",
   coldata: "Code enforcement",
+  permits: "Building permits",
   reddit: "Reddit",
 };
 
