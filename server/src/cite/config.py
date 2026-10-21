@@ -16,6 +16,11 @@ except ImportError:  # dotenv is optional
     pass
 
 
+def _optional_float(name: str) -> float | None:
+    value = os.getenv(name, "").strip()
+    return float(value) if value else None
+
+
 @dataclass(frozen=True)
 class Settings:
     es_url: str = os.getenv("CITE_ES_URL", "http://localhost:9200")
@@ -23,9 +28,10 @@ class Settings:
     embedder: str = os.getenv("CITE_EMBEDDER", "auto")
     llm: str = os.getenv("CITE_LLM", "")
     top_k: int = int(os.getenv("CITE_TOP_K", "6"))
-    # Cosine similarity a community passage needs to be cited at all. Scale
-    # depends on the embedding model, so re-tune it when CITE_EMBEDDER changes.
-    community_min_similarity: float = float(os.getenv("CITE_COMMUNITY_MIN_SIMILARITY", "0.45"))
+    # Cosine similarity a community passage needs to be cited at all. Unset
+    # means "use the calibrated floor for whichever embedder the index was
+    # built with" (esindex.COMMUNITY_FLOORS); set it to force one value.
+    community_min_similarity: float | None = _optional_float("CITE_COMMUNITY_MIN_SIMILARITY")
     ingest_since: str = os.getenv("CITE_INGEST_SINCE", "2024-01-01")
     # Recency half-life in days: a document this old counts half as much as one
     # published today (subject to esindex.RECENCY_FLOOR).
@@ -37,6 +43,10 @@ class Settings:
     # reorders results that were correctly ordered. Turn it on per-query, or
     # set this, once we have an eval set where recency is part of ground truth.
     recency_half_life_days: float = float(os.getenv("CITE_RECENCY_HALF_LIFE_DAYS", "0"))
+    # Per-retriever weights in Reciprocal Rank Fusion. Tuned with
+    # `cite eval --bm25-weight/--knn-weight`; see docs/DESIGN.md section 2f.
+    rrf_weight_bm25: float = float(os.getenv("CITE_RRF_WEIGHT_BM25", "1.0"))
+    rrf_weight_knn: float = float(os.getenv("CITE_RRF_WEIGHT_KNN", "1.0"))
 
 
 settings = Settings()

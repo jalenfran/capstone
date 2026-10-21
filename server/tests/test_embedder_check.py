@@ -204,3 +204,19 @@ def test_health_reports_unavailable_backends(broken_backends):
 
     assert resp.status_code == 503
     assert "nomic-embed-text" in resp.json()["error"]
+
+
+@pytest.mark.parametrize(
+    "model,expected",
+    [
+        ("nomic-embed-text", ("search_document: ", "search_query: ")),
+        ("nomic-embed-text:latest", ("search_document: ", "search_query: ")),
+        ("bge-m3", ("", "")),
+        ("some-new-model", ("", "")),
+    ],
+)
+def test_each_ollama_model_gets_its_own_prefixes(model, expected):
+    """REGRESSION: nomic's prefixes were applied to every Ollama model."""
+    from cite.embeddings import ollama_prefixes
+
+    assert ollama_prefixes(model) == expected

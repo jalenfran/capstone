@@ -138,3 +138,24 @@ def test_recency_weight_decays_with_age_but_never_below_the_floor():
     assert recency_weight(None, 540, today) == 1.0
     assert recency_weight("not a date", 540, today) == 1.0
     assert recency_weight("2019-01-01", 0, today) == 1.0
+
+
+# ----------------------------------------------------------------------
+# Record identifiers
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What is ordinance 3400-2024 about?", ["3400-2024"]),
+        ("code case 24440-00184", ["24440-00184"]),
+        ("permit newm2618927 status", ["NEWM2618927"]),
+        ("CV24-122 and Z24-013", ["CV24-122", "Z24-013"]),
+        ("what are people saying about apartments", []),
+        ("in 2025", []),  # too short to be an identifier
+    ],
+)
+def test_identifier_candidates(query, expected):
+    from cite.query import identifier_candidates
+
+    assert identifier_candidates(query) == expected

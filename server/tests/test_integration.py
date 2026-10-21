@@ -260,3 +260,56 @@ def test_file_number_keyword_subfield_still_supports_exact_filtering(es, embedde
         _source=["file_number"],
     )
     assert resp["hits"]["total"]["value"] > 0
+
+
+# ----------------------------------------------------------------------
+# Exact identifiers and fusion weights
+# ----------------------------------------------------------------------
+
+def test_named_file_number_is_pinned_first(es, embedder, seeded):
+    """REGRESSION: BM25 ranked the named ordinance #1, but unweighted RRF let
+    documents ranked ~15th by BOTH retrievers outscore it (1/75 + 1/71 > 1/61).
+    Hybrid Recall@5 on file-number questions was 0.867 against BM25's 1.000.
+    """
+    hits = hybrid_search(
+        es, "What is ordinance 1601-2025 about?", embedder, index=TEST_INDEX, k=5
+    )
+    assert hits[0]["_source"]["file_number"] == "1601-2025"
+    assert hits[0]["_ranks"] == {"exact": 1}
+
+
+def test_pinning_rescues_knn_only_retrieval(es, embedder, seeded):
+    """Vector search alone cannot match a literal number; the lookup can."""
+    hits = hybrid_search(
+        es, "What is ordinance 1601-2025 about?", embedder, index=TEST_INDEX, k=5,
+        retrievers=("knn",),
+    )
+    assert hits[0]["_source"]["file_number"] == "1601-2025"
+
+
+def test_number_shaped_words_that_match_nothing_pin_nothing(es, embedder, seeded):
+    hits = hybrid_search(
+        es, "what happened on Bethesda in 2025-2026?", embedder, index=TEST_INDEX, k=5
+    )
+    assert all("exact" not in h["_ranks"] for h in hits)
+
+
+def test_pinning_can_be_disabled_for_ablation(es, embedder, seeded):
+    hits = hybrid_search(
+        es, "What is ordinance 1601-2025 about?", embedder, index=TEST_INDEX, k=5,
+        pin_identifiers=False,
+    )
+    assert all("exact" not in h["_ranks"] for h in hits)
+
+
+def test_rrf_weights_are_applied(es, embedder, seeded):
+    """The module docstring promised weight_L / (RRF_K + rank); before the
+    weights were wired in, every list implicitly counted 1.0."""
+    hits = hybrid_search(
+        es, "apartments on Bethesda", embedder, index=TEST_INDEX, k=5,
+        rrf_weights={"bm25": 1.0, "knn": 0.0},
+    )
+    for hit in hits:
+        rank = hit["_ranks"].get("bm25")
+        expected = 1.0 / (60 + rank) if rank else 0.0
+        assert hit["_rrf_score"] == pytest.approx(expected)
