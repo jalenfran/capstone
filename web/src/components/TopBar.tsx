@@ -1,46 +1,58 @@
+import { BookOpen, SlidersHorizontal } from "lucide-react";
+
+import { InfoPopover } from "@/components/InfoPopover";
 import { cn } from "@/lib/utils";
 import type { IndexStatus } from "@/types";
 
-type Health = "ok" | "degraded" | "down" | "unknown";
+const ICON_BUTTON = cn(
+  "relative flex h-9 w-9 items-center justify-center rounded-md text-muted",
+  "transition-colors hover:bg-raised hover:text-text",
+);
 
-function health(status: IndexStatus | null): { state: Health; label: string } {
-  if (!status) return { state: "unknown", label: "Connecting" };
-  if (status.error) return { state: "down", label: "API error" };
-  if (!status.elasticsearch.reachable) return { state: "down", label: "Search offline" };
-  if (!status.index.exists) return { state: "degraded", label: "No index" };
-  if (!status.llm) return { state: "degraded", label: "No model" };
-  return { state: "ok", label: "Ready" };
+interface TopBarProps {
+  status: IndexStatus | null;
+  loading: boolean;
+  onOpenFilters: () => void;
+  onOpenSources: () => void;
+  sourceCount: number;
 }
 
-const DOT: Record<Health, string> = {
-  ok: "bg-accent",
-  degraded: "bg-alert",
-  down: "bg-alert",
-  unknown: "bg-subtle",
-};
-
-export function TopBar({ status }: { status: IndexStatus | null }) {
-  const { state, label } = health(status);
-
+export function TopBar({ status, loading, onOpenFilters, onOpenSources, sourceCount }: TopBarProps) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface px-5">
-      <div className="flex items-baseline gap-2.5">
-        <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">
-          Cite Columbus
-        </span>
-        <span className="label-micro text-subtle">Civic search</span>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenFilters}
+          aria-label="Open filters"
+          className={cn(ICON_BUTTON, "-ml-1 lg:hidden")}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+        </button>
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-text">
+            Cite Columbus
+          </span>
+          <span className="label-micro hidden text-subtle sm:inline">Civic search</span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2" role="status" aria-live="polite">
-        <span
-          aria-hidden
-          className={cn(
-            "h-1.5 w-1.5 rounded-full",
-            DOT[state],
-            state === "unknown" && "animate-pulse",
+      <div className="flex shrink-0 items-center gap-1">
+        <InfoPopover status={status} loading={loading} />
+
+        <button
+          type="button"
+          onClick={onOpenSources}
+          aria-label={sourceCount > 0 ? `Open sources (${sourceCount})` : "Open sources"}
+          className={cn(ICON_BUTTON, "-mr-1 xl:hidden")}
+        >
+          <BookOpen className="h-4 w-4" />
+          {sourceCount > 0 && (
+            <span className="tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium text-bg">
+              {sourceCount}
+            </span>
           )}
-        />
-        <span className="label-micro text-subtle">{label}</span>
+        </button>
       </div>
     </header>
   );

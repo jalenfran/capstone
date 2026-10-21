@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from datetime import date, datetime
 from typing import Any
 
 from elasticsearch import Elasticsearch, helpers
@@ -65,6 +66,29 @@ TIERS = ("official", "community")
 # Fraction of the k result slots reserved for community posts. At the default
 # k=6 this is 2 community and 4 official.
 DEFAULT_COMMUNITY_SHARE = 0.35
+
+# Oldest a document's recency weight can fall to.
+RECENCY_FLOOR = 0.6
+
+
+def recency_weight(
+    doc_date: object,
+    half_life_days: float,
+    today: date | None = None,
+) -> float:
+    """Multiplier in [RECENCY_FLOOR, 1.0] for a document of this age."""
+    if not half_life_days or half_life_days <= 0 or not doc_date:
+        return 1.0
+    try:
+        parsed = datetime.fromisoformat(str(doc_date)[:10]).date()
+    except ValueError:
+        return 1.0
+
+    age_days = ((today or date.today()) - parsed).days
+    if age_days <= 0:
+        return 1.0
+    decay = 0.5 ** (age_days / half_life_days)
+    return RECENCY_FLOOR + (1.0 - RECENCY_FLOOR) * decay
 
 
 def make_client(url: str = "http://localhost:9200", **kwargs: Any) -> Elasticsearch:
@@ -271,6 +295,7 @@ def _fused_ranking(
     candidates: int,
     filters: list[dict[str, Any]],
     retrievers: Sequence[str],
+    recency_half_life_days: float,
 ) -> list[dict[str, Any]]:
     """BM25 + kNN over one filter set, fused with RRF and deduplicated by
     document. Returns every surviving candidate, best first."""
@@ -305,7 +330,9 @@ def _fused_ranking(
     results: list[dict[str, Any]] = []
     for entry in fused.values():
         hit = entry["hit"]
-        hit["_rrf_score"] = entry["score"]
+        recency = recency_weight(hit["_source"].get("date"), recency_half_life_days)
+        hit["_rrf_score"] = entry["score"] * recency
+        hit["_recency_weight"] = recency
         hit["_ranks"] = entry["ranks"]
         hit["_similarity"] = entry["similarity"]
         results.append(hit)
@@ -367,6 +394,7 @@ def hybrid_search(
     retrievers: Sequence[str] = ("bm25", "knn"),
     attributes: dict[str, str] | None = None,
     min_community_similarity: float | None = None,
+    recency_half_life_days: float | None = None,
 ) -> list[dict[str, Any]]:
     """BM25 + kNN fused with Reciprocal Rank Fusion, run once per tier, then
     merged by slot allocation (see the module docstring).
@@ -393,6 +421,8 @@ def hybrid_search(
         if min_community_similarity is None
         else min_community_similarity
     )
+    if recency_half_life_days is None:
+        recency_half_life_days = settings.recency_half_life_days
 
     # Structured signals in the question become filters. "Which property was
     # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
@@ -426,7 +456,16 @@ def hybrid_search(
     ranked: dict[str, list[dict[str, Any]]] = {}
     for tier in shares:
         filters = _build_filter([tier], sources, attributes)
-        hits = _fused_ranking(es, query, query_vector, index, candidates, filters, retrievers)
+        hits = _fused_ranking(
+            es,
+            query,
+            query_vector,
+            index,
+            candidates,
+            filters,
+            retrievers,
+            recency_half_life_days,
+        )
         if tier == "community" and "knn" in retrievers:
             hits = [h for h in hits if h["_similarity"] is not None and h["_similarity"] >= floor]
         ranked[tier] = hits
