@@ -1,5 +1,5 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnswerBody } from "@/components/AnswerBody";
 import { Composer } from "@/components/Composer";
@@ -62,7 +62,11 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [topK, setTopK] = useState(6);
-  const [communityWeight, setCommunityWeight] = useState(0.55);
+  const [communityWeight, setCommunityWeight] = useState(0.35);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
+  const closeSources = useCallback(() => setSourcesOpen(false), []);
 
   const answerRef = useRef<HTMLDivElement>(null);
 
@@ -83,22 +87,34 @@ export default function App() {
   function submit() {
     const question = draft.trim();
     if (!question) return;
+    // Clear the box once the question is sent; it is echoed above the answer.
+    setDraft("");
     void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
   }
 
   function pickExample(question: string) {
-    setDraft(question);
     void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+  }
+
+  function openSourcesForCitation() {
+    // Only needed when the sources panel is a drawer (below Tailwind's xl).
+    if (!window.matchMedia("(min-width: 80rem)").matches) setSourcesOpen(true);
   }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
-      <TopBar status={status} />
+      <TopBar
+        status={status}
+        loading={statusLoading}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onOpenSources={() => setSourcesOpen(true)}
+        sourceCount={state.citations.length}
+      />
 
       <div className="flex min-h-0 flex-1">
         <StatusRail
-          status={status}
-          loading={statusLoading}
+          open={filtersOpen}
+          onClose={closeFilters}
           scope={scope}
           onScopeChange={setScope}
           topK={topK}
@@ -118,7 +134,7 @@ export default function App() {
             {/* Main column. max-w keeps the measure readable; it is left-aligned
                 inside a wider column rather than centred in the viewport. */}
             <main className="flex min-w-0 flex-1 flex-col">
-              <div ref={answerRef} className="flex-1 overflow-y-auto px-8 py-8">
+              <div ref={answerRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
                 <div className="max-w-[680px]">
                   {!indexReady && !statusLoading ? (
                     <NoIndex />
@@ -151,6 +167,7 @@ export default function App() {
                             <AnswerBody
                               text={state.answer}
                               streaming={state.status === "streaming"}
+                              onCite={openSourcesForCitation}
                             />
                           )}
                         </>
@@ -176,7 +193,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="shrink-0 border-t border-line bg-bg px-8 py-4">
+              <div className="shrink-0 border-t border-line bg-bg px-4 py-3 sm:px-8 sm:py-4">
                 <div className="max-w-[680px]">
                   <Composer
                     value={draft}
@@ -191,6 +208,8 @@ export default function App() {
             </main>
 
             <SourcesPanel
+              open={sourcesOpen}
+              onClose={closeSources}
               citations={state.citations}
               loading={state.status === "retrieving"}
               hasAsked={state.status !== "idle"}

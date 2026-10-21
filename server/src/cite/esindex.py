@@ -18,21 +18,28 @@ retriever, for two reasons:
   1. Licensing -- the built-in retriever is not available on the free Basic
      license we run in the classroom, and we refuse to build a demo that dies
      on the grader's machine.
-  2. It is ~15 lines, and it lets us apply the tier weighting below inside the
-     same fusion pass instead of bolting on a second rerank.
+  2. It is ~15 lines, and we need the per-retriever ranks and similarity it
+     exposes for the tier allocation below and the demo's "why?" panel.
 
 CONTEXT WEIGHTING (the project's core problem)
 ---------------------------------------------
-A Reddit rant is not a zoning resolution. `tier_weights` scales each source
-tier's contribution during fusion, so official records outrank community chatter
-by default without ever *excluding* community voices -- which are the whole
-point of the second half of the product.
+A Reddit rant is not a zoning resolution. Each tier is retrieved separately and
+given a fixed number of the k slots: `community_share` of them go to community,
+the rest to the official record. A shared candidate pool with a score
+multiplier does not work -- RRF scores are rank-based, so a down-weighted
+community hit still fills every slot official results cannot, and weight 0
+merely sorts Reddit to the bottom instead of removing it.
+
+Unused slots spill to the other tier only if its share is non-zero, and a
+community passage must clear a cosine-similarity floor, so an off-topic thread
+is never cited just to fill a slot.
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from datetime import date, datetime
 from typing import Any
 
 from elasticsearch import Elasticsearch, helpers
@@ -54,9 +61,34 @@ DEFAULT_INDEX = settings.index
 # paper and is what Elasticsearch itself defaults to.
 RRF_K = 60
 
-# How much each tier's evidence counts during fusion. Tuned by hand against
-# the eval questions in eval/questions.json (`make eval`).
-DEFAULT_TIER_WEIGHTS = {"official": 1.0, "community": 0.55}
+TIERS = ("official", "community")
+
+# Fraction of the k result slots reserved for community posts. At the default
+# k=6 this is 2 community and 4 official.
+DEFAULT_COMMUNITY_SHARE = 0.35
+
+# Oldest a document's recency weight can fall to.
+RECENCY_FLOOR = 0.6
+
+
+def recency_weight(
+    doc_date: object,
+    half_life_days: float,
+    today: date | None = None,
+) -> float:
+    """Multiplier in [RECENCY_FLOOR, 1.0] for a document of this age."""
+    if not half_life_days or half_life_days <= 0 or not doc_date:
+        return 1.0
+    try:
+        parsed = datetime.fromisoformat(str(doc_date)[:10]).date()
+    except ValueError:
+        return 1.0
+
+    age_days = ((today or date.today()) - parsed).days
+    if age_days <= 0:
+        return 1.0
+    decay = 0.5 ** (age_days / half_life_days)
+    return RECENCY_FLOOR + (1.0 - RECENCY_FLOOR) * decay
 
 
 def make_client(url: str = "http://localhost:9200", **kwargs: Any) -> Elasticsearch:
@@ -370,47 +402,18 @@ def _knn_search(
     return list(resp["hits"]["hits"])
 
 
-def hybrid_search(
+def _fused_ranking(
     es: Elasticsearch,
     query: str,
-    embedder: Embedder,
-    index: str = DEFAULT_INDEX,
-    k: int = 6,
-    candidates: int = 30,
-    tiers: Sequence[str] | None = None,
-    sources: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
-    retrievers: Sequence[str] = ("bm25", "knn"),
-    attributes: dict[str, str] | None = None,
+    query_vector: Sequence[float] | None,
+    index: str,
+    candidates: int,
+    filters: list[dict[str, Any]],
+    retrievers: Sequence[str],
+    recency_half_life_days: float,
 ) -> list[dict[str, Any]]:
-    """BM25 + kNN, fused with tier-weighted Reciprocal Rank Fusion.
-
-    `retrievers` selects which ranked lists take part. It exists so the
-    evaluation harness can measure bm25-only and knn-only against the hybrid
-    through the exact same fusion and dedup path -- an A/B where the only
-    variable is the retriever set. Production always uses both.
-
-    Returns up to `k` hit dicts, each with `_source`, `_rrf_score`, and the
-    per-retriever ranks that produced it (useful for the demo's "why did it
-    pick this?" panel).
-    """
-    tier_weights = tier_weights or DEFAULT_TIER_WEIGHTS
-
-    # Structured signals in the question become filters. "Which property was
-    # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
-    # query; matching words on it returns noise, because "Residential" and
-    # "District" appear in nearly every ordinance.
-    if attributes is None:
-        attributes = understand(es, index, query)
-        if attributes:
-            log.debug("query understood as %s", attributes)
-
-    filters = _build_filter(tiers, sources, attributes)
-
-    if not query.strip():
-        return []
-
-    # Two independent ranked lists.
+    """BM25 + kNN over one filter set, fused with RRF and deduplicated by
+    document. Returns every surviving candidate, best first."""
     lexical: list[dict[str, Any]] = []
     if "bm25" in retrievers:
         try:
@@ -419,11 +422,8 @@ def hybrid_search(
             log.warning("bm25 search failed: %s", exc)
 
     semantic: list[dict[str, Any]] = []
-    if "knn" in retrievers:
+    if query_vector is not None:
         try:
-            # encode_query() applies the query-side prefix for asymmetric
-            # models like nomic-embed-text; a no-op for symmetric ones.
-            query_vector = encode_query(embedder, [query])[0]
             semantic = _knn_search(es, query_vector, index, candidates, filters)
         except Exception as exc:
             log.warning("knn search failed: %s", exc)
@@ -432,23 +432,24 @@ def hybrid_search(
     fused: dict[str, dict[str, Any]] = {}
     for list_name, hits in (("bm25", lexical), ("knn", semantic)):
         for rank, hit in enumerate(hits, start=1):
-            hit_id = hit["_id"]
             entry = fused.setdefault(
-                hit_id, {"hit": hit, "score": 0.0, "ranks": {}}
+                hit["_id"], {"hit": hit, "score": 0.0, "ranks": {}, "similarity": None}
             )
             entry["ranks"][list_name] = rank
             entry["score"] += 1.0 / (RRF_K + rank)
+            if list_name == "knn":
+                # ES reports cosine kNN hits as (1 + cos) / 2; undo that so
+                # the floor is expressed as a plain cosine similarity.
+                entry["similarity"] = 2.0 * float(hit["_score"]) - 1.0
 
-    # --- Tier weighting ------------------------------------------------
-    # Applied after fusion so it scales a source's whole contribution rather
-    # than distorting either retriever's internal ranking.
     results: list[dict[str, Any]] = []
     for entry in fused.values():
         hit = entry["hit"]
-        tier = hit["_source"].get("tier", "official")
-        weighted = entry["score"] * tier_weights.get(tier, 1.0)
-        hit["_rrf_score"] = weighted
+        recency = recency_weight(hit["_source"].get("date"), recency_half_life_days)
+        hit["_rrf_score"] = entry["score"] * recency
+        hit["_recency_weight"] = recency
         hit["_ranks"] = entry["ranks"]
+        hit["_similarity"] = entry["similarity"]
         results.append(hit)
 
     results.sort(key=lambda h: h["_rrf_score"], reverse=True)
@@ -463,7 +464,126 @@ def hybrid_search(
             continue
         seen_docs.add(doc_id)
         deduped.append(hit)
-        if len(deduped) >= k:
-            break
-
     return deduped
+
+
+def allocate_slots(k: int, shares: dict[str, float], available: dict[str, int]) -> dict[str, int]:
+    """Split `k` result slots across tiers.
+
+    Each tier is first given round(k * share) slots. Slots a tier cannot fill
+    then go to the other tiers, but only to tiers with a non-zero share, so
+    share 0 always means zero results from that tier.
+    """
+    quota: dict[str, int] = {}
+    remaining = k
+    for tier in list(shares)[1:]:
+        # int(x + 0.5) rather than round(): banker's rounding would give
+        # round(2.5) == 2 and disagree with the UI's Math.round.
+        quota[tier] = min(remaining, int(k * shares[tier] + 0.5))
+        remaining -= quota[tier]
+    quota[next(iter(shares))] = remaining
+
+    taken = {tier: min(quota[tier], available.get(tier, 0)) for tier in shares}
+    spare = k - sum(taken.values())
+    for tier in shares:
+        if spare <= 0:
+            break
+        if shares[tier] <= 0:
+            continue
+        extra = min(spare, available.get(tier, 0) - taken[tier])
+        taken[tier] += extra
+        spare -= extra
+    return taken
+
+
+def hybrid_search(
+    es: Elasticsearch,
+    query: str,
+    embedder: Embedder,
+    index: str = DEFAULT_INDEX,
+    k: int = 6,
+    candidates: int = 30,
+    tiers: Sequence[str] | None = None,
+    sources: Sequence[str] | None = None,
+    community_share: float | None = None,
+    retrievers: Sequence[str] = ("bm25", "knn"),
+    attributes: dict[str, str] | None = None,
+    min_community_similarity: float | None = None,
+    recency_half_life_days: float | None = None,
+) -> list[dict[str, Any]]:
+    """BM25 + kNN fused with Reciprocal Rank Fusion, run once per tier, then
+    merged by slot allocation (see the module docstring).
+
+    `community_share` is the fraction of the `k` slots given to community
+    posts; the official record gets the rest. When `tiers` narrows the search
+    to one tier, that tier gets every slot.
+
+    `retrievers` selects which ranked lists take part. It exists so the
+    evaluation harness can measure bm25-only and knn-only against the hybrid
+    through the exact same fusion and dedup path -- an A/B where the only
+    variable is the retriever set. Production always uses both. The community
+    similarity floor needs kNN scores, so it is skipped when kNN is excluded.
+
+    Returns up to `k` hit dicts, official first, each with `_source`,
+    `_rrf_score`, `_similarity` (cosine, or None if kNN did not return it), and
+    the per-retriever ranks that produced it (useful for the demo's "why did it
+    pick this?" panel).
+    """
+    share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
+    share = min(max(share, 0.0), 1.0)
+    floor = (
+        settings.community_min_similarity
+        if min_community_similarity is None
+        else min_community_similarity
+    )
+    if recency_half_life_days is None:
+        recency_half_life_days = settings.recency_half_life_days
+
+    # Structured signals in the question become filters. "Which property was
+    # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
+    # query; matching words on it returns noise, because "Residential" and
+    # "District" appear in nearly every ordinance.
+    if attributes is None:
+        attributes = understand(es, index, query)
+        if attributes:
+            log.debug("query understood as %s", attributes)
+
+    if not query.strip():
+        return []
+
+    query_vector: Sequence[float] | None = None
+    if "knn" in retrievers:
+        try:
+            # encode_query() applies the query-side prefix for asymmetric
+            # models like nomic-embed-text; a no-op for symmetric ones.
+            query_vector = encode_query(embedder, [query])[0]
+        except Exception as exc:
+            log.warning("query embedding failed: %s", exc)
+
+    in_scope = [t for t in TIERS if not tiers or t in tiers]
+    if not in_scope:
+        return []
+    if len(in_scope) == 1:
+        shares = {in_scope[0]: 1.0}
+    else:
+        shares = {"official": 1.0 - share, "community": share}
+
+    ranked: dict[str, list[dict[str, Any]]] = {}
+    for tier in shares:
+        filters = _build_filter([tier], sources, attributes)
+        hits = _fused_ranking(
+            es,
+            query,
+            query_vector,
+            index,
+            candidates,
+            filters,
+            retrievers,
+            recency_half_life_days,
+        )
+        if tier == "community" and "knn" in retrievers:
+            hits = [h for h in hits if h["_similarity"] is not None and h["_similarity"] >= floor]
+        ranked[tier] = hits
+
+    slots = allocate_slots(k, shares, {tier: len(hits) for tier, hits in ranked.items()})
+    return [hit for tier in shares for hit in ranked[tier][: slots[tier]]]

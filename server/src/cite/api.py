@@ -32,7 +32,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import settings
-from .esindex import hybrid_search, make_client, resolve_embedder
+from .esindex import DEFAULT_COMMUNITY_SHARE, hybrid_search, make_client, resolve_embedder
 from .llm import get_llm
 from .rag import answer_question_stream
 from .security import sanitize_query
@@ -94,13 +94,19 @@ class AskRequest(BaseModel):
     question: str = Field(max_length=2000)
     k: int = Field(default=settings.top_k, ge=1, le=12)
     tiers: list[Tier] | None = None
-    community_weight: float = Field(default=0.55, ge=0.0, le=1.0)
+    community_weight: float = Field(
+        default=DEFAULT_COMMUNITY_SHARE,
+        ge=0.0,
+        le=1.0,
+        description="Fraction of the k sources drawn from community posts; 0 means none.",
+    )
 
 
 class SearchRequest(BaseModel):
     query: str = Field(max_length=2000)
     k: int = Field(default=6, ge=1, le=25)
     tiers: list[Tier] | None = None
+    community_weight: float = Field(default=DEFAULT_COMMUNITY_SHARE, ge=0.0, le=1.0)
 
 
 # ----------------------------------------------------------------------
@@ -214,7 +220,7 @@ def ask(request: AskRequest) -> StreamingResponse:
             index=settings.index,
             k=request.k,
             tiers=request.tiers,
-            tier_weights={"official": 1.0, "community": request.community_weight},
+            community_share=request.community_weight,
         )
 
     return StreamingResponse(
@@ -242,7 +248,8 @@ def search(request: SearchRequest) -> dict[str, Any]:
         return {"query": "", "results": [], "warnings": clean.notes}
 
     hits = hybrid_search(
-        es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers
+        es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers,
+        community_share=request.community_weight,
     )
     return {
         "query": clean.text,
@@ -259,6 +266,7 @@ def search(request: SearchRequest) -> dict[str, Any]:
                 "status": h["_source"].get("status"),
                 "file_number": h["_source"].get("file_number"),
                 "score": h.get("_rrf_score"),
+                "similarity": h.get("_similarity"),
                 "ranks": h.get("_ranks", {}),
             }
             for h in hits
