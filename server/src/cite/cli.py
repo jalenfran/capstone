@@ -391,9 +391,12 @@ def cmd_eval_leak(args: argparse.Namespace) -> int:
 
     print(f"Judge: {args.judge}   cases: {len(run_payload['cases'])}   "
           f"repeats: {args.repeats}   variant: {args.variant}")
-    print("Calibrating judge...")
-    calibration = leak.calibrate(judge, payload)
-    print(f"  {calibration['accuracy']:.0%} on {calibration['n']} labelled answers\n")
+    if args.no_calibrate:
+        calibration = {"accuracy": None, "n": 0, "rows": []}
+    else:
+        print("Calibrating judge...")
+        calibration = leak.calibrate(judge, payload)
+        print(f"  {calibration['accuracy']:.0%} on {calibration['n']} labelled answers\n")
 
     if args.regrade:
         stored = json.loads(Path(args.regrade).read_text())
@@ -634,6 +637,10 @@ def main(argv: list[str] | None = None) -> int:
     p_leak.add_argument("--json", dest="json_out", help="also write every answer and grade here")
     p_leak.add_argument(
         "--regrade", help="re-judge the answers in a previous --json file instead of generating"
+    )
+    p_leak.add_argument(
+        "--no-calibrate", action="store_true",
+        help="skip judge calibration (only when the same judge was just calibrated)",
     )
     p_leak.set_defaults(func=cmd_eval_leak)
 
