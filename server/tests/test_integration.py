@@ -127,7 +127,10 @@ def test_tier_filter_excludes_the_other_tier(es, embedder, seeded):
     official = hybrid_search(es, "Bethesda", embedder, index=TEST_INDEX, k=5, tiers=["official"])
     assert official and all(h["_source"]["tier"] == "official" for h in official)
 
-    community = hybrid_search(es, "Bethesda", embedder, index=TEST_INDEX, k=5, tiers=["community"])
+    # Floor disabled: this pins tier filtering, not the similarity floor, and a
+    # one-word query sits below nomic's calibrated floor.
+    community = hybrid_search(es, "Bethesda", embedder, index=TEST_INDEX, k=5, tiers=["community"],
+                              min_community_similarity=-1.0)
     assert community and all(h["_source"]["tier"] == "community" for h in community)
 
 

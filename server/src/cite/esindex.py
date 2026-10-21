@@ -80,9 +80,17 @@ DEFAULT_COMMUNITY_SHARE = 0.35
 # best Reddit match for a question with NO community answer (an address or
 # file-number lookup) has a median cosine of ~0.66, so the original single
 # floor of 0.45 admitted every off-topic thread -- it was a no-op. Each value
-# here is calibrated by `cite eval-embedders`; see docs/DESIGN.md section 2f.
+# here is calibrated by `cite eval-embedders`; see docs/DESIGN.md section 2h.
+# Unknown models fall back to DEFAULT_COMMUNITY_FLOOR, the original value.
+# Kept at calibration precision on purpose: rounding nomic's 0.698 to 0.70
+# loses a community question -- several real threads sit right at the line.
 COMMUNITY_FLOORS: dict[str, float] = {
-    "minishlab/potion-base-8M": 0.45,
+    "ollama:nomic-embed-text": 0.698,
+    "ollama:mxbai-embed-large": 0.703,
+    "ollama:embeddinggemma": 0.485,
+    "ollama:qwen3-embedding:0.6b": 0.506,
+    "ollama:bge-m3": 0.534,
+    "minishlab/potion-base-8M": 0.505,
 }
 DEFAULT_COMMUNITY_FLOOR = 0.45
 

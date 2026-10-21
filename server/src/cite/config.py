@@ -43,10 +43,13 @@ class Settings:
     # reorders results that were correctly ordered. Turn it on per-query, or
     # set this, once we have an eval set where recency is part of ground truth.
     recency_half_life_days: float = float(os.getenv("CITE_RECENCY_HALF_LIFE_DAYS", "0"))
-    # Per-retriever weights in Reciprocal Rank Fusion. Tuned with
-    # `cite eval --bm25-weight/--knn-weight`; see docs/DESIGN.md section 2f.
+    # Per-retriever weights in Reciprocal Rank Fusion, tuned with
+    # `cite eval --bm25-weight/--knn-weight` (docs/DESIGN.md section 2h). kNN
+    # 1.0 -> 1.5 raised semantic precision 0.550 -> 0.725 with no recall lost;
+    # 1.25-2.0 is a plateau. BM25 no longer needs to win ties to protect
+    # literal lookups, because named identifiers are pinned.
     rrf_weight_bm25: float = float(os.getenv("CITE_RRF_WEIGHT_BM25", "1.0"))
-    rrf_weight_knn: float = float(os.getenv("CITE_RRF_WEIGHT_KNN", "1.0"))
+    rrf_weight_knn: float = float(os.getenv("CITE_RRF_WEIGHT_KNN", "1.5"))
 
 
 settings = Settings()
