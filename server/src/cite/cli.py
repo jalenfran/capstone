@@ -8,11 +8,14 @@
     python -m cite.cli status
     python -m cite.cli eval-set --n 30
     python -m cite.cli eval --k 5
+    python -m cite.cli eval-leak --models qwen3:8b qwen3.5:9b
+    python -m cite.cli eval-embedders --models ollama:nomic-embed-text ollama:bge-m3
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -34,7 +37,7 @@ from .esindex import (
 )
 from .llm import get_llm
 from .rag import answer_question
-from .sources import coldata, legistar, reddit
+from .sources import coldata, legistar, permits, reddit
 from .store import RawStore
 
 
@@ -55,13 +58,19 @@ def _index_embedder(es, index: str):
 
 
 # ----------------------------------------------------------------------
-def _document_stream(source: str, args: argparse.Namespace):
-    """Yield SourceDocuments for one named source, straight from the network."""
+def _document_stream(source: str, args: argparse.Namespace, known: set[str] | None = None):
+    """Yield SourceDocuments for one named source, straight from the network.
+
+    `known` doc_ids are skipped by sources that can do so before fetching
+    (Legistar, where each document costs three requests).
+    """
+    year = int(args.since[:4]) if args.since[:4].isdigit() else 2024
     if source == "legistar":
-        yield from legistar.ingest(since=args.since, limit=args.limit)
+        yield from legistar.ingest(since=args.since, limit=args.limit, skip_ids=known)
     elif source == "coldata":
-        year = int(args.since[:4]) if args.since[:4].isdigit() else 2024
         yield from coldata.ingest(since_year=year, limit=args.limit)
+    elif source == "permits":
+        yield from permits.ingest(since_year=year, limit=args.limit)
     elif source == "reddit":
         yield from reddit.ingest(subreddits=tuple(args.subreddits), limit=args.limit)
     else:
@@ -92,7 +101,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
                 yield document
 
         try:
-            written = store.write(_new_only(_document_stream(source, args)), source)
+            written = store.write(_new_only(_document_stream(source, args, known)), source)
         except reddit.RedditUnavailable as exc:
             print(f"  SKIPPED: {exc}")
             continue
@@ -110,6 +119,26 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     print(f"\nFetched {total} new documents into {store.root}/")
     print("Next: cite index")
     return 0
+
+
+def build_index(es, store: RawStore, sources, embedder, index: str, log=print) -> tuple[int, int]:
+    """Chunk, embed, and index every stored document of `sources`. Returns
+    (documents, chunks)."""
+    total_docs = 0
+    total_chunks = 0
+    for source in sources:
+        documents = store.load(source)
+        buffer: list = []
+        for document in documents:
+            buffer.extend(chunk_document(document))
+            if len(buffer) >= 256:
+                total_chunks += index_chunks(es, buffer, embedder, index=index)
+                buffer = []
+        if buffer:
+            total_chunks += index_chunks(es, buffer, embedder, index=index)
+        total_docs += len(documents)
+        log(f"  {source}: {len(documents)} documents")
+    return total_docs, total_chunks
 
 
 def cmd_index(args: argparse.Namespace) -> int:
@@ -152,20 +181,7 @@ def cmd_index(args: argparse.Namespace) -> int:
     if info and not info["embedder"]:
         stamp_embedder(es, embedder, index=args.index)
 
-    total_docs = 0
-    total_chunks = 0
-    for source in sources:
-        documents = store.load(source)
-        buffer: list = []
-        for document in documents:
-            buffer.extend(chunk_document(document))
-            if len(buffer) >= 256:
-                total_chunks += index_chunks(es, buffer, embedder, index=args.index)
-                buffer = []
-        if buffer:
-            total_chunks += index_chunks(es, buffer, embedder, index=args.index)
-        total_docs += len(documents)
-        print(f"  {source}: {len(documents)} documents")
+    total_docs, total_chunks = build_index(es, store, sources, embedder, args.index)
 
     count = es.count(index=args.index)["count"]
     print(f"\nIndexed {total_docs} documents -> {total_chunks} chunks.")
@@ -252,7 +268,15 @@ def cmd_eval_set(args: argparse.Namespace) -> int:
         return 1
 
     path = Path(args.out or DEFAULT_QUESTIONS_PATH)
-    payload = build_question_set(es, args.index, n=args.n, seed=args.seed, path=path)
+    paraphrase = None
+    if args.paraphrase_model:
+        from .llm import OllamaLLM
+
+        paraphrase = OllamaLLM(model=args.paraphrase_model).generate
+    payload = build_question_set(
+        es, args.index, n=args.n, seed=args.seed, path=path,
+        paraphrase=paraphrase, paraphrase_per_stratum=args.paraphrase_per_stratum,
+    )
 
     questions = payload["questions"]
     print(f"\nWrote {len(questions)} questions -> {path}")
@@ -283,18 +307,113 @@ def cmd_eval(args: argparse.Namespace) -> int:
         return 1
 
     modes = list(MODES) if args.mode == "all" else [args.mode]
+    rrf_weights = {
+        "bm25": settings.rrf_weight_bm25 if args.bm25_weight is None else args.bm25_weight,
+        "knn": settings.rrf_weight_knn if args.knn_weight is None else args.knn_weight,
+    }
     print(f"Evaluating {len(questions)} questions @k={args.k} on index '{args.index}'")
-    print(f"Embedder: {getattr(embedder, 'model_name', '?')}\n")
+    print(f"Embedder: {getattr(embedder, 'model_name', '?')}")
+    print(f"RRF weights: bm25={rrf_weights['bm25']} knn={rrf_weights['knn']}\n")
 
     results = {
         mode: evaluate(
             es, embedder, questions, MODES[mode], args.k, args.index,
             structured_filters=not args.no_filters,
             recency=not args.no_recency,
+            pin_identifiers=not args.no_pin,
+            rrf_weights=rrf_weights,
         )
         for mode in modes
     }
     print(format_report(results, args.k, verbose=args.verbose))
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(results, indent=2) + "\n")
+    return 0
+
+
+def cmd_eval_embedders(args: argparse.Namespace) -> int:
+    """Compare embedding models: one index per model, calibrated floors."""
+    from .eval import DEFAULT_QUESTIONS_PATH, load_questions
+    from .eval.embedders import format_bakeoff, run_bakeoff
+
+    try:
+        questions = load_questions(Path(args.questions or DEFAULT_QUESTIONS_PATH))
+    except FileNotFoundError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    es = make_client(settings.es_url)
+    if not es.ping():
+        print(f"ERROR: Elasticsearch unreachable at {settings.es_url}. Run `make up`.", file=sys.stderr)
+        return 1
+    store = RawStore(args.raw_dir)
+    try:
+        embedders = [get_embedder(name) for name in args.models]
+    except Exception as exc:
+        print(f"ERROR: could not load an embedder ({exc}). Is it pulled in Ollama?", file=sys.stderr)
+        return 1
+
+    results = run_bakeoff(
+        es, store, store.sources(), embedders, questions, args.index, build_index,
+        k=args.k, rebuild=args.rebuild,
+    )
+    print()
+    print(format_bakeoff(results, args.k))
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(results, indent=2) + "\n")
+    return 0
+
+
+def cmd_eval_leak(args: argparse.Namespace) -> int:
+    """Measure how often each generator states a community rumor as fact."""
+    from .eval import leak
+    from .llm import OllamaLLM
+
+    try:
+        payload = leak.load_cases(Path(args.cases))
+    except FileNotFoundError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    # Calibration always uses the full case file; --limit only trims the run.
+    run_payload = dict(payload, cases=payload["cases"][: args.limit or None])
+
+    system_prompt = leak.SYSTEM_PROMPT
+    if args.system_prompt_file:
+        system_prompt = Path(args.system_prompt_file).read_text()
+
+    judge = leak.OllamaJudge(args.judge, think=not args.fast_judge)
+    generators = {}
+    if not args.regrade:
+        try:
+            generators = {model: OllamaLLM(model=model).generate for model in args.models}
+        except Exception as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+
+    print(f"Judge: {args.judge}   cases: {len(run_payload['cases'])}   "
+          f"repeats: {args.repeats}   variant: {args.variant}")
+    print("Calibrating judge...")
+    calibration = leak.calibrate(judge, payload)
+    print(f"  {calibration['accuracy']:.0%} on {calibration['n']} labelled answers\n")
+
+    if args.regrade:
+        stored = json.loads(Path(args.regrade).read_text())
+        args.variant = stored.get("variant", args.variant)
+        results = leak.regrade(payload, stored, judge)
+    else:
+        results = leak.run(
+            run_payload, generators, judge, repeats=args.repeats, system_prompt=system_prompt,
+            variant=args.variant,
+        )
+    print()
+    print(leak.format_report(calibration, results, verbose=args.verbose))
+    if args.json_out:
+        Path(args.json_out).write_text(
+            json.dumps(
+                {"judge": args.judge, "variant": args.variant, "calibration": calibration,
+                 "results": results},
+                indent=2,
+            ) + "\n"
+        )
     return 0
 
 
@@ -390,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def add_source_args(parser: argparse.ArgumentParser, *, with_fetch: bool) -> None:
         parser.add_argument(
-            "--sources", nargs="+", choices=["legistar", "coldata", "reddit"],
+            "--sources", nargs="+", choices=["legistar", "coldata", "permits", "reddit"],
             default=None, help="which sources to act on",
         )
         parser.add_argument("--raw-dir", default="data/raw", help="raw document store")
@@ -450,6 +569,10 @@ def main(argv: list[str] | None = None) -> int:
     p_eval_set.add_argument("--n", type=int, default=30, help="generated questions to keep")
     p_eval_set.add_argument("--seed", type=int, default=5914)
     p_eval_set.add_argument("--out", help="output path (default: eval/questions.json)")
+    p_eval_set.add_argument(
+        "--paraphrase-model", help="Ollama model that writes the paraphrase questions (optional)"
+    )
+    p_eval_set.add_argument("--paraphrase-per-stratum", type=int, default=4)
     p_eval_set.set_defaults(func=cmd_eval_set)
 
     p_eval = sub.add_parser("eval", help="score retrieval: bm25 vs knn vs hybrid")
@@ -466,7 +589,53 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="ablation: disable the recency decay",
     )
+    p_eval.add_argument(
+        "--no-pin",
+        action="store_true",
+        help="ablation: disable exact file-number pinning",
+    )
+    p_eval.add_argument("--bm25-weight", type=float, default=None, help="RRF weight for BM25")
+    p_eval.add_argument("--knn-weight", type=float, default=None, help="RRF weight for kNN")
+    p_eval.add_argument("--json", dest="json_out", help="also write the raw results here")
     p_eval.set_defaults(func=cmd_eval)
+
+    p_emb = sub.add_parser("eval-embedders", help="compare embedding models, one index each")
+    p_emb.add_argument(
+        "--models", nargs="+",
+        default=["ollama:nomic-embed-text", "ollama:mxbai-embed-large", "ollama:embeddinggemma",
+                 "ollama:qwen3-embedding:0.6b", "ollama:bge-m3", "model2vec"],
+        help="CITE_EMBEDDER-style names",
+    )
+    p_emb.add_argument("--k", type=int, default=5)
+    p_emb.add_argument("--questions", help="question set path (default: eval/questions.json)")
+    p_emb.add_argument("--raw-dir", default="data/raw")
+    p_emb.add_argument("--rebuild", action="store_true", help="rebuild indexes that already exist")
+    p_emb.add_argument("--json", dest="json_out", help="also write the raw results here")
+    p_emb.set_defaults(func=cmd_eval_embedders)
+
+    p_leak = sub.add_parser("eval-leak", help="measure how often generators state rumors as fact")
+    p_leak.add_argument("--cases", default="eval/leak_cases.json")
+    p_leak.add_argument(
+        "--models", nargs="+", default=[os.getenv("CITE_OLLAMA_MODEL") or "qwen3.5:9b"],
+        help="Ollama generator models to compare",
+    )
+    p_leak.add_argument("--judge", default="qwen3.6:35b-a3b", help="Ollama model that grades answers")
+    p_leak.add_argument(
+        "--fast-judge", action="store_true",
+        help="judge without thinking: ~7x faster, but misses premise adoption (see leak.py)",
+    )
+    p_leak.add_argument("--repeats", type=int, default=1, help="generations per case per model")
+    p_leak.add_argument("--limit", type=int, default=0, help="only the first N cases (smoke test)")
+    p_leak.add_argument("--system-prompt-file", help="A/B a different system prompt")
+    p_leak.add_argument(
+        "--variant", choices=["neutral", "leading"], default="neutral",
+        help="leading = questions that presuppose the rumor",
+    )
+    p_leak.add_argument("--json", dest="json_out", help="also write every answer and grade here")
+    p_leak.add_argument(
+        "--regrade", help="re-judge the answers in a previous --json file instead of generating"
+    )
+    p_leak.set_defaults(func=cmd_eval_leak)
 
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)

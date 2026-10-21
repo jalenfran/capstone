@@ -3,6 +3,12 @@
 # Everything assumes the venv at .venv, which `make setup` creates and installs
 # the package into (editable mode), so `cite` and plain `pytest` just work.
 
+# `make setup` needs Python 3.11+. macOS ships 3.9 as `python3`, so prefer the
+# newest versioned interpreter on PATH and fall back to plain python3.
+PYTHON ?= $(shell for p in python3.14 python3.13 python3.12 python3.11 python3; do \
+	command -v $$p >/dev/null 2>&1 && $$p -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null \
+	&& echo $$p && break; done)
+
 PY   := .venv/bin/python
 PIP  := .venv/bin/pip
 CITE := .venv/bin/cite
@@ -19,7 +25,7 @@ help:
 	@echo "  make down          stop Elasticsearch"
 	@echo ""
 	@echo "Data  (fetch = network -> data/raw/ ; index = data/raw/ -> Elasticsearch)"
-	@echo "  make fetch         download every source to data/raw/ (~30 min, once)"
+	@echo "  make fetch         download every source to data/raw/ (~75 min, once)"
 	@echo "  make corpus-download get the shared corpus and unpack it (~1 MB)"
 	@echo "  make corpus-export   publish a new corpus snapshot for the team"
 	@echo "  make index         (re)build the search index from data/raw/ (fast)"
@@ -43,7 +49,8 @@ help:
 
 # ---------------------------------------------------------------- setup
 setup: web-setup
-	python3 -m venv .venv
+	@test -n "$(PYTHON)" || { echo "Python 3.11+ is required (brew install python@3.12)."; exit 1; }
+	$(PYTHON) -m venv .venv
 	$(PIP) install --upgrade pip
 	$(PIP) install -e "./server[dev]"
 	@echo ""
@@ -65,8 +72,9 @@ down:
 # Fetching is slow and rate-limited; do it once. Re-running only pulls what is
 # missing, so it is safe to repeat and cheap to resume after an interruption.
 fetch:
-	$(CITE) fetch --sources legistar --since 2024-01-01 --limit 400
+	$(CITE) fetch --sources legistar --since 2024-01-01 --limit 2700
 	$(CITE) fetch --sources coldata  --since 2024-01-01 --limit 800
+	$(CITE) fetch --sources permits  --since 2024-01-01 --limit 2000
 	$(CITE) fetch --sources reddit   --subreddits Columbus OSU --limit 160
 
 # The whole corpus compresses to ~1 MB, so the 30-minute fetch is a one-person
@@ -175,7 +183,7 @@ test-data:
 		-o server/tests/blns.txt
 
 eval-set:
-	$(CITE) eval-set --n 30
+	$(CITE) eval-set --n 75
 
 eval:
 	$(CITE) eval --k 5
