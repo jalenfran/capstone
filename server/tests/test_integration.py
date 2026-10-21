@@ -313,3 +313,17 @@ def test_rrf_weights_are_applied(es, embedder, seeded):
         rank = hit["_ranks"].get("bm25")
         expected = 1.0 / (60 + rank) if rank else 0.0
         assert hit["_rrf_score"] == pytest.approx(expected)
+
+
+def test_month_in_question_becomes_a_date_filter(es, embedder, seeded):
+    """The seeded ordinance is dated 2025-06-03, so a June 2025 filter keeps it."""
+    june = hybrid_search(es, "What was rezoned in June 2025?", embedder, index=TEST_INDEX, k=5,
+                         tiers=["official"])
+    assert any(h["_source"]["doc_id"] == "legistar:matter:test1" for h in june)
+
+
+def test_date_filter_that_matches_nothing_is_ignored(es, embedder, seeded):
+    """Validated like districts: a range with no documents must not empty the results."""
+    hits = hybrid_search(es, "What was rezoned on Bethesda in March 2019?", embedder,
+                         index=TEST_INDEX, k=5, tiers=["official"])
+    assert hits

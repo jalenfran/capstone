@@ -49,7 +49,13 @@ from elasticsearch import Elasticsearch, helpers
 from .chunking import Chunk
 from .config import settings
 from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
-from .query import exact_identifier_matches, understand
+from .query import (
+    date_range_has_documents,
+    exact_identifier_matches,
+    parse_date_range,
+    understand,
+    wants_recency,
+)
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +93,10 @@ def community_floor(embedder: Embedder) -> float:
         return settings.community_min_similarity
     return COMMUNITY_FLOORS.get(getattr(embedder, "model_name", ""), DEFAULT_COMMUNITY_FLOOR)
 
+
+# Recency half-life applied to a question that asks for the latest records
+# ("most recent rezonings"), when no global half-life is configured.
+RECENT_QUERY_HALF_LIFE_DAYS = 90
 
 # Oldest a document's recency weight can fall to.
 RECENCY_FLOOR = 0.6
@@ -354,6 +364,7 @@ def _build_filter(
     tiers: Sequence[str] | None,
     sources: Sequence[str] | None,
     attributes: dict[str, str] | None = None,
+    date_range: tuple[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Structured filter clauses.
 
@@ -367,6 +378,8 @@ def _build_filter(
         clauses.append({"terms": {"source": list(sources)}})
     for key, value in (attributes or {}).items():
         clauses.append({"term": {f"attributes.{key}": value}})
+    if date_range:
+        clauses.append({"range": {"date": {"gte": date_range[0], "lte": date_range[1]}}})
     return clauses
 
 
@@ -575,19 +588,27 @@ def hybrid_search(
     share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
     share = min(max(share, 0.0), 1.0)
     floor = community_floor(embedder) if min_community_similarity is None else min_community_similarity
-    if recency_half_life_days is None:
-        recency_half_life_days = settings.recency_half_life_days
     if rrf_weights is None:
         rrf_weights = {"bm25": settings.rrf_weight_bm25, "knn": settings.rrf_weight_knn}
 
     # Structured signals in the question become filters. "Which property was
     # rezoned to R-4?" is an attribute lookup wearing the clothes of a text
     # query; matching words on it returns noise, because "Residential" and
-    # "District" appear in nearly every ordinance.
+    # "District" appear in nearly every ordinance. Dates are the same problem:
+    # "in March 2025" is a range, not two words to match.
+    date_range: tuple[str, str] | None = None
     if attributes is None:
         attributes = understand(es, index, query)
-        if attributes:
-            log.debug("query understood as %s", attributes)
+        date_range = parse_date_range(query)
+        if date_range and not date_range_has_documents(es, index, date_range):
+            date_range = None
+        if recency_half_life_days is None and not settings.recency_half_life_days \
+                and wants_recency(query):
+            recency_half_life_days = RECENT_QUERY_HALF_LIFE_DAYS
+        if attributes or date_range:
+            log.debug("query understood as %s, dates %s", attributes, date_range)
+    if recency_half_life_days is None:
+        recency_half_life_days = settings.recency_half_life_days
 
     if not query.strip():
         return []
@@ -611,7 +632,7 @@ def hybrid_search(
 
     ranked: dict[str, list[dict[str, Any]]] = {}
     for tier in shares:
-        filters = _build_filter([tier], sources, attributes)
+        filters = _build_filter([tier], sources, attributes, date_range)
         hits = _fused_ranking(
             es,
             query,
