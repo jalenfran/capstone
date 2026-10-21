@@ -25,15 +25,14 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import settings
-from .embeddings import get_embedder
-from .esindex import DEFAULT_COMMUNITY_SHARE, hybrid_search, make_client
+from .esindex import DEFAULT_COMMUNITY_SHARE, hybrid_search, make_client, resolve_embedder
 from .llm import get_llm
 from .rag import answer_question_stream
 from .security import sanitize_query
@@ -65,11 +64,23 @@ _backends: dict[str, Any] = {}
 
 
 def backends():
-    """Elasticsearch client, embedder, and LLM. Built once, reused."""
+    """Elasticsearch client, embedder, and LLM. Built once, reused.
+
+    The embedder is the one the index was built with (resolve_embedder), never
+    a silent substitute. Nothing is cached until all three exist, so a failed
+    start -- Elasticsearch or Ollama not up yet -- is retried on the next
+    request instead of being stuck half-built or stuck on a fallback.
+    """
     if not _backends:
-        _backends["es"] = make_client(settings.es_url)
-        _backends["embedder"] = get_embedder(settings.embedder)
-        _backends["llm"] = get_llm(settings.llm or None)
+        es = make_client(settings.es_url)
+        embedder = resolve_embedder(es, settings.index, settings.embedder)
+        llm = get_llm(settings.llm or None)
+        log.info(
+            "backends ready: embedder=%s llm=%s",
+            getattr(embedder, "model_name", "?"),
+            getattr(llm, "name", "?"),
+        )
+        _backends.update(es=es, embedder=embedder, llm=llm)
     return _backends["es"], _backends["embedder"], _backends["llm"]
 
 
@@ -103,8 +114,16 @@ class SearchRequest(BaseModel):
 # ----------------------------------------------------------------------
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> JSONResponse:
+    """Readiness check for Docker or a load balancer: 200 only when search can
+    actually answer, 503 with the reason otherwise."""
+    try:
+        es, _, _ = backends()
+        if not es.ping():
+            raise RuntimeError(f"Elasticsearch unreachable at {settings.es_url}")
+    except Exception as exc:
+        return JSONResponse({"status": "unavailable", "error": str(exc)}, status_code=503)
+    return JSONResponse({"status": "ok"})
 
 
 @app.get("/api/status")
@@ -121,18 +140,9 @@ def status() -> dict[str, Any]:
         "embedder": None,
     }
 
-    try:
-        es, embedder, llm = backends()
-    except Exception as exc:
-        payload["error"] = f"backend init failed: {exc}"
-        return payload
-
-    payload["llm"] = getattr(llm, "name", None)
-    payload["embedder"] = {
-        "name": getattr(embedder, "model_name", "?"),
-        "dimensions": getattr(embedder, "dimensions", 0),
-    }
-
+    # Reachability first, independently of backends(): checking the embedder
+    # needs Elasticsearch, and "search is offline" is the more useful message.
+    es = _backends.get("es") or make_client(settings.es_url)
     try:
         payload["elasticsearch"]["reachable"] = bool(es.ping())
     except Exception:
@@ -140,6 +150,19 @@ def status() -> dict[str, Any]:
 
     if not payload["elasticsearch"]["reachable"]:
         return payload
+
+    try:
+        _, embedder, llm = backends()
+    except Exception as exc:
+        # Most often the index's embedder (e.g. Ollama) is not running. Keep
+        # going so the corpus numbers still render alongside the error.
+        payload["error"] = f"backend init failed: {exc}"
+    else:
+        payload["llm"] = getattr(llm, "name", None)
+        payload["embedder"] = {
+            "name": getattr(embedder, "model_name", "?"),
+            "dimensions": getattr(embedder, "dimensions", 0),
+        }
 
     try:
         if not es.indices.exists(index=settings.index):
@@ -161,7 +184,7 @@ def status() -> dict[str, Any]:
             b["key"]: b["doc_count"] for b in aggs["aggregations"]["sources"]["buckets"]
         }
     except Exception as exc:
-        payload["error"] = str(exc)
+        payload.setdefault("error", str(exc))
 
     return payload
 
@@ -179,18 +202,26 @@ def ask(request: AskRequest) -> StreamingResponse:
     Input is sanitized inside the RAG layer, so a hostile question produces a
     normal (possibly empty) answer rather than an error.
     """
-    es, embedder, llm = backends()
-
-    events = answer_question_stream(
-        request.question,
-        es,
-        embedder,
-        llm,
-        index=settings.index,
-        k=request.k,
-        tiers=request.tiers,
-        community_share=request.community_weight,
-    )
+    try:
+        es, embedder, llm = backends()
+    except Exception as exc:
+        log.warning("backends unavailable: %s", exc)
+        # Same event shape as any other failure, so the UI shows the reason in
+        # place of the answer instead of a generic "request rejected (500)".
+        events: Iterator[dict[str, Any]] = iter([
+            {"type": "error", "code": "backend_unavailable", "message": str(exc)}
+        ])
+    else:
+        events = answer_question_stream(
+            request.question,
+            es,
+            embedder,
+            llm,
+            index=settings.index,
+            k=request.k,
+            tiers=request.tiers,
+            community_share=request.community_weight,
+        )
 
     return StreamingResponse(
         _sse(events),
@@ -208,7 +239,10 @@ def search(request: SearchRequest) -> dict[str, Any]:
     """Retrieval only -- no generation. Exposes the fusion internals so the UI
     can show *why* a passage was retrieved, which is the useful thing to look at
     when tuning or demoing."""
-    es, embedder, _ = backends()
+    try:
+        es, embedder, _ = backends()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     clean = sanitize_query(request.query)
     if clean.is_empty:
         return {"query": "", "results": [], "warnings": clean.notes}

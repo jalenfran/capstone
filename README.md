@@ -117,6 +117,13 @@ The app degrades gracefully and still runs:
 Set `GEMINI_API_KEY` or `GROQ_API_KEY` in `.env` to use a cloud model. Detection
 is automatic; you shouldn't have to configure anything.
 
+**The embedding model is fixed when you build the index.** `make index` records
+which model it used, and the app only ever searches that index with the same
+model. If you index with Ollama, Ollama must be running to search; if it isn't,
+the app reports an error (in the UI, `make status`, and `/api/health`) rather
+than quietly falling back to keyword-only search. To switch between the Ollama
+and no-Ollama setups, rebuild with `make reindex`.
+
 ---
 
 ## What's indexed

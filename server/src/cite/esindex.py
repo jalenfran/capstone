@@ -46,7 +46,7 @@ from elasticsearch import Elasticsearch, helpers
 
 from .chunking import Chunk
 from .config import settings
-from .embeddings import Embedder, encode_query
+from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
 from .query import understand
 
 log = logging.getLogger(__name__)
@@ -96,15 +96,19 @@ def make_client(url: str = "http://localhost:9200", **kwargs: Any) -> Elasticsea
     return Elasticsearch(url, request_timeout=30, **kwargs)
 
 
-def index_mapping(dims: int) -> dict[str, Any]:
+def index_mapping(dims: int, embedder_name: str | None = None) -> dict[str, Any]:
     """Mapping for the chunk index.
 
     `text` gets the english analyzer (stemming + stopwords) so that "apartments"
     matches "apartment". `text.exact` keeps a standard-analyzed copy so street
     names and file numbers survive stemming intact.
+
+    `_meta.embedder` records which model produced the vectors, so later searches
+    can insist on the same one (see `resolve_embedder`).
     """
     return {
         "mappings": {
+            "_meta": {"embedder": embedder_name, "dims": dims} if embedder_name else {},
             "properties": {
                 "chunk_id": {"type": "keyword"},
                 "doc_id": {"type": "keyword"},
@@ -150,13 +154,124 @@ def index_mapping(dims: int) -> dict[str, Any]:
     }
 
 
-def create_index(es: Elasticsearch, dims: int, index: str = DEFAULT_INDEX, recreate: bool = False) -> None:
+def create_index(
+    es: Elasticsearch,
+    dims: int,
+    index: str = DEFAULT_INDEX,
+    recreate: bool = False,
+    embedder_name: str | None = None,
+) -> None:
     if recreate and es.indices.exists(index=index):
         es.indices.delete(index=index)
         log.info("deleted existing index %s", index)
     if not es.indices.exists(index=index):
-        es.indices.create(index=index, **index_mapping(dims))
-        log.info("created index %s (%dd vectors)", index, dims)
+        es.indices.create(index=index, **index_mapping(dims, embedder_name))
+        log.info("created index %s (%dd vectors, %s)", index, dims, embedder_name or "embedder unrecorded")
+
+
+# ----------------------------------------------------------------------
+# Embedder <-> index consistency
+# ----------------------------------------------------------------------
+# Vectors are only comparable when the query and the documents were embedded
+# by the same model. Previously the embedder was auto-detected at startup, so
+# an API started while Ollama was down silently switched to model2vec (256d)
+# against a nomic-embed-text index (768d). Every kNN query then failed with a
+# dimension error that hybrid_search caught and logged, and the app quietly ran
+# on BM25 alone. These helpers make that a loud, explained failure instead.
+
+class EmbedderError(RuntimeError):
+    """The embedder needed for an index is unavailable or does not match it."""
+
+
+def index_embedder_info(es: Elasticsearch, index: str = DEFAULT_INDEX) -> dict[str, Any] | None:
+    """What the index says about its vectors, or None if the index does not exist.
+
+    `embedder` is None for indexes built before it was recorded; `dims` always
+    comes from the mapping itself, so it is known either way.
+    """
+    if not es.indices.exists(index=index):
+        return None
+    resp = es.indices.get_mapping(index=index)
+    body = getattr(resp, "body", resp)
+    mappings = next(iter(body.values()))["mappings"]
+    meta = mappings.get("_meta") or {}
+    dims = mappings.get("properties", {}).get("embedding", {}).get("dims")
+    return {"embedder": meta.get("embedder"), "dims": int(dims) if dims else None}
+
+
+def stamp_embedder(es: Elasticsearch, embedder: Embedder, index: str = DEFAULT_INDEX) -> None:
+    """Record the embedder on an existing index (one built before we recorded it)."""
+    name = getattr(embedder, "model_name", "?")
+    es.indices.put_mapping(index=index, meta={"embedder": name, "dims": embedder.dimensions})
+    log.info("recorded embedder %s on index %s", name, index)
+
+
+def _mismatch(info: dict[str, Any], embedder: Embedder, index: str) -> str | None:
+    name = getattr(embedder, "model_name", "?")
+    recorded = info.get("embedder")
+    if info.get("dims") and embedder.dimensions != info["dims"]:
+        built_with = f" from {recorded}" if recorded else ""
+        return (
+            f"Index '{index}' holds {info['dims']}-dimension vectors{built_with}, but the "
+            f"embedder in use is {name} ({embedder.dimensions}d), so vector search would fail "
+            "on every query. Start the model the index was built with, set CITE_EMBEDDER to "
+            "match it, or rebuild the index with `make reindex`."
+        )
+    if recorded and name != recorded:
+        return (
+            f"Index '{index}' was built with {recorded}, but the embedder in use is {name}. "
+            "Vectors from different models are not comparable, even at the same size. Set "
+            "CITE_EMBEDDER to match the index or rebuild it with `make reindex`."
+        )
+    return None
+
+
+def resolve_embedder(
+    es: Elasticsearch, index: str = DEFAULT_INDEX, configured: str | None = "auto"
+) -> Embedder:
+    """The embedder to search (or add to) `index` with. Never silently substitutes.
+
+    * No index yet          -> the configured embedder; indexing records it.
+    * Index records a model -> that exact model when CITE_EMBEDDER is auto, or
+                               the configured one if it matches.
+    * Legacy index          -> the configured embedder, if its dimensions match.
+
+    Raises EmbedderError with a fix-it message when the right model is not
+    available or does not match.
+    """
+    configured = (configured or "auto").lower()
+    try:
+        info = index_embedder_info(es, index)
+    except Exception as exc:
+        raise EmbedderError(
+            f"Could not read index '{index}' to check its embedder "
+            f"({type(exc).__name__}). Is Elasticsearch running? Try `make up`."
+        ) from exc
+
+    if info is None:
+        return get_embedder(configured)
+
+    recorded = info.get("embedder")
+    wanted = recorded if (recorded and configured == "auto") else configured
+    try:
+        embedder = embedder_from_model_name(recorded) if wanted == recorded else get_embedder(configured)
+    except Exception as exc:
+        raise EmbedderError(
+            f"Index '{index}' needs the {wanted} embedder, which could not be loaded "
+            f"({type(exc).__name__}: {exc}). If it runs in Ollama, start Ollama and retry."
+        ) from exc
+
+    problem = _mismatch(info, embedder, index)
+    if problem:
+        raise EmbedderError(problem)
+    if not recorded:
+        log.warning(
+            "index %s does not record its embedder; dimensions match %s, so using it. "
+            "Run `cite index` once to record it.",
+            index,
+            getattr(embedder, "model_name", "?"),
+        )
+    return embedder
 
 
 def index_chunks(
