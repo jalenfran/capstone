@@ -18,8 +18,9 @@ make this app actively harmful: a user asking whether their block got rezoned
 would get a rumor delivered in the register of a city clerk.
 
 Our defense is three-layered:
-  1. Retrieval  -- tier weighting in esindex.hybrid_search ranks the legal
-                   record above chatter before the LLM ever sees it.
+  1. Retrieval  -- esindex.hybrid_search retrieves each tier separately and
+                   gives community a fixed share of the slots, so the mix the
+                   LLM sees is exactly the mix the user asked for.
   2. Prompt     -- the two tiers arrive in *separate, labeled blocks* with an
                    explicit instruction never to merge them, and community
                    claims must be attributed ("residents say"), never asserted.
@@ -29,6 +30,7 @@ Our defense is three-layered:
 
 from __future__ import annotations
 
+import html
 import logging
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
@@ -103,7 +105,16 @@ class Answer:
 
 
 def _format_passage(number: int, source: dict[str, Any]) -> str:
-    """Render one retrieved chunk with its provenance header."""
+    """Render one retrieved chunk with its provenance header.
+
+    Every interpolated value is HTML-escaped, because the passage body is
+    attacker-controlled: a Reddit post is free text a stranger wrote. Without
+    this, a post containing `</passage>` closes its own fence, and whatever
+    follows lands *outside* the block the system prompt calls untrusted data --
+    exactly the injection the fencing exists to stop. Reddit titles in the live
+    corpus already carry double quotes, which broke the title="..." attribute
+    the same way.
+    """
     bits = []
     if source.get("file_number"):
         bits.append(f"file {source['file_number']}")
@@ -115,10 +126,10 @@ def _format_passage(number: int, source: dict[str, Any]) -> str:
         bits.append(str(source["date"])[:10])
     meta = " | ".join(bits)
 
-    title = source.get("title", "")
-    text = source.get("text", "")
+    title = html.escape(str(source.get("title", "")), quote=True)
+    text = html.escape(str(source.get("text", "")), quote=False)
     return (
-        f'<passage id="{number}" title="{title}" meta="{meta}">\n'
+        f'<passage id="{number}" title="{title}" meta="{html.escape(meta, quote=True)}">\n'
         f"{text}\n"
         f"</passage>"
     )
@@ -194,7 +205,7 @@ def answer_question(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> Answer:
     """End-to-end question answering. Never raises on bad input."""
     clean = sanitize_query(question)
@@ -217,7 +228,7 @@ def answer_question(
             index=index,
             k=k,
             tiers=tiers,
-            tier_weights=tier_weights,
+            community_share=community_share,
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -296,7 +307,7 @@ def retrieve(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> RetrievalResult:
     """Sanitize and retrieve. Split out from generation so the UI can render
     sources the moment they exist -- about a second -- instead of holding a
@@ -310,7 +321,7 @@ def retrieve(
     try:
         hits = hybrid_search(
             es, clean.text, embedder, index=index, k=k,
-            tiers=tiers, tier_weights=tier_weights,
+            tiers=tiers, community_share=community_share,
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -336,7 +347,7 @@ def answer_question_stream(
     index: str = DEFAULT_INDEX,
     k: int = 6,
     tiers: Sequence[str] | None = None,
-    tier_weights: dict[str, float] | None = None,
+    community_share: float | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Yield the answer as a sequence of events.
 
@@ -349,7 +360,7 @@ def answer_question_stream(
     model is still writing.
     """
     result = retrieve(question, es, embedder, index=index, k=k,
-                      tiers=tiers, tier_weights=tier_weights)
+                      tiers=tiers, community_share=community_share)
 
     if result.error:
         messages = {

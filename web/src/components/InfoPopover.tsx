@@ -1,0 +1,153 @@
+import { Info } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Skeleton } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/utils";
+import type { IndexStatus } from "@/types";
+
+const SOURCE_NAMES: Record<string, string> = {
+  legistar: "City Council",
+  coldata: "Code enforcement",
+  reddit: "Reddit",
+};
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="label-micro text-subtle">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function CorpusBreakdown({ status }: { status: IndexStatus }) {
+  const { tiers, sources, chunks } = status.index;
+  const official = tiers.official ?? 0;
+  const community = tiers.community ?? 0;
+  const total = official + community || 1;
+
+  return (
+    <div className="space-y-3">
+      {/* A single proportional bar reads faster than two numbers, and it makes
+          the corpus imbalance — far more official text than community text —
+          impossible to miss. That imbalance is a real caveat about the answers. */}
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-line" role="img"
+           aria-label={`${official} official and ${community} community passages`}>
+        <div className="bg-accent" style={{ width: `${(official / total) * 100}%` }} />
+        <div className="bg-alert" style={{ width: `${(community / total) * 100}%` }} />
+      </div>
+
+      <dl className="space-y-1.5">
+        {Object.entries(sources).map(([id, count]) => (
+          <div key={id} className="flex items-baseline justify-between gap-3">
+            <dt className="truncate text-[12px] text-muted">{SOURCE_NAMES[id] ?? id}</dt>
+            <dd className="tabular text-[12px] text-subtle">{count.toLocaleString()}</dd>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
+          <dt className="text-[12px] font-medium text-text">Total passages</dt>
+          <dd className="tabular text-[12px] text-text">{chunks.toLocaleString()}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+interface InfoPopoverProps {
+  status: IndexStatus | null;
+  loading: boolean;
+}
+
+/** Corpus makeup and model details, kept out of the way behind an "i" button. */
+export function InfoPopover({ status, loading }: InfoPopoverProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="About the data and models"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={cn(
+          "flex h-9 w-9 items-center justify-center rounded-md text-muted",
+          "transition-colors hover:bg-raised hover:text-text",
+          open && "bg-raised text-text",
+        )}
+      >
+        <Info className="h-4 w-4" />
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="About the data and models"
+          className={cn(
+            "absolute right-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-32px)]",
+            "space-y-6 rounded-lg border border-line-strong bg-surface p-5 shadow-2xl",
+          )}
+        >
+          <Section title="Corpus">
+            {loading && !status ? (
+              <div className="space-y-2">
+                <Skeleton className="h-1.5 w-full" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            ) : status?.index.exists ? (
+              <CorpusBreakdown status={status} />
+            ) : (
+              <p className="text-[12px] leading-snug text-subtle">
+                No index yet. Run{" "}
+                <code className="tabular text-[11px] text-muted">make ingest</code>.
+              </p>
+            )}
+          </Section>
+
+          {status?.llm && (
+            <Section title="Models">
+              <dl className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-[12px] text-muted">Answers</dt>
+                  <dd className="tabular truncate text-[11px] text-subtle" title={status.llm}>
+                    {status.llm}
+                  </dd>
+                </div>
+                {status.embedder && (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-[12px] text-muted">Retrieval</dt>
+                    <dd
+                      className="tabular truncate text-[11px] text-subtle"
+                      title={`${status.embedder.name} (${status.embedder.dimensions}d)`}
+                    >
+                      {status.embedder.name.replace(/^ollama:/, "")}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </Section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
