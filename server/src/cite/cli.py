@@ -22,7 +22,16 @@ from pathlib import Path
 from .chunking import chunk_document
 from .config import settings
 from .embeddings import get_embedder
-from .esindex import create_index, hybrid_search, index_chunks, make_client
+from .esindex import (
+    EmbedderError,
+    create_index,
+    hybrid_search,
+    index_chunks,
+    index_embedder_info,
+    make_client,
+    resolve_embedder,
+    stamp_embedder,
+)
 from .llm import get_llm
 from .rag import answer_question
 from .sources import coldata, legistar, reddit
@@ -34,6 +43,15 @@ def _setup_logging(verbose: bool) -> None:
         level=logging.INFO if verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
+
+
+def _index_embedder(es, index: str):
+    """The embedder `index` was built with, or None after printing why not."""
+    try:
+        return resolve_embedder(es, index, settings.embedder)
+    except EmbedderError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return None
 
 
 # ----------------------------------------------------------------------
@@ -115,9 +133,24 @@ def cmd_index(args: argparse.Namespace) -> int:
         print(f"ERROR: Elasticsearch unreachable at {settings.es_url}. Run `make up`.", file=sys.stderr)
         return 1
 
-    embedder = get_embedder(settings.embedder)
-    print(f"Embedder: {getattr(embedder, 'model_name', '?')} ({embedder.dimensions}d)")
-    create_index(es, embedder.dimensions, index=args.index, recreate=args.recreate)
+    # A fresh index takes whichever embedder is configured and records it.
+    # Adding to an existing one must use the embedder it was built with --
+    # otherwise every chunk is rejected for having the wrong vector size.
+    if args.recreate or not es.indices.exists(index=args.index):
+        embedder = get_embedder(settings.embedder)
+    else:
+        embedder = _index_embedder(es, args.index)
+        if embedder is None:
+            print("To rebuild with the current embedder instead: cite index --recreate", file=sys.stderr)
+            return 1
+    embedder_name = getattr(embedder, "model_name", "?")
+    print(f"Embedder: {embedder_name} ({embedder.dimensions}d)")
+    create_index(
+        es, embedder.dimensions, index=args.index, recreate=args.recreate, embedder_name=embedder_name
+    )
+    info = index_embedder_info(es, args.index)
+    if info and not info["embedder"]:
+        stamp_embedder(es, embedder, index=args.index)
 
     total_docs = 0
     total_chunks = 0
@@ -150,7 +183,9 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 
 def cmd_ask(args: argparse.Namespace) -> int:
     es = make_client(settings.es_url)
-    embedder = get_embedder(settings.embedder)
+    embedder = _index_embedder(es, args.index)
+    if embedder is None:
+        return 1
     llm = get_llm(settings.llm or None)
 
     print(f"[llm: {llm.name} | embedder: {getattr(embedder, 'model_name', '?')}]\n")
@@ -182,7 +217,9 @@ def cmd_ask(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     """Retrieval only -- no LLM. Useful for tuning and for the demo."""
     es = make_client(settings.es_url)
-    embedder = get_embedder(settings.embedder)
+    embedder = _index_embedder(es, args.index)
+    if embedder is None:
+        return 1
     tiers = [args.tier] if args.tier else None
 
     hits = hybrid_search(
@@ -241,7 +278,9 @@ def cmd_eval(args: argparse.Namespace) -> int:
     if not es.ping():
         print(f"ERROR: Elasticsearch unreachable at {settings.es_url}. Run `make up`.", file=sys.stderr)
         return 1
-    embedder = get_embedder(settings.embedder)
+    embedder = _index_embedder(es, args.index)
+    if embedder is None:
+        return 1
 
     modes = list(MODES) if args.mode == "all" else [args.mode]
     print(f"Evaluating {len(questions)} questions @k={args.k} on index '{args.index}'")
@@ -332,8 +371,11 @@ def cmd_status(args: argparse.Namespace) -> int:
     else:
         print("    empty -- run `cite fetch`")
 
-    embedder = get_embedder(settings.embedder)
-    print(f"Embedder      : {getattr(embedder, 'model_name', '?')} ({embedder.dimensions}d)")
+    try:
+        embedder = resolve_embedder(es, args.index, settings.embedder)
+        print(f"Embedder      : {getattr(embedder, 'model_name', '?')} ({embedder.dimensions}d)")
+    except EmbedderError as exc:
+        print(f"Embedder      : ERROR -- {exc}")
     print(f"LLM           : {get_llm(settings.llm or None).name}")
     return 0
 

@@ -164,6 +164,21 @@ def get_embedder(name: str | None = None) -> Embedder:
     return Model2VecEmbedder()
 
 
+def embedder_from_model_name(model_name: str) -> Embedder:
+    """Rebuild the exact embedder an index was built with, from its recorded
+    `model_name` (see esindex.resolve_embedder).
+
+    Deliberately NO fallback: an index built with nomic-embed-text can only be
+    searched with nomic-embed-text, so if Ollama is down this raises rather
+    than handing back a model whose vectors live in a different space.
+    """
+    if model_name.startswith("ollama:"):
+        return OllamaEmbedder(model=model_name.removeprefix("ollama:"))
+    if model_name.startswith("sentence-transformers/"):
+        return MiniLMEmbedder(model_name)
+    return Model2VecEmbedder(model_name)
+
+
 def encode_query(embedder: Embedder, texts: Sequence[str]) -> np.ndarray:
     """Encode a query, using the embedder's query-side method when it has one."""
     fn = getattr(embedder, "encode_query", None)
