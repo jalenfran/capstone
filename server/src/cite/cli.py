@@ -260,7 +260,7 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 def cmd_eval_set(args: argparse.Namespace) -> int:
     """Build the labelled retrieval question set from the live index."""
-    from .eval import DEFAULT_QUESTIONS_PATH, build_question_set
+    from .eval import DEFAULT_QUESTIONS_PATH, build_question_set, build_recency_set
 
     es = make_client(settings.es_url)
     if not es.ping():
@@ -268,6 +268,11 @@ def cmd_eval_set(args: argparse.Namespace) -> int:
         return 1
 
     path = Path(args.out or DEFAULT_QUESTIONS_PATH)
+    if args.recency_only:
+        path = Path(args.out or "eval/questions-recency.json")
+        payload = build_recency_set(es, settings.index, path)
+        print(f"\nWrote {len(payload['questions'])} recency questions to {path}")
+        return 0
     paraphrase = None
     if args.paraphrase_model:
         from .llm import OllamaLLM
@@ -576,6 +581,11 @@ def main(argv: list[str] | None = None) -> int:
         "--paraphrase-model", help="Ollama model that writes the paraphrase questions (optional)"
     )
     p_eval_set.add_argument("--paraphrase-per-stratum", type=int, default=4)
+    p_eval_set.add_argument(
+        "--recency-only",
+        action="store_true",
+        help="build only the recency questions, to eval/questions-recency.json",
+    )
     p_eval_set.set_defaults(func=cmd_eval_set)
 
     p_eval = sub.add_parser("eval", help="score retrieval: bm25 vs knn vs hybrid")

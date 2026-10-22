@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from cite.query import parse_district_filters
+from cite.query import parse_district_filters, wants_recency
 from cite.sources.legistar import parse_districts
 
 VOCAB = frozenset({"R", "R-1", "R-2", "R-4", "R-2F", "AR-1", "AR-O", "CPD", "PUD-6",
@@ -197,3 +197,36 @@ def test_wants_recency(query, expected):
     from cite.query import wants_recency
 
     assert wants_recency(query) is expected
+
+
+# ----------------------------------------------------------------------
+# Recency trigger coverage
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("question", [
+    "What are the most recent rezonings?",
+    "What was rezoned recently?",
+    "What are the latest demolition permits?",
+    "What has council done lately?",
+    "What is the newest variance on High Street?",
+    "What is happening with zoning right now?",
+    "Any up-to-date permits for 43206?",
+    "What are people building these days?",
+])
+def test_wants_recency_fires_on_resident_phrasings(question):
+    assert wants_recency(question)
+
+
+@pytest.mark.parametrize("question", [
+    # The corpus has streets named NEW ALBANY RD and permits classified as
+    # "new structure", so bare "new" must NOT trigger an age decay -- that
+    # would quietly demote the correct record on an ordinary address lookup.
+    "What is being built at 123 New Albany Rd?",
+    "What new structure permits were issued downtown?",
+    "What did council decide about 1588-1590 Franklin Ave?",
+    # A named month is a date RANGE, handled by the range filter, not a decay.
+    "What was rezoned in March 2025?",
+    "",
+])
+def test_wants_recency_stays_quiet_otherwise(question):
+    assert not wants_recency(question)

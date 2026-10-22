@@ -1,0 +1,382 @@
+{
+  "off": {
+    "recall_at_k": 0.4,
+    "mrr": 0.2,
+    "n": 20,
+    "per_type": {
+      "recency": 0.4
+    },
+    "per_type_precision": {
+      "recency": 0.16
+    },
+    "broad_precision": 0.16,
+    "misses": [
+      {
+        "question": "What are the most recent rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131555",
+          "legistar:matter:135666",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What are the newest rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131555",
+          "legistar:matter:130878",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What rezonings has the city approved lately?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131153",
+          "legistar:matter:132834",
+          "legistar:matter:132481"
+        ]
+      },
+      {
+        "question": "What are the latest rezonings right now?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131555",
+          "legistar:matter:130878",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What are the most recent council variances?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:132838",
+          "legistar:matter:135657"
+        ]
+      },
+      {
+        "question": "What are the newest council variances?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:132838",
+          "legistar:matter:135657"
+        ]
+      },
+      {
+        "question": "What council variances has the city approved lately?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:137746",
+          "legistar:matter:130318",
+          "legistar:matter:134245"
+        ]
+      },
+      {
+        "question": "What are the latest council variances right now?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:132838",
+          "legistar:matter:135657"
+        ]
+      },
+      {
+        "question": "What are the most recent demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2539441",
+          "permits:building:DEMO2535599",
+          "permits:building:DEMO2443501"
+        ]
+      },
+      {
+        "question": "What are the newest demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2443501",
+          "permits:building:DEMO2511923",
+          "permits:building:DEMO2539441"
+        ]
+      },
+      {
+        "question": "What are the latest demolition permits right now?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2539441",
+          "permits:building:DEMO2443501",
+          "permits:building:DEMO2450191"
+        ]
+      },
+      {
+        "question": "What building permits has the city approved lately?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "legistar:matter:137760",
+          "legistar:matter:130832",
+          "legistar:matter:138210"
+        ]
+      }
+    ]
+  },
+  "shipped": {
+    "recall_at_k": 0.6,
+    "mrr": 0.4541666666666666,
+    "n": 20,
+    "per_type": {
+      "recency": 0.6
+    },
+    "per_type_precision": {
+      "recency": 0.26999999999999996
+    },
+    "broad_precision": 0.26999999999999996,
+    "misses": [
+      {
+        "question": "What are the most recent rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:135666",
+          "legistar:matter:131555",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What are the newest rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131555",
+          "legistar:matter:130878",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What are the latest rezonings right now?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:138557",
+          "legistar:matter:131555",
+          "legistar:matter:135666"
+        ]
+      },
+      {
+        "question": "What are the most recent council variances?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:137854",
+          "legistar:matter:136755"
+        ]
+      },
+      {
+        "question": "What are the newest council variances?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:132838",
+          "legistar:matter:135657"
+        ]
+      },
+      {
+        "question": "What council variances has the city approved lately?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:137746",
+          "legistar:matter:136753",
+          "legistar:matter:136203"
+        ]
+      },
+      {
+        "question": "What are the latest council variances right now?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:137856",
+          "legistar:matter:136755"
+        ]
+      },
+      {
+        "question": "What are the newest demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2443501",
+          "permits:building:DEMO2511923",
+          "permits:building:DEMO2539441"
+        ]
+      }
+    ]
+  },
+  "widened": {
+    "recall_at_k": 0.7,
+    "mrr": 0.5291666666666667,
+    "n": 20,
+    "per_type": {
+      "recency": 0.7
+    },
+    "per_type_precision": {
+      "recency": 0.30999999999999994
+    },
+    "broad_precision": 0.30999999999999994,
+    "misses": [
+      {
+        "question": "What are the most recent rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:135666",
+          "legistar:matter:131555",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What are the newest rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:131555",
+          "legistar:matter:135666",
+          "legistar:matter:130878"
+        ]
+      },
+      {
+        "question": "What are the latest rezonings right now?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "legistar:matter:138557",
+          "legistar:matter:131555",
+          "legistar:matter:135666"
+        ]
+      },
+      {
+        "question": "What are the most recent council variances?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:137854",
+          "legistar:matter:136755"
+        ]
+      },
+      {
+        "question": "What council variances has the city approved lately?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:137746",
+          "legistar:matter:136753",
+          "legistar:matter:136203"
+        ]
+      },
+      {
+        "question": "What are the latest council variances right now?",
+        "expected": [
+          "legistar:matter:138165",
+          "legistar:matter:138183",
+          "legistar:matter:138184"
+        ],
+        "got": [
+          "legistar:matter:130542",
+          "legistar:matter:137856",
+          "legistar:matter:136755"
+        ]
+      }
+    ]
+  }
+}

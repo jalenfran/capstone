@@ -47,7 +47,19 @@ _MONTH_YEAR_RE = re.compile(
     re.I,
 )
 _YEAR_RE = re.compile(r"\b(?:in|during)\s+(20\d{2})\b", re.I)
-_RECENT_RE = re.compile(r"\b(?:most recent(?:ly)?|recent(?:ly)?|latest|lately)\b", re.I)
+# Phrasings that mean "age is the relevance signal here". Residents rarely say
+# "most recent" -- they say "newest", "what's happening right now", "current".
+#
+# Bare "new" is deliberately absent, and that is the whole subtlety of this
+# regex: the corpus contains streets named NEW ALBANY RD and permits classified
+# as "new structure", so "what is being built at 123 New Albany Rd?" would start
+# decaying an address lookup by age. That is exactly the failure that made global
+# recency lose MRR in Sprint 1. "newest" is safe; "new" is not.
+_RECENT_RE = re.compile(
+    r"\b(?:most recent(?:ly)?|recent(?:ly)?|latest|lately|newest"
+    r"|right now|these days|nowadays|up[- ]to[- ]date)\b",
+    re.I,
+)
 
 # Words that follow "to"/"from" and are emphatically not district codes.
 _STOPWORDS = {"A", "AN", "THE", "BE", "ALLOW", "IT", "US", "ME", "MY", "NEW"}

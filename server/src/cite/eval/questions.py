@@ -277,6 +277,63 @@ def _date_range_docs(es, index: str, filters: list[dict[str, Any]], gte: str, lt
     return [h["_source"]["doc_id"] for h in resp["hits"]["hits"]]
 
 
+def _recency_questions(es, index: str, window_days: int = 90) -> list[dict[str, Any]]:
+    """Questions where age IS the answer, in the words residents actually use.
+
+    `_temporal_questions` covers date RANGES ("in March 2025"), which a range
+    filter answers exactly. These are the other half: open-ended "what's the
+    newest?" questions, where nothing in the text says which records are wanted
+    and only the date does. Ground truth is everything in the last
+    `window_days` of what the index holds.
+
+    Why this exists: the committed question set contains exactly TWO questions
+    a recency weight can affect, so neither the per-query decay nor the global
+    one could be tuned on it honestly. Five record kinds x four phrasings is
+    enough signal to tell a trigger that fires from one that does not.
+    """
+    kinds = [
+        ("rezonings", [{"term": {"source": "legistar"}},
+                       {"match_phrase": {"title": "Rezoning"}}]),
+        ("council variances", [{"term": {"source": "legistar"}},
+                               {"match_phrase": {"title": "Council Variance"}}]),
+        ("demolition permits", [{"term": {"source": "permits"}},
+                                {"term": {"attributes.permit_work": "demolition"}}]),
+        ("building permits", [{"term": {"source": "permits"}}]),
+        ("code enforcement cases", [{"term": {"source": "coldata"}}]),
+    ]
+    # One phrasing per trigger word, so a regex that misses a word shows up as a
+    # category of misses rather than a slightly lower average.
+    templates = [
+        "What are the most recent {noun}?",
+        "What are the newest {noun}?",
+        "What {noun} has the city approved lately?",
+        "What are the latest {noun} right now?",
+    ]
+
+    out: list[dict[str, Any]] = []
+    for noun, filters in kinds:
+        resp = es.search(index=index, size=0, query={"bool": {"filter": filters}},
+                         aggs={"latest": {"max": {"field": "date"}}})
+        latest = resp["aggregations"]["latest"].get("value_as_string")
+        if not latest:
+            continue
+        end = latest[:10]
+        start = (date.fromisoformat(end) - timedelta(days=window_days)).isoformat()
+        doc_ids = _date_range_docs(es, index, filters, start, end)
+        if not doc_ids:
+            continue
+        for template in templates:
+            out.append({
+                "question": template.format(noun=noun),
+                "relevant_doc_ids": doc_ids,
+                "type": "recency",
+                "scope": "broad",
+                "origin": "generated",
+                "window": [start, end],
+            })
+    return out
+
+
 def _temporal_questions(es, index: str, seed: int, per_kind: int = 3) -> list[dict[str, Any]]:
     """Questions whose ground truth is a date range.
 
@@ -474,6 +531,30 @@ def _resolve_handwritten(es, index: str, log=print) -> list[dict[str, Any]]:
     return resolved
 
 
+def build_recency_set(es, index: str, path: Path, log=print) -> dict[str, Any]:
+    """Write just the recency questions. Reproducible with `cite eval-set --recency-only`.
+
+    Kept in its own file rather than folded into eval/questions.json so the
+    committed set -- whose paraphrase rows need an LLM to rebuild -- stays
+    untouched while recency is being tuned.
+    """
+    questions = _recency_questions(es, index)
+    payload = {
+        "_note": (
+            "Open-ended 'what is newest?' questions: ground truth is the last 90 "
+            "days of what the index holds, so age is the only signal that answers "
+            "them. Built for tuning the recency trigger and decay."
+        ),
+        "index": index,
+        "questions": questions,
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n")
+    for q in questions:
+        log(f"  {q['question'][:56]:<58} {len(q['relevant_doc_ids']):>4} relevant docs")
+    return payload
+
+
 def build_question_set(
     es,
     index: str,
@@ -530,6 +611,7 @@ def build_question_set(
     generated = resolved_generated
 
     generated.extend(_temporal_questions(es, index, seed))
+    generated.extend(_recency_questions(es, index))
     if paraphrase is not None:
         generated.extend(
             _paraphrase_questions(es, index, paraphrase, paraphrase_per_stratum, seed, log=log)

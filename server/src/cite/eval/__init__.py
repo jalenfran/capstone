@@ -5,13 +5,19 @@ package rather than in loose scripts so it is importable, testable, and shipped
 with the tool instead of being a thing you have to know the path to.
 """
 
-from .questions import DEFAULT_QUESTIONS_PATH, build_question_set, load_questions
+from .questions import (
+    DEFAULT_QUESTIONS_PATH,
+    build_question_set,
+    build_recency_set,
+    load_questions,
+)
 from .score import MODES, evaluate, format_report
 
 __all__ = [
     "DEFAULT_QUESTIONS_PATH",
     "MODES",
     "build_question_set",
+    "build_recency_set",
     "evaluate",
     "format_report",
     "load_questions",
