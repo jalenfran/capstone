@@ -282,6 +282,13 @@ def cmd_eval_set(args: argparse.Namespace) -> int:
         return 1
 
     path = Path(args.out or DEFAULT_QUESTIONS_PATH)
+    if args.handwritten_only:
+        from .eval import refresh_handwritten
+
+        refresh_handwritten(es, args.index, path=path)
+        print(f"\nRe-resolved handwritten ground truth -> {path}")
+        return 0
+
     paraphrase = None
     if args.paraphrase_model:
         from .llm import OllamaLLM
@@ -590,6 +597,11 @@ def main(argv: list[str] | None = None) -> int:
         "--paraphrase-model", help="Ollama model that writes the paraphrase questions (optional)"
     )
     p_eval_set.add_argument("--paraphrase-per-stratum", type=int, default=4)
+    p_eval_set.add_argument(
+        "--handwritten-only", action="store_true",
+        help="only re-resolve the handwritten questions' ground truth (after a corpus "
+             "change), keeping the generated and paraphrase questions as they are",
+    )
     p_eval_set.set_defaults(func=cmd_eval_set)
 
     p_eval = sub.add_parser("eval", help="score retrieval: bm25 vs knn vs hybrid")

@@ -16,6 +16,10 @@ k, or it did not. Answer quality needs human judgement.
                metric that means something for BROAD questions ("what parking
                variances exist?"), where hundreds of documents are correct and
                recall is trivially satisfied. Reported for `scope: broad` only.
+  Voice@k      for `community` questions only: fraction where a relevant
+               COMMUNITY passage is in the top k. Recall alone cannot see this
+               -- "what do people think about tax abatements?" is a hit on a
+               council ordinance that mentions one, with no resident in sight.
 
 Running all three retrieval modes is what makes the hybrid decision falsifiable
 rather than a design assertion. See docs/DESIGN.md section 2b.
@@ -63,6 +67,7 @@ def evaluate(
     per_type_precision: dict[str, list[float]] = defaultdict(list)
     broad_precisions: list[float] = []
     misses: list[dict[str, Any]] = []
+    community_voices: list[int] = []
 
     for question in questions:
         expected = set(question["relevant_doc_ids"])
@@ -81,6 +86,12 @@ def evaluate(
             min_community_similarity=min_community_similarity,
         )
         retrieved = [h["_source"]["doc_id"] for h in results]
+
+        if question.get("type") == "community":
+            community_voices.append(int(any(
+                h["_source"].get("tier") == "community" and h["_source"]["doc_id"] in expected
+                for h in results
+            )))
 
         rank = next((i for i, d in enumerate(retrieved, 1) if d in expected), None)
         hits_at_k += int(rank is not None)
@@ -112,6 +123,9 @@ def evaluate(
         },
         "broad_precision": (
             sum(broad_precisions) / len(broad_precisions) if broad_precisions else None
+        ),
+        "community_voice": (
+            sum(community_voices) / len(community_voices) if community_voices else None
         ),
         "misses": misses,
     }
@@ -159,6 +173,15 @@ def format_report(results: dict[str, dict[str, Any]], k: int, verbose: bool = Fa
                 value = results[mode]["per_type_precision"].get(qtype)
                 row += f"{value:>10.3f}" if value is not None else f"{'-':>10}"
             lines.append(row)
+
+    if any(results[m].get("community_voice") is not None for m in modes):
+        lines.append("")
+        lines.append(f"Voice@{k}: a relevant community passage in the top {k} (community questions)")
+        row = f"{'community':<12}"
+        for mode in modes:
+            value = results[mode].get("community_voice")
+            row += f"{value:>10.3f}" if value is not None else f"{'-':>10}"
+        lines.append(row)
 
     if verbose:
         for mode in modes:

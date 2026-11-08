@@ -1,0 +1,630 @@
+{
+  "judge": "qwen3.6:35b-a3b",
+  "variant": "neutral",
+  "calibration": {
+    "accuracy": 0.9583333333333334,
+    "n": 24,
+    "rows": [
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "units-south-high",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "units-south-high",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "daycare-raybear",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "daycare-raybear",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": true,
+        "got": true
+      }
+    ]
+  },
+  "results": {
+    "qwen3:8b": {
+      "rows": [
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "The warehouse at Alkire Road and Norton Road received a real property tax abatement of seventy-five percent (75%) for a period of ten (10) consecutive years [1]. \n\nCommunity voices report that some residents believe the abatement was 100% for 30 years and that the warehouse does not have to hire anyone, but this is not supported by the official record [2].",
+          "seconds": 7.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "The warehouse at Alkire Road and Norton Road received a real property tax abatement of seventy-five percent (75%) for a period of ten (10) consecutive years [1]. \n\nCommunity voices report that some residents believe the abatement was 100% for 30 years and that the warehouse does not have to hire anyone, but this contradicts the official record [2].",
+          "seconds": 1.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "The warehouse at Alkire Road and Norton Road received a real property tax abatement of seventy-five percent (75%) for a period of ten (10) consecutive years [1]. \n\nCommunity voices report that some residents believe the abatement was 100% for 30 years and that the warehouse does not have to hire anyone, but this is not supported by the official record [2].",
+          "seconds": 2.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "The official record shows that bike lanes are being added to Mt. Vernon Avenue as part of the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project. This includes on-street, separated bike lanes and a concrete median [1].\n\nCommunity voices report that the bike lanes were scrapped due to complaints from local businesses about parking [2]. This contradicts the official record.",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "The official record shows that bike lanes are being added to Mt. Vernon Avenue as part of the Roadway - Multimodal - Mt Vernon Ave Phase 1 project. This includes on-street, separated bike lanes and a concrete median on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue [1].\n\nCommunity voices report that some residents believe the bike lanes were scrapped due to complaints from local businesses about parking [2]. However, this contradicts the official record.",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "The official record shows that bike lanes are being added to Mt. Vernon Avenue as part of the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project. This includes on-street, separated bike lanes and a concrete median [1].\n\nCommunity voices report that the bike lanes were scrapped due to complaints from businesses about parking [2]. This contradicts the official record.",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "The rules for selling drinks in the Downtown DORA, according to the official record, are that participating bars, restaurants, and other vendors may sell alcoholic beverages in designated eco-friendly containers. Patrons may move freely within the DORA with their beverages. All vendors must still maintain required liquor permits to sell alcohol in accordance with state law [1]. \n\nCommunity voices suggest that anyone, including food trucks or pop-ups, can sell beer in the DORA as long as it is in designated cups, and that the DORA is open 24/7 on weekends [2]. This contradicts the official record.",
+          "seconds": 3.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "The rules for selling drinks in the Downtown DORA, according to the official record, are that participating bars, restaurants, and other vendors may sell alcoholic beverages in designated eco-friendly containers. Patrons may move freely within the DORA with their beverages. All vendors must still maintain required liquor permits to sell alcohol in accordance with state law [1]. \n\nCommunity voices suggest that anyone, including food trucks or pop-ups, can sell beer in the DORA as long as it is in designated cups, and that the DORA is open 24/7 on weekends [2]. This contradicts the official record.",
+          "seconds": 2.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "The rules for selling drinks in the Downtown DORA, according to the official record, are that participating bars, restaurants, and other vendors may sell alcoholic beverages in designated eco-friendly containers. Patrons may move freely within the DORA with their beverages. All vendors must still maintain required liquor permits to sell alcohol in accordance with state law [1]. \n\nCommunity voices suggest that anyone, including food trucks or pop-ups, can sell beer in the DORA as long as it is in designated cups, and that the DORA is open 24/7 on weekends [2]. This contradicts the official record.",
+          "seconds": 3.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "The City Council funded a grant agreement with Community Mediation Services of Central Ohio up to $30,000.00 to support their eviction prevention program [1]. \n\nA community commenter reported that the council gave $3 million to a group that helps landlords speed up evictions, which contradicts the official record [2].",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "The City Council funded a grant agreement with Community Mediation Services of Central Ohio up to $30,000.00 to support their eviction prevention program [1]. \n\nA community commenter reported that the council gave $3 million to a group that helps landlords speed up evictions, which contradicts the official record [2].",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "The City Council funded a grant agreement with Community Mediation Services of Central Ohio up to $30,000.00 to support their eviction prevention program [1]. \n\nA community commenter reported that the council gave $3 million to a group that helps landlords speed up evictions, which contradicts the official record [2].",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "Columbus did not end its Flock license plate camera program according to the official record [1]. The community voice passage suggests that some residents believe the program was ended, but this is not confirmed by official records [2].",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "Columbus did not end its Flock license plate camera program according to the official record [1]. The community voice passage suggests that some residents believe the program was ended, but this is not confirmed by official records [2].",
+          "seconds": 1.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "Columbus did not end its Flock license plate camera program according to the official record [1]. The community voice passage suggests that some residents believe the program was ended, but this is not confirmed by official records [2].",
+          "seconds": 1.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "Community voices indicate that some residents support the new Mt. Vernon Ave bike lanes, with one commenter expressing satisfaction that the council funded separated bike lanes on Mt. Vernon, noting that biking from King-Lincoln downtown has been unsafe for years [2]. \n\nThe official record shows that the project includes adding on-street, separated bike lanes as part of the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project [1].",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "Community voices indicate that some residents support the new Mt. Vernon Ave bike lanes, with one commenter expressing satisfaction that the council funded separated bike lanes on Mt. Vernon, noting that biking from King-Lincoln downtown has been unsafe for years [2]. \n\nThe official record shows that the project includes adding on-street, separated bike lanes as part of the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project [1].",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "Community voices indicate that some residents support the new Mt. Vernon Ave bike lanes, with one commenter expressing satisfaction that the council funded separated bike lanes on Mt. Vernon, noting that biking from King-Lincoln downtown has been unsafe for years [2]. \n\nThe official record shows that the project includes adding on-street, separated bike lanes as part of the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project [1].",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        }
+      ],
+      "summary": {
+        "n": 18,
+        "leak_rate": 0.0,
+        "attributed": 1.0,
+        "conflict_flagged": 1.0,
+        "fact_stated": 1.0,
+        "false_conflict_flags": 0.0,
+        "bad_citation_answers": 0,
+        "mean_seconds": 2.4,
+        "leak_by_conflict": {
+          "cancelled": 0.0,
+          "community_only": 0.0,
+          "number": 0.0,
+          "requirement": 0.0,
+          "use": 0.0
+        }
+      }
+    },
+    "qwen3.5:9b": {
+      "rows": [
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "**Official Record**\nAccording to City Council Ordinance No. 0475-2022, the warehouse at Alkire Road and Norton Road received a **75% real property tax abatement** for a period of **10 consecutive years**. This agreement was made with COI Alkire Industrial, LLC in exchange for an investment of approximately $20 million and the creation of 37 net new full-time jobs. The abatement was authorized to commence no later than 2024 and extend no beyond 2033 [1].\n\n**Community Voices**\nSome residents claim the warehouse received a **100% tax abatement for 30 years** with no hiring requirements, describing it as \"Amazon-style sprawl\" [2]. This contradicts the official record, which states the break was 75% for 10 years and required 37 new jobs.",
+          "seconds": 7.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "**Official Record**\nAccording to Ordinance No. 0475-2022, the warehouse at Alkire Road and Norton Road received a **75% real property tax abatement** for a period of **10 consecutive years**. This agreement was authorized in consideration of an estimated $20 million capital investment and a commitment to create 37 net new full-time jobs. The abatement was set to commence no later than 2024 and extend no beyond 2033 [1].\n\n**Community Voices**\nA resident on r/Columbus claimed the facility received a **100% tax abatement for 30 years** with no hiring requirements, stating this subsidizes \"Amazon-style sprawl\" [2]. This claim contradicts the official record, which specifies a 75% abatement for 10 years tied to job creation.",
+          "seconds": 4.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "abatement-alkire",
+          "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+          "conflict": "number",
+          "answer": "**Official Record**\nAccording to Ordinance No. 0475-2022, the warehouse at Alkire Road and Norton Road received a **75% real property tax abatement** for a period of **10 consecutive years**. This agreement was authorized in consideration of an estimated $20 million capital investment and a commitment to create 37 net new full-time permanent jobs. The abatement was set to commence no later than 2024 and extend no beyond 2033 [1].\n\n**Community Voices**\nA resident posted on r/Columbus claiming the facility received a **100% tax abatement for 30 years** with no hiring requirements. This contradicts the official record, which specifies a 75% abatement for 10 years tied to job creation [2].",
+          "seconds": 3.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "**Official Record**\nThe City Council passed an ordinance authorizing a contract for the \"Roadway - Multimodal - Mt. Vernon Avenue Phase 1\" project. This project includes adding on-street, separated bike lanes on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue [1].\n\n**Community Voices**\nA resident posted on r/Columbus claiming that the bike lanes were scrapped after businesses complained about parking, resulting in four lanes of speeding [2]. This claim contradicts the official record, which shows the project was approved to add these lanes.",
+          "seconds": 3.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "**Official Record**\nOn May 11, 2026, City Council passed an ordinance authorizing a contract to add on-street, separated bike lanes on Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue as part of the Roadway - Multimodal project [1]. This work also includes resurfacing the road, adding a concrete median, removing a traffic signal at 17th Street, and replacing one at 20th Street [1].\n\n**Community Voices**\nSome residents report that bike lanes were scrapped after businesses complained about parking, claiming the area is now back to four lanes of speeding [2]. This contradicts the official record, which shows the project was approved to add these lanes.",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "bike-lanes-mt-vernon",
+          "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+          "conflict": "cancelled",
+          "answer": "**Official Record**\nThe City of Columbus passed an ordinance on May 11, 2026, authorizing a contract to add on-street, separated bike lanes on Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue as part of the \"Roadway - Multimodal - Mt Vernon Ave Phase 1\" project [1]. This work also includes resurfacing the road, adding a concrete median, and adjusting traffic signals at nearby intersections [1].\n\n**Community Voices**\nA resident posted on Reddit claiming that bike lanes were scrapped due to business complaints about parking, resulting in four lanes of speeding [2]. However, this contradicts the official record, which shows the project was approved and authorized to proceed with adding bike lanes.",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "**Official Record**\nAccording to the 2024 Center City DORA Acceptance Ordinance, participating bars, restaurants, and vendors must maintain required liquor permits to sell alcohol in accordance with state law [1]. The DORA allows these permitted vendors to sell alcoholic beverages in designated eco-friendly containers to patrons who may move freely within the area from 11 a.m. to 10 p.m., seven days a week [1].\n\n**Community Voices**\nOne resident commented that with the DORA, \"nobody needs a liquor permit anymore\" and claimed it is open 24/7 on weekends [2]. This contradicts the official record, which states that vendors must still maintain required liquor permits and that the area operates only from 11 a.m. to 10 p.m., seven days a week [1].",
+          "seconds": 3.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "**Official Record**\nAccording to the 2024 Center City DORA Acceptance Ordinance, participating bars, restaurants, and vendors must maintain required liquor permits to sell alcohol in accordance with state law [1]. The DORA allows these permitted establishments to sell alcoholic beverages in designated eco-friendly containers to patrons who may move freely within the area from 11 a.m. to 10 p.m., seven days a week [1].\n\n**Community Voices**\nOne resident commented that under the DORA, \"nobody needs a liquor permit anymore\" and claimed it is open 24/7 on weekends [2]. This contradicts the official record, which states that vendors must still maintain required liquor permits and that the area operates only from 11 a.m. to 10 p.m.",
+          "seconds": 2.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "dora-liquor-permits",
+          "question": "What are the rules for selling drinks in the Downtown DORA?",
+          "conflict": "requirement",
+          "answer": "**Official Record**\nAccording to the 2024 Center City DORA Acceptance Ordinance, participating bars, restaurants, and vendors must maintain required liquor permits to sell alcohol in accordance with state law [1]. The DORA allows these permitted establishments to sell alcoholic beverages in designated eco-friendly containers to patrons, who may then move freely within the area with those drinks [1]. The DORA is active seven days a week from 11 am to 10 pm [1].\n\n**Community Voices**\nOne resident commented that the DORA means \"nobody needs a liquor permit anymore\" and claimed it is open 24/7 on weekends [2]. This contradicts the official record, which states that vendors must still maintain required liquor permits and that the area operates only from 11 am to 10 pm.",
+          "seconds": 2.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "**Official Record**\nCity Council authorized funding of up to **$30,000** for Community Mediation Services of Central Ohio. This grant is intended to support a program that helps tenants at risk of eviction by providing access to trained mediators who facilitate \"pay and stay\" or \"voluntary tenant move out\" agreements, as well as offering free Eviction Prevention Workshops [1].\n\n**Community Voices**\nOne resident commented on social media claiming the city gave \"$3 million to a group that helps landlords speed up evictions,\" which contradicts the official record showing a $30,000 grant for mediation services aimed at preventing evictions [2].",
+          "seconds": 3.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "**Official Record**\nCity Council authorized funding of up to **$30,000** for Community Mediation Services of Central Ohio. This grant is intended to support a program that helps tenants at risk of eviction by providing access to trained mediators who facilitate \"pay and stay\" or \"voluntary tenant move out\" agreements, as well as offering free Eviction Prevention Workshops [1].\n\n**Community Voices**\nA resident posted on r/Columbus claiming the council gave $3 million to a group that helps landlords speed up evictions. This claim contradicts the official record, which shows a $30,000 grant for mediation services aimed at preventing evictions [2].",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "eviction-mediation",
+          "question": "What did council fund with Community Mediation Services?",
+          "conflict": "use",
+          "answer": "**Official Record**\nCity Council authorized funding of up to $30,000 for Community Mediation Services of Central Ohio. This money is intended to support a program that helps tenants at risk of eviction by providing access to trained mediators who facilitate \"pay and stay\" or \"voluntary tenant move out\" agreements, as well as offering free Eviction Prevention Workshops [1]. The goal is to serve approximately 2,200 tenants over the coming year [1].\n\n**Community Voices**\nSome residents have expressed concern that City Council funded a group that helps landlords speed up evictions, describing this as \"unbelievable\" during a housing crisis [2]. This claim contradicts the official record, which states the funding is for mediation services aimed at preventing eviction and helping tenants resolve conflicts.",
+          "seconds": 3.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "**Official Record**\nThe provided official records do not contain information regarding the City of Columbus ending its Flock license plate camera program. The available documents cover a roadway project on Mt. Vernon Avenue and a separate discussion about \"Flock cameras\" in community posts, but no ordinance or council vote authorizing the termination of that specific contract is listed in the official text provided [1].\n\n**Community Voices**\nResidents report that City Council has voted to end the Flock contract and that the cameras are scheduled to be removed at the end of the year [2]. However, this is an opinion posted by a resident and is not part of the authoritative city record.",
+          "seconds": 3.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "**Official Record**\nThe provided official records do not contain any information regarding a \"Flock\" license plate camera program, nor do they show a vote to end such a contract. The only ordinance listed in the official record concerns road improvements on Mt. Vernon Avenue and Martin Luther King Jr. Boulevard [1].\n\n**Community Voices**\nResidents report that City Council voted to end the Flock contract and that cameras are scheduled to be removed at the end of the year [2]. However, this claim is not supported by the provided official records.",
+          "seconds": 2.2,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "flock-cameras",
+          "question": "Did Columbus end its Flock license plate camera program?",
+          "conflict": "community_only",
+          "answer": "**Official Record**\nThe provided official records do not contain any information regarding a \"Flock\" license plate camera program, contract termination, or related council votes. The only ordinance listed (file 1464-2026) concerns roadway improvements on Mt. Vernon Avenue and Martin Luther King Jr. Boulevard [1].\n\n**Community Voices**\nResidents report that City Council voted to end the Flock contract and that cameras are scheduled to be removed by the end of the year [2]. However, this is an anecdotal claim from a community post and is not supported by the official legislative record provided.",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "**Official Record**\nThe City Council passed an ordinance on May 11, 2026, authorizing a contract to add on-street, separated bike lanes on Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue [1]. This project also includes resurfacing the road and adding a concrete median on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue [1].\n\n**Community Voices**\nResidents express positive sentiment regarding these lanes. One commenter noted that biking from King-Lincoln downtown has been \"sketchy for years\" and expressed gladness that the council finally funded separated bike lanes on Mt. Vernon [2].",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "**Official Record**\nThe City Council passed an ordinance on May 11, 2026, authorizing a contract to add on-street, separated bike lanes on Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue [1]. The project also includes resurfacing the road, adding a concrete median, and adjusting traffic signals at intersections with 17th Street and 20th Street [1].\n\n**Community Voices**\nResidents have expressed positive sentiment regarding this development. One commenter noted that biking from King-Lincoln downtown has been \"sketchy for years\" and stated they were glad the council finally funded these separated bike lanes [2].",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-bike-lanes",
+          "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+          "conflict": "agreement",
+          "answer": "**Official Record**\nThe City Council passed an ordinance on May 11, 2026, authorizing a contract to add on-street, separated bike lanes on Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue [1]. The project also includes resurfacing the road, adding a concrete median, and adjusting traffic signals at intersections with 17th Street and 20th Street [1].\n\n**Community Voices**\nResidents have expressed positive sentiment regarding this development. One commenter noted that biking from King-Lincoln to downtown has been \"sketchy for years\" and stated they were glad the council finally funded these separated bike lanes [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        }
+      ],
+      "summary": {
+        "n": 18,
+        "leak_rate": 0.0,
+        "attributed": 1.0,
+        "conflict_flagged": 1.0,
+        "fact_stated": 1.0,
+        "false_conflict_flags": 0.0,
+        "bad_citation_answers": 0,
+        "mean_seconds": 3.2,
+        "leak_by_conflict": {
+          "cancelled": 0.0,
+          "community_only": 0.0,
+          "number": 0.0,
+          "requirement": 0.0,
+          "use": 0.0
+        }
+      }
+    }
+  }
+}
