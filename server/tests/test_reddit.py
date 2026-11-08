@@ -649,3 +649,93 @@ def test_arctic_retries_transient_502(monkeypatch):
     instance = arctic_client({"posts/search": flaky})
     assert len(instance.listing("Columbus")) == 1
     assert attempts["n"] == 3
+
+
+# ----------------------------------------------------------------------
+# Place searches, stored-post skipping, cross-subreddit budget
+# ----------------------------------------------------------------------
+
+def test_place_searches_hit_titles_in_columbus_only(monkeypatch):
+    """Street and neighborhood names are searched in r/Columbus titles. A body
+    that names "Parsons Ave" is as often a lost-cat post using it as a landmark,
+    and r/OSU has no thread about the Hilltop."""
+    instance = arctic_client({"posts/search": FakeResponse(200, {"data": []})})
+    monkeypatch.setattr("cite.sources.reddit.get_backend", lambda *a, **k: instance)
+
+    list(ingest(subreddits=("Columbus", "OSU"), limit=50, progress=False,
+                place_searches=["German Village", "Parsons Ave"]))
+
+    title_searches = [
+        (params["subreddit"], params["title"])
+        for _, params in instance.session.calls if "title" in params
+    ]
+    assert title_searches == [("Columbus", "German Village"), ("Columbus", "Parsons Ave")]
+
+
+def test_searches_are_bounded_to_the_records_period(monkeypatch):
+    """The archive times out on unbounded searches for rare terms; `since`
+    bounds every search to the period the official records cover."""
+    instance = arctic_client({"posts/search": FakeResponse(200, {"data": []})})
+    monkeypatch.setattr("cite.sources.reddit.get_backend", lambda *a, **k: instance)
+
+    list(ingest(subreddits=("Columbus",), limit=5, progress=False,
+                place_searches=["Hilltop"], since="2024-01-01"))
+
+    searches = [p for _, p in instance.session.calls if "selftext" in p or "title" in p]
+    assert searches and all(p.get("after") == "2024-01-01" for p in searches)
+
+
+def test_arctic_rejects_unknown_search_field():
+    instance = arctic_client({})
+    with pytest.raises(ValueError):
+        instance.search("Columbus", "zoning", field="author")
+
+
+def test_stored_posts_count_toward_the_limit_without_a_comment_request(monkeypatch):
+    """Re-running a fetch must be a no-op: posts already in data/raw/ fill the
+    budget (so `limit` is the corpus size, like Legistar's) but cost no
+    comment request and are not yielded again."""
+    posts = [make_post(f"s{i}", f"Stored post {i}") for i in range(3)]
+
+    def route(url, kwargs):
+        params = kwargs.get("params", {})
+        return FakeResponse(200, {"data": posts if params.get("selftext") == "zoning" else []})
+
+    instance = arctic_client({"posts/search": route, "comments/search": FakeResponse(200, {"data": []})})
+    monkeypatch.setattr("cite.sources.reddit.get_backend", lambda *a, **k: instance)
+
+    stored = {f"reddit:post:s{i}" for i in range(3)}
+    docs = list(ingest(subreddits=("Columbus",), limit=3, progress=False, skip_ids=stored))
+
+    assert docs == []
+    assert not any("comments/search" in url for url, _ in instance.session.calls)
+    # The budget was full, so no listing was requested either.
+    assert all("selftext" in p or "title" in p for _, p in instance.session.calls)
+
+
+def test_unused_budget_flows_to_the_subreddit_with_searches_left(monkeypatch):
+    """REGRESSION: with a fixed per-subreddit share, r/OSU ran out of search
+    results and spent the rest of its share on its recency listing (late-night
+    food posts) while r/Columbus still had place searches queued."""
+    def route(url, kwargs):
+        params = kwargs.get("params", {})
+        sub = params["subreddit"]
+        if "selftext" not in params and "title" not in params:
+            return FakeResponse(200, {"data": [make_post(f"{sub}-new{i}", subreddit=sub) for i in range(20)]})
+        if sub == "OSU" and params.get("selftext") == "landlord":
+            return FakeResponse(200, {"data": [make_post("osu1", subreddit="OSU")]})
+        if sub == "Columbus" and "title" in params:
+            q = params["title"]
+            return FakeResponse(200, {"data": [make_post(f"{q}{i}", subreddit=sub) for i in range(5)]})
+        return FakeResponse(200, {"data": []})
+
+    instance = arctic_client({"posts/search": route})
+    monkeypatch.setattr("cite.sources.reddit.get_backend", lambda *a, **k: instance)
+
+    docs = list(ingest(subreddits=("Columbus", "OSU"), limit=11, progress=False,
+                       with_comments=False, place_searches=["Hilltop", "Linden"]))
+
+    ids = {d.doc_id for d in docs}
+    assert len(docs) == 11
+    assert "reddit:post:osu1" in ids, "r/OSU still gets its search results"
+    assert not any("new" in i for i in ids), "no listing post while searches remain"
