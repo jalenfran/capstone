@@ -95,6 +95,18 @@ HANDWRITTEN: list[tuple[str, str, list[str | list[str]]]] = [
     ("Why is there so much development on the southeast side?", "community", ["development boom"]),
     ("What do students think about luxury apartments near campus?", "community", ["luxury housing"]),
     ("Is anyone talking about Vision Zero and traffic deaths?", "community", ["Vision Zero"]),
+    # --- added with the place-driven Reddit expansion: one per new topic search
+    # and a few of the places, so the expansion is measured where it was aimed ---
+    ("What do people think about the Flock license plate cameras?", "community", ["Flock"]),
+    ("How do residents feel about tax abatements for developers?", "community", ["tax abatement"]),
+    ("Are the new bike lanes popular?", "community", ["bike lane"]),
+    ("Do people complain about snow removal on city streets?", "community", ["snow removal"]),
+    ("Which bars are in trouble over their liquor permits?", "community", ["liquor permit"]),
+    ("What do people think about food trucks in Columbus?", "community", ["food truck"]),
+    ("Are evictions getting worse in Columbus?", "community", ["eviction"]),
+    ("What is it like living in Italian Village?", "community", ["Italian Village"]),
+    ("What are people saying about Parsons Avenue?", "community", ["Parsons Ave", "Parsons Avenue"]),
+    ("Is Milo-Grogan changing?", "community", ["Milo-Grogan"]),
 ]
 
 
@@ -555,6 +567,27 @@ def build_question_set(
     }
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n")
+    return payload
+
+
+def refresh_handwritten(
+    es, index: str, path: Path = DEFAULT_QUESTIONS_PATH, log=print
+) -> dict[str, Any]:
+    """Re-resolve the handwritten rows' ground truth, keeping every generated row.
+
+    Handwritten ground truth is "every document matching these phrases", so it
+    goes stale when a source grows: after a Reddit expansion, new threads about
+    data centers are correct answers that the stored labels would score as
+    misses. A full `build_question_set` would fix that but also regenerate the
+    paraphrase rows -- LLM output, not reproducible -- so a before/after
+    comparison would no longer be on the same questions. This changes only
+    what the corpus change invalidated.
+    """
+    payload = json.loads(path.read_text())
+    generated = [q for q in payload["questions"] if q.get("origin") != "handwritten"]
+    handwritten = _resolve_handwritten(es, index, log=log)
+    payload["questions"] = generated + handwritten
     path.write_text(json.dumps(payload, indent=2) + "\n")
     return payload
 
