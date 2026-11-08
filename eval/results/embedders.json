@@ -5,32 +5,33 @@
     "index_seconds": null,
     "calibration": {
       "floor": 0.698,
-      "off_topic_median": 0.63,
-      "on_topic_median": 0.775
+      "off_topic_median": 0.655,
+      "on_topic_median": 0.754
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.752,
-        "mrr": 0.6029333333333333,
-        "n": 125,
+        "recall_at_k": 0.7851851851851852,
+        "mrr": 0.6501234567901234,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
-          "address_variant": 0.9285714285714286,
-          "community": 1.0,
+          "address_variant": 0.8571428571428571,
+          "community": 0.9523809523809523,
           "district_change": 1.0,
           "file_number": 0.0,
           "paraphrase": 0.5833333333333334,
           "permit_lookup": 0.9333333333333333,
           "semantic": 1.0,
-          "temporal": 0.5
+          "temporal": 1.0
         },
         "per_type_precision": {
-          "community": 0.4,
+          "community": 0.5904761904761905,
           "district_change": 1.0,
-          "semantic": 0.725,
-          "temporal": 0.125
+          "semantic": 0.65,
+          "temporal": 0.825
         },
-        "broad_precision": 0.6238095238095238,
+        "broad_precision": 0.7538461538461539,
+        "community_voice": 0.9047619047619048,
         "misses": [
           {
             "question": "anything happening at 898 3rd street",
@@ -38,9 +39,20 @@
               "legistar:matter:133771"
             ],
             "got": [
-              "legistar:matter:132447",
               "legistar:matter:129651",
+              "legistar:matter:132447",
               "legistar:matter:135414"
+            ]
+          },
+          {
+            "question": "did the city approve something at 2405 mccutcheon road?",
+            "expected": [
+              "legistar:matter:133067"
+            ],
+            "got": [
+              "permits:building:NEWM2523078",
+              "permits:building:NEWM2515911",
+              "legistar:matter:134014"
             ]
           },
           {
@@ -51,7 +63,7 @@
             "got": [
               "legistar:matter:129670",
               "legistar:matter:129774",
-              "legistar:matter:130520"
+              "legistar:matter:129482"
             ]
           },
           {
@@ -171,8 +183,8 @@
             ],
             "got": [
               "legistar:matter:130135",
-              "legistar:matter:132749",
-              "legistar:matter:129670"
+              "legistar:matter:129670",
+              "legistar:matter:132749"
             ]
           },
           {
@@ -183,7 +195,7 @@
             "got": [
               "legistar:matter:129774",
               "legistar:matter:133032",
-              "legistar:matter:130289"
+              "legistar:matter:129670"
             ]
           },
           {
@@ -217,58 +229,6 @@
               "permits:building:NEWC2506334",
               "permits:building:NEWM2506569",
               "legistar:matter:134226"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:133194",
-              "legistar:matter:133360",
-              "legistar:matter:134677"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:134225",
-              "legistar:matter:131805",
-              "legistar:matter:134346"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2603246",
-              "permits:building:DEMO2434459"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2506524",
-              "permits:building:DEMO2603246"
             ]
           },
           {
@@ -312,7 +272,7 @@
             "got": [
               "legistar:matter:135453",
               "legistar:matter:133398",
-              "legistar:matter:131745"
+              "legistar:matter:133387"
             ]
           },
           {
@@ -345,7 +305,7 @@
             "got": [
               "legistar:matter:135142",
               "legistar:matter:135154",
-              "legistar:matter:135152"
+              "legistar:matter:135144"
             ]
           },
           {
@@ -366,8 +326,8 @@
             ],
             "got": [
               "legistar:matter:137535",
-              "legistar:matter:133069",
-              "legistar:matter:133070"
+              "legistar:matter:133070",
+              "legistar:matter:133069"
             ]
           },
           {
@@ -380,13 +340,26 @@
               "legistar:matter:132341",
               "legistar:matter:134680"
             ]
+          },
+          {
+            "question": "What do residents say about the ZoneIn rezoning plan?",
+            "expected": [
+              "legistar:matter:130284",
+              "legistar:matter:134424",
+              "legistar:matter:134425"
+            ],
+            "got": [
+              "legistar:matter:134248",
+              "legistar:matter:135657",
+              "legistar:matter:133769"
+            ]
           }
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.88,
-        "mrr": 0.7644,
-        "n": 125,
+        "recall_at_k": 0.9259259259259259,
+        "mrr": 0.8286419753086419,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
           "address_variant": 1.0,
@@ -396,15 +369,16 @@
           "paraphrase": 0.625,
           "permit_lookup": 0.9333333333333333,
           "semantic": 1.0,
-          "temporal": 0.375
+          "temporal": 1.0
         },
         "per_type_precision": {
-          "community": 0.43636363636363634,
+          "community": 0.6476190476190476,
           "district_change": 1.0,
-          "semantic": 0.55,
-          "temporal": 0.1
+          "semantic": 0.65,
+          "temporal": 0.8
         },
-        "broad_precision": 0.5952380952380952,
+        "broad_precision": 0.7730769230769231,
+        "community_voice": 0.9523809523809523,
         "misses": [
           {
             "question": "what is being built at 1595 georgesville road?",
@@ -412,74 +386,20 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWC2506334",
-              "permits:building:NEWM2506411",
-              "permits:building:NEWM2506413"
+              "permits:building:NEWM2506596",
+              "permits:building:NEWM2506595",
+              "permits:building:NEWM2506592"
             ]
           },
           {
-            "question": "What was rezoned in February 2025?",
+            "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
             "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
+              "legistar:matter:137572"
             ],
             "got": [
-              "legistar:matter:136454",
-              "legistar:matter:133194",
-              "legistar:matter:130453"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:133194",
-              "legistar:matter:137739",
-              "legistar:matter:134225"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2524119",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2434459",
-              "permits:building:DEMO2604805"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2506524"
+              "legistar:matter:132089",
+              "legistar:matter:132090",
+              "legistar:matter:133076"
             ]
           },
           {
@@ -488,9 +408,9 @@
               "legistar:matter:133011"
             ],
             "got": [
-              "legistar:matter:131320",
               "legistar:matter:131726",
-              "legistar:matter:137280"
+              "legistar:matter:135490",
+              "legistar:matter:136279"
             ]
           },
           {
@@ -499,9 +419,9 @@
               "legistar:matter:133345"
             ],
             "got": [
-              "legistar:matter:129780",
-              "legistar:matter:130554",
-              "legistar:matter:135453"
+              "legistar:matter:135453",
+              "legistar:matter:133398",
+              "legistar:matter:133387"
             ]
           },
           {
@@ -512,7 +432,7 @@
             "got": [
               "legistar:matter:129342",
               "legistar:matter:132213",
-              "legistar:matter:137007"
+              "legistar:matter:129510"
             ]
           },
           {
@@ -521,9 +441,9 @@
               "legistar:matter:129670"
             ],
             "got": [
-              "legistar:matter:134134",
               "legistar:matter:129939",
-              "legistar:matter:137454"
+              "legistar:matter:129948",
+              "legistar:matter:133505"
             ]
           },
           {
@@ -543,20 +463,9 @@
               "legistar:matter:129604"
             ],
             "got": [
-              "legistar:matter:134862",
               "legistar:matter:134186",
-              "legistar:matter:133571"
-            ]
-          },
-          {
-            "question": "Who tore down the old building on Lockbourne Road?",
-            "expected": [
-              "permits:building:DEMO2639277"
-            ],
-            "got": [
-              "legistar:matter:134344",
-              "legistar:matter:133358",
-              "legistar:matter:133346"
+              "legistar:matter:133571",
+              "legistar:matter:130005"
             ]
           },
           {
@@ -566,7 +475,7 @@
             ],
             "got": [
               "legistar:matter:133070",
-              "legistar:matter:137535",
+              "permits:building:NEWM2514088",
               "permits:building:NEWM2527466"
             ]
           },
@@ -578,7 +487,7 @@
             "got": [
               "legistar:matter:134679",
               "legistar:matter:133129",
-              "permits:building:NEWM2448567"
+              "legistar:matter:133130"
             ]
           }
         ]
@@ -588,35 +497,36 @@
   "ollama:mxbai-embed-large": {
     "index": "columbus_docs__mxbai-embed-large",
     "dims": 1024,
-    "index_seconds": 962.5,
+    "index_seconds": null,
     "calibration": {
-      "floor": 0.703,
-      "off_topic_median": 0.625,
-      "on_topic_median": 0.725
+      "floor": 0.702,
+      "off_topic_median": 0.655,
+      "on_topic_median": 0.729
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.712,
-        "mrr": 0.5785333333333333,
-        "n": 125,
+        "recall_at_k": 0.8074074074074075,
+        "mrr": 0.6560493827160494,
+        "n": 135,
         "per_type": {
           "address_lookup": 0.9333333333333333,
           "address_variant": 1.0,
-          "community": 0.7272727272727273,
+          "community": 0.9523809523809523,
           "district_change": 1.0,
           "file_number": 0.0,
-          "paraphrase": 0.625,
-          "permit_lookup": 0.9333333333333333,
+          "paraphrase": 0.6666666666666666,
+          "permit_lookup": 1.0,
           "semantic": 1.0,
-          "temporal": 0.125
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.30909090909090914,
+          "community": 0.5238095238095238,
           "district_change": 1.0,
-          "semantic": 0.75,
-          "temporal": 0.025
+          "semantic": 0.725,
+          "temporal": 0.65
         },
-        "broad_precision": 0.5857142857142857,
+        "broad_precision": 0.7115384615384616,
+        "community_voice": 0.8095238095238095,
         "misses": [
           {
             "question": "What did Columbus City Council decide about 2546 Stelzer Rd?",
@@ -795,17 +705,6 @@
             ]
           },
           {
-            "question": "what is being built at 1595 georgesville road?",
-            "expected": [
-              "permits:building:NEWM2506571"
-            ],
-            "got": [
-              "permits:building:NEWC2506334",
-              "permits:building:NEWM2506569",
-              "permits:building:NEWM2506595"
-            ]
-          },
-          {
             "question": "What are the most recent rezonings?",
             "expected": [
               "legistar:matter:138093",
@@ -819,84 +718,6 @@
             ]
           },
           {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:131811",
-              "legistar:matter:134244",
-              "legistar:matter:133072"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:134365",
-              "legistar:matter:134346",
-              "legistar:matter:135749"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2509921",
-              "permits:building:DEMO2509918",
-              "permits:building:DEMO2509920"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2609013",
-              "permits:building:DEMO2516441",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "permits:building:DEMO2609013",
-              "legistar:matter:132207",
-              "permits:building:DEMO2638730"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in June 2026?",
-            "expected": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2608691",
-              "permits:building:DEMO2616718"
-            ],
-            "got": [
-              "permits:building:DEMO2638730",
-              "permits:building:DEMO2442400",
-              "permits:building:DEMO2520035"
-            ]
-          },
-          {
             "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
             "expected": [
               "legistar:matter:137572"
@@ -905,17 +726,6 @@
               "legistar:matter:135724",
               "legistar:matter:134391",
               "legistar:matter:133182"
-            ]
-          },
-          {
-            "question": "Why is the city paying for more zoning help in 2025?",
-            "expected": [
-              "legistar:matter:133345"
-            ],
-            "got": [
-              "legistar:matter:133294",
-              "legistar:matter:138225",
-              "legistar:matter:136751"
             ]
           },
           {
@@ -980,8 +790,8 @@
             ],
             "got": [
               "legistar:matter:137535",
-              "permits:building:NEWM2527466",
-              "permits:building:NEWM2514116"
+              "permits:building:NEWM2514116",
+              "permits:building:NEWM2527466"
             ]
           },
           {
@@ -1007,55 +817,32 @@
               "legistar:matter:135182",
               "legistar:matter:132834"
             ]
-          },
-          {
-            "question": "What do residents think of Zone In Phase 2?",
-            "expected": [
-              "legistar:matter:137459",
-              "legistar:matter:137855",
-              "legistar:matter:137856"
-            ],
-            "got": [
-              "legistar:matter:137107",
-              "legistar:matter:135182",
-              "legistar:matter:137535"
-            ]
-          },
-          {
-            "question": "Why is there so much development on the southeast side?",
-            "expected": [
-              "reddit:post:1vv6tjz"
-            ],
-            "got": [
-              "legistar:matter:132834",
-              "legistar:matter:135749",
-              "legistar:matter:132481"
-            ]
           }
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.832,
-        "mrr": 0.7421333333333333,
-        "n": 125,
+        "recall_at_k": 0.9111111111111111,
+        "mrr": 0.8133333333333334,
+        "n": 135,
         "per_type": {
           "address_lookup": 0.9333333333333333,
           "address_variant": 1.0,
-          "community": 0.8181818181818182,
+          "community": 0.9523809523809523,
           "district_change": 1.0,
           "file_number": 1.0,
-          "paraphrase": 0.5833333333333334,
+          "paraphrase": 0.6666666666666666,
           "permit_lookup": 0.9333333333333333,
-          "semantic": 0.875,
-          "temporal": 0.25
+          "semantic": 1.0,
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.38181818181818183,
+          "community": 0.5904761904761905,
           "district_change": 1.0,
-          "semantic": 0.575,
-          "temporal": 0.05
+          "semantic": 0.725,
+          "temporal": 0.675
         },
-        "broad_precision": 0.5761904761904761,
+        "broad_precision": 0.7423076923076923,
+        "community_voice": 0.8571428571428571,
         "misses": [
           {
             "question": "What did Columbus City Council decide about 2546 Stelzer Rd?",
@@ -1064,8 +851,8 @@
             ],
             "got": [
               "legistar:matter:133770",
-              "legistar:matter:136455",
-              "legistar:matter:130577"
+              "legistar:matter:130577",
+              "legistar:matter:136455"
             ]
           },
           {
@@ -1074,9 +861,9 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWC2506334",
               "permits:building:NEWM2506595",
-              "permits:building:NEWM2506411"
+              "permits:building:NEWM2506589",
+              "permits:building:NEWM2506586"
             ]
           },
           {
@@ -1087,85 +874,9 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "coldata:enforcement:24475-00125",
               "legistar:matter:131667",
-              "coldata:enforcement:24475-00123"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:136454",
-              "legistar:matter:131811",
-              "legistar:matter:130453"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:133194",
-              "legistar:matter:137739",
-              "legistar:matter:134365"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2509921",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2405782",
-              "permits:building:DEMO2421290",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "permits:building:DEMO2405782",
-              "legistar:matter:132207",
-              "permits:building:DEMO2609013"
-            ]
-          },
-          {
-            "question": "Why is the city paying for more zoning help in 2025?",
-            "expected": [
-              "legistar:matter:133345"
-            ],
-            "got": [
-              "legistar:matter:134504",
-              "legistar:matter:129780",
-              "legistar:matter:133294"
+              "legistar:matter:133069",
+              "legistar:matter:130873"
             ]
           },
           {
@@ -1180,25 +891,14 @@
             ]
           },
           {
-            "question": "Who pays for the Christmas lights at Bicentennial Park?",
-            "expected": [
-              "legistar:matter:138391"
-            ],
-            "got": [
-              "legistar:matter:136593",
-              "legistar:matter:134317",
-              "legistar:matter:137327"
-            ]
-          },
-          {
             "question": "How much money does each neighborhood advisory board get this year?",
             "expected": [
               "legistar:matter:129670"
             ],
             "got": [
-              "legistar:matter:134134",
               "legistar:matter:129948",
-              "legistar:matter:137454"
+              "legistar:matter:133505",
+              "legistar:matter:133387"
             ]
           },
           {
@@ -1218,7 +918,7 @@
               "legistar:matter:129604"
             ],
             "got": [
-              "legistar:matter:134862",
+              "legistar:matter:133753",
               "legistar:matter:134225",
               "legistar:matter:136154"
             ]
@@ -1240,9 +940,9 @@
               "permits:building:NEWM2408661"
             ],
             "got": [
-              "permits:building:NEWM2408671",
               "legistar:matter:135430",
-              "permits:building:NEWM2408663"
+              "legistar:matter:130250",
+              "legistar:matter:131123"
             ]
           },
           {
@@ -1263,45 +963,21 @@
             ],
             "got": [
               "legistar:matter:133129",
-              "legistar:matter:132626",
-              "legistar:matter:134679"
+              "legistar:matter:133090",
+              "legistar:matter:133092"
             ]
           },
           {
-            "question": "What new apartment buildings got building permits?",
+            "question": "What do residents say about the ZoneIn rezoning plan?",
             "expected": [
-              "permits:building:NEWM2320511",
-              "permits:building:NEWM2320514",
-              "permits:building:NEWM2320519"
+              "legistar:matter:130284",
+              "legistar:matter:134424",
+              "legistar:matter:134425"
             ],
             "got": [
-              "permits:building:NEWC2526482",
-              "permits:building:NEWM2514094",
-              "permits:building:NEWC2532357"
-            ]
-          },
-          {
-            "question": "What do residents think of Zone In Phase 2?",
-            "expected": [
-              "legistar:matter:137459",
-              "legistar:matter:137855",
-              "legistar:matter:137856"
-            ],
-            "got": [
-              "legistar:matter:136662",
-              "legistar:matter:137107",
-              "legistar:matter:135182"
-            ]
-          },
-          {
-            "question": "Why is there so much development on the southeast side?",
-            "expected": [
-              "reddit:post:1vv6tjz"
-            ],
-            "got": [
-              "legistar:matter:137130",
-              "legistar:matter:132834",
-              "legistar:matter:129639"
+              "legistar:matter:137535",
+              "legistar:matter:135182",
+              "legistar:matter:132834"
             ]
           }
         ]
@@ -1311,35 +987,36 @@
   "ollama:embeddinggemma": {
     "index": "columbus_docs__embeddinggemma",
     "dims": 768,
-    "index_seconds": 522.5,
+    "index_seconds": null,
     "calibration": {
-      "floor": 0.485,
-      "off_topic_median": 0.38,
-      "on_topic_median": 0.594
+      "floor": 0.488,
+      "off_topic_median": 0.404,
+      "on_topic_median": 0.587
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.792,
-        "mrr": 0.6544,
-        "n": 125,
+        "recall_at_k": 0.8148148148148148,
+        "mrr": 0.6803703703703703,
+        "n": 135,
         "per_type": {
           "address_lookup": 0.9333333333333333,
           "address_variant": 1.0,
-          "community": 0.9090909090909091,
+          "community": 0.9523809523809523,
           "district_change": 1.0,
           "file_number": 0.06666666666666667,
           "paraphrase": 0.75,
-          "permit_lookup": 0.8666666666666667,
+          "permit_lookup": 0.8,
           "semantic": 1.0,
-          "temporal": 0.75
+          "temporal": 1.0
         },
         "per_type_precision": {
-          "community": 0.38181818181818183,
+          "community": 0.5619047619047619,
           "district_change": 1.0,
-          "semantic": 0.7000000000000001,
-          "temporal": 0.35
+          "semantic": 0.675,
+          "temporal": 0.725
         },
-        "broad_precision": 0.6571428571428571,
+        "broad_precision": 0.7307692307692307,
+        "community_voice": 0.8571428571428571,
         "misses": [
           {
             "question": "What did Columbus City Council decide about 2546 Stelzer Rd?",
@@ -1360,7 +1037,7 @@
             "got": [
               "legistar:matter:130661",
               "legistar:matter:129947",
-              "legistar:matter:136517"
+              "legistar:matter:135659"
             ]
           },
           {
@@ -1512,9 +1189,9 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWM2506569",
-              "permits:building:NEWM2506585",
-              "permits:building:NEWM2506562"
+              "legistar:matter:134364",
+              "legistar:matter:130415",
+              "legistar:matter:134226"
             ]
           },
           {
@@ -1529,29 +1206,14 @@
             ]
           },
           {
-            "question": "What are the most recent rezonings?",
+            "question": "what is being built at 4584 samoyed drive?",
             "expected": [
-              "legistar:matter:138093",
-              "legistar:matter:138384",
-              "legistar:matter:138852"
+              "permits:building:NEWC2427938"
             ],
             "got": [
-              "legistar:matter:130480",
-              "legistar:matter:134236",
-              "legistar:matter:130456"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2440303",
-              "permits:building:DEMO2435133",
-              "permits:building:DEMO2412464"
+              "legistar:matter:136592",
+              "legistar:matter:137620",
+              "legistar:matter:130684"
             ]
           },
           {
@@ -1594,8 +1256,8 @@
             ],
             "got": [
               "permits:building:DEMO2626325",
-              "permits:building:DEMO2626315",
-              "permits:building:DEMO2626323"
+              "permits:building:DEMO2626323",
+              "permits:building:DEMO2626315"
             ]
           },
           {
@@ -1636,27 +1298,28 @@
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.888,
-        "mrr": 0.7661333333333333,
-        "n": 125,
+        "recall_at_k": 0.9333333333333333,
+        "mrr": 0.8041975308641975,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
           "address_variant": 1.0,
-          "community": 0.9090909090909091,
+          "community": 0.9523809523809523,
           "district_change": 1.0,
           "file_number": 1.0,
-          "paraphrase": 0.6666666666666666,
+          "paraphrase": 0.7083333333333334,
           "permit_lookup": 0.9333333333333333,
-          "semantic": 0.875,
-          "temporal": 0.625
+          "semantic": 1.0,
+          "temporal": 1.0
         },
         "per_type_precision": {
-          "community": 0.43636363636363634,
+          "community": 0.6190476190476191,
           "district_change": 1.0,
-          "semantic": 0.47500000000000003,
-          "temporal": 0.15000000000000002
+          "semantic": 0.7,
+          "temporal": 0.725
         },
-        "broad_precision": 0.5904761904761905,
+        "broad_precision": 0.7576923076923077,
+        "community_voice": 0.8095238095238095,
         "misses": [
           {
             "question": "what is being built at 1595 georgesville road?",
@@ -1664,48 +1327,20 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWM2506595",
-              "permits:building:NEWM2506589",
-              "permits:building:NEWC2506334"
+              "permits:building:NEWM2506586",
+              "permits:building:NEWM2506592",
+              "permits:building:NEWM2506595"
             ]
           },
           {
-            "question": "What are the most recent rezonings?",
+            "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
             "expected": [
-              "legistar:matter:138093",
-              "legistar:matter:138384",
-              "legistar:matter:138852"
+              "legistar:matter:137572"
             ],
             "got": [
-              "coldata:enforcement:24475-00134",
-              "legistar:matter:130480",
-              "coldata:enforcement:24475-00141"
-            ]
-          },
-          {
-            "question": "What was rezoned in March 2025?",
-            "expected": [
-              "legistar:matter:133069",
-              "legistar:matter:133072",
-              "legistar:matter:133083"
-            ],
-            "got": [
-              "legistar:matter:132834",
-              "legistar:matter:131928",
-              "legistar:matter:132723"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2440303",
-              "legistar:matter:132207"
+              "legistar:matter:132089",
+              "legistar:matter:132090",
+              "legistar:matter:137690"
             ]
           },
           {
@@ -1731,36 +1366,14 @@
             ]
           },
           {
-            "question": "Who pays for the Christmas lights at Bicentennial Park?",
-            "expected": [
-              "legistar:matter:138391"
-            ],
-            "got": [
-              "legistar:matter:136593",
-              "legistar:matter:134317",
-              "legistar:matter:137327"
-            ]
-          },
-          {
             "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
             "expected": [
               "legistar:matter:136192"
             ],
             "got": [
               "legistar:matter:136191",
-              "legistar:matter:133089",
-              "legistar:matter:129850"
-            ]
-          },
-          {
-            "question": "Can they turn that old house on Cleveland Ave into apartments?",
-            "expected": [
-              "legistar:matter:129604"
-            ],
-            "got": [
-              "legistar:matter:134862",
-              "legistar:matter:133753",
-              "legistar:matter:134000"
+              "legistar:matter:129850",
+              "legistar:matter:133089"
             ]
           },
           {
@@ -1780,9 +1393,9 @@
               "permits:building:NEWM2514142"
             ],
             "got": [
-              "legistar:matter:137535",
               "permits:building:NEWM2527466",
-              "legistar:matter:133069"
+              "legistar:matter:137535",
+              "permits:building:NEWM2514091"
             ]
           },
           {
@@ -1797,29 +1410,16 @@
             ]
           },
           {
-            "question": "What new apartment buildings got building permits?",
+            "question": "What do residents say about the ZoneIn rezoning plan?",
             "expected": [
-              "permits:building:NEWM2320511",
-              "permits:building:NEWM2320514",
-              "permits:building:NEWM2320519"
+              "legistar:matter:130284",
+              "legistar:matter:134424",
+              "legistar:matter:134425"
             ],
             "got": [
-              "permits:building:NEWC2348931",
-              "permits:building:NEWM2342067",
-              "permits:building:NEWC2526482"
-            ]
-          },
-          {
-            "question": "What do residents think of Zone In Phase 2?",
-            "expected": [
-              "legistar:matter:137459",
-              "legistar:matter:137855",
-              "legistar:matter:137856"
-            ],
-            "got": [
-              "legistar:matter:136662",
-              "legistar:matter:137107",
-              "legistar:matter:130314"
+              "legistar:matter:131811",
+              "legistar:matter:133357",
+              "legistar:matter:134226"
             ]
           }
         ]
@@ -1829,35 +1429,36 @@
   "ollama:qwen3-embedding:0.6b": {
     "index": "columbus_docs__qwen3-embedding-0-6b",
     "dims": 1024,
-    "index_seconds": 1708.4,
+    "index_seconds": null,
     "calibration": {
-      "floor": 0.506,
-      "off_topic_median": 0.489,
-      "on_topic_median": 0.688
+      "floor": 0.513,
+      "off_topic_median": 0.497,
+      "on_topic_median": 0.685
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.632,
-        "mrr": 0.5012,
-        "n": 125,
+        "recall_at_k": 0.6888888888888889,
+        "mrr": 0.5566666666666668,
+        "n": 135,
         "per_type": {
-          "address_lookup": 0.6666666666666666,
+          "address_lookup": 0.7333333333333333,
           "address_variant": 0.5714285714285714,
-          "community": 0.9090909090909091,
+          "community": 0.9047619047619048,
           "district_change": 1.0,
           "file_number": 0.0,
-          "paraphrase": 0.5833333333333334,
+          "paraphrase": 0.5416666666666666,
           "permit_lookup": 0.8666666666666667,
           "semantic": 0.875,
-          "temporal": 0.25
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.4181818181818182,
+          "community": 0.5047619047619047,
           "district_change": 1.0,
           "semantic": 0.525,
-          "temporal": 0.05
+          "temporal": 0.7
         },
-        "broad_precision": 0.5761904761904761,
+        "broad_precision": 0.6807692307692308,
+        "community_voice": 0.8571428571428571,
         "misses": [
           {
             "question": "What did Columbus City Council decide about 1588-1590 Franklin Ave?",
@@ -1879,17 +1480,6 @@
               "legistar:matter:138796",
               "legistar:matter:137855",
               "legistar:matter:133879"
-            ]
-          },
-          {
-            "question": "What did Columbus City Council decide about 1661 E. Hudson St?",
-            "expected": [
-              "legistar:matter:131804"
-            ],
-            "got": [
-              "legistar:matter:130470",
-              "legistar:matter:138796",
-              "legistar:matter:136121"
             ]
           },
           {
@@ -2176,73 +1766,8 @@
             ],
             "got": [
               "legistar:matter:135949",
-              "legistar:matter:130453",
-              "legistar:matter:134420"
-            ]
-          },
-          {
-            "question": "What was rezoned in March 2025?",
-            "expected": [
-              "legistar:matter:133069",
-              "legistar:matter:133072",
-              "legistar:matter:133083"
-            ],
-            "got": [
-              "legistar:matter:134244",
-              "legistar:matter:134035",
-              "legistar:matter:136454"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:134244",
-              "legistar:matter:134035",
-              "legistar:matter:136454"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:129889",
-              "legistar:matter:133548",
-              "legistar:matter:132358"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2502685",
-              "permits:building:DEMO2502687",
-              "permits:building:DEMO2520717"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2432834",
-              "legistar:matter:132207",
-              "permits:building:DEMO2637414"
+              "legistar:matter:137535",
+              "legistar:matter:136752"
             ]
           },
           {
@@ -2323,6 +1848,17 @@
             ]
           },
           {
+            "question": "Why is the city taking a tiny piece of land on Mt Vernon Ave for bike lanes?",
+            "expected": [
+              "legistar:matter:133637"
+            ],
+            "got": [
+              "legistar:matter:133556",
+              "legistar:matter:132684",
+              "legistar:matter:137389"
+            ]
+          },
+          {
             "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
             "expected": [
               "legistar:matter:136192"
@@ -2380,31 +1916,45 @@
               "permits:building:NEWC2531094",
               "permits:building:NEWC2531095"
             ]
+          },
+          {
+            "question": "How do residents feel about tax abatements for developers?",
+            "expected": [
+              "legistar:matter:129107",
+              "legistar:matter:129502",
+              "legistar:matter:129791"
+            ],
+            "got": [
+              "legistar:matter:133434",
+              "legistar:matter:131996",
+              "legistar:matter:133918"
+            ]
           }
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.84,
-        "mrr": 0.734,
-        "n": 125,
+        "recall_at_k": 0.8962962962962963,
+        "mrr": 0.7882716049382716,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
           "address_variant": 1.0,
           "community": 1.0,
           "district_change": 1.0,
           "file_number": 1.0,
-          "paraphrase": 0.625,
+          "paraphrase": 0.5416666666666666,
           "permit_lookup": 0.9333333333333333,
-          "semantic": 0.75,
-          "temporal": 0.0
+          "semantic": 0.875,
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.43636363636363634,
+          "community": 0.580952380952381,
           "district_change": 1.0,
-          "semantic": 0.375,
-          "temporal": 0.0
+          "semantic": 0.5,
+          "temporal": 0.7
         },
-        "broad_precision": 0.5428571428571429,
+        "broad_precision": 0.7076923076923076,
+        "community_voice": 1.0,
         "misses": [
           {
             "question": "what is being built at 1595 georgesville road?",
@@ -2412,9 +1962,9 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWC2506334",
               "permits:building:NEWM2506595",
-              "permits:building:NEWM2506586"
+              "permits:building:NEWM2506586",
+              "permits:building:NEWM2506592"
             ]
           },
           {
@@ -2425,100 +1975,20 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "coldata:enforcement:24475-00134",
               "legistar:matter:135949",
-              "coldata:enforcement:24475-00141"
+              "legistar:matter:137535",
+              "legistar:matter:136752"
             ]
           },
           {
-            "question": "What was rezoned in March 2025?",
+            "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
             "expected": [
-              "legistar:matter:133069",
-              "legistar:matter:133072",
-              "legistar:matter:133083"
+              "legistar:matter:137572"
             ],
             "got": [
-              "legistar:matter:131928",
-              "legistar:matter:134244",
-              "legistar:matter:134035"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:136454",
-              "legistar:matter:134244",
-              "legistar:matter:130453"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:137739",
-              "legistar:matter:129889",
-              "legistar:matter:129678"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2502685",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2435478",
-              "permits:building:DEMO2428330",
-              "permits:building:DEMO2434460"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "permits:building:DEMO2428330",
-              "permits:building:DEMO2420808",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in June 2026?",
-            "expected": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2608691",
-              "permits:building:DEMO2616718"
-            ],
-            "got": [
-              "permits:building:DEMO2638730",
-              "permits:building:DEMO2541917",
-              "permits:building:DEMO2541921"
+              "legistar:matter:132090",
+              "permits:building:NEWC2449811",
+              "permits:building:NEWC2402790"
             ]
           },
           {
@@ -2527,9 +1997,9 @@
               "legistar:matter:133011"
             ],
             "got": [
-              "legistar:matter:131320",
               "legistar:matter:131726",
-              "legistar:matter:137280"
+              "legistar:matter:135654",
+              "legistar:matter:134931"
             ]
           },
           {
@@ -2549,9 +2019,9 @@
               "legistar:matter:133345"
             ],
             "got": [
-              "legistar:matter:129780",
-              "legistar:matter:130554",
-              "legistar:matter:133046"
+              "legistar:matter:133046",
+              "legistar:matter:134244",
+              "legistar:matter:134035"
             ]
           },
           {
@@ -2571,9 +2041,9 @@
               "legistar:matter:138391"
             ],
             "got": [
-              "legistar:matter:131535",
               "legistar:matter:136593",
-              "legistar:matter:136991"
+              "legistar:matter:131535",
+              "legistar:matter:134317"
             ]
           },
           {
@@ -2582,9 +2052,20 @@
               "legistar:matter:129670"
             ],
             "got": [
-              "legistar:matter:134134",
               "legistar:matter:129939",
-              "legistar:matter:137454"
+              "legistar:matter:129948",
+              "legistar:matter:134393"
+            ]
+          },
+          {
+            "question": "Who gets the city money to help refugees with food and housing?",
+            "expected": [
+              "legistar:matter:135836"
+            ],
+            "got": [
+              "legistar:matter:136134",
+              "legistar:matter:129735",
+              "legistar:matter:138162"
             ]
           },
           {
@@ -2595,7 +2076,7 @@
             "got": [
               "legistar:matter:136191",
               "legistar:matter:133089",
-              "legistar:matter:129850"
+              "legistar:matter:137189"
             ]
           },
           {
@@ -2621,19 +2102,6 @@
             ]
           },
           {
-            "question": "What complaints have been filed about building structures?",
-            "expected": [
-              "coldata:enforcement:24440-00001",
-              "coldata:enforcement:24440-00002",
-              "coldata:enforcement:24440-00004"
-            ],
-            "got": [
-              "legistar:matter:134327",
-              "permits:building:NEWC2538208",
-              "legistar:matter:131466"
-            ]
-          },
-          {
             "question": "What new apartment buildings got building permits?",
             "expected": [
               "permits:building:NEWM2320511",
@@ -2641,9 +2109,9 @@
               "permits:building:NEWM2320519"
             ],
             "got": [
-              "permits:building:NEWC2348931",
               "permits:building:NEWC2531091",
-              "permits:building:NEWC2526482"
+              "permits:building:NEWC2531094",
+              "permits:building:NEWC2531095"
             ]
           }
         ]
@@ -2653,17 +2121,17 @@
   "ollama:bge-m3": {
     "index": "columbus_docs__bge-m3",
     "dims": 1024,
-    "index_seconds": 1004.6,
+    "index_seconds": null,
     "calibration": {
-      "floor": 0.534,
-      "off_topic_median": 0.493,
-      "on_topic_median": 0.657
+      "floor": 0.546,
+      "off_topic_median": 0.522,
+      "on_topic_median": 0.645
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.776,
-        "mrr": 0.6265333333333333,
-        "n": 125,
+        "recall_at_k": 0.8148148148148148,
+        "mrr": 0.6804938271604938,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
           "address_variant": 1.0,
@@ -2673,15 +2141,16 @@
           "paraphrase": 0.6666666666666666,
           "permit_lookup": 0.9333333333333333,
           "semantic": 1.0,
-          "temporal": 0.5
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.4727272727272727,
+          "community": 0.5523809523809524,
           "district_change": 1.0,
-          "semantic": 0.65,
-          "temporal": 0.1
+          "semantic": 0.625,
+          "temporal": 0.75
         },
-        "broad_precision": 0.6238095238095238,
+        "broad_precision": 0.7230769230769231,
+        "community_voice": 0.9047619047619048,
         "misses": [
           {
             "question": "What is ordinance 0152-2024 about?",
@@ -2712,8 +2181,8 @@
             ],
             "got": [
               "legistar:matter:136698",
-              "legistar:matter:137390",
-              "legistar:matter:135608"
+              "legistar:matter:135608",
+              "legistar:matter:137390"
             ]
           },
           {
@@ -2855,7 +2324,7 @@
             ],
             "got": [
               "permits:building:NEWM2506569",
-              "permits:building:NEWM2506585",
+              "permits:building:NEWM2506595",
               "permits:building:NEWM2506565"
             ]
           },
@@ -2867,48 +2336,9 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "legistar:matter:131978",
+              "legistar:matter:136951",
               "legistar:matter:136752",
-              "legistar:matter:136951"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:132520",
-              "legistar:matter:132622",
-              "legistar:matter:133194"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "legistar:matter:133297",
-              "permits:building:DEMO2416481"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "legistar:matter:133297",
-              "permits:building:DEMO2416481"
+              "legistar:matter:131978"
             ]
           },
           {
@@ -3002,27 +2432,28 @@
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.856,
-        "mrr": 0.746,
-        "n": 125,
+        "recall_at_k": 0.9259259259259259,
+        "mrr": 0.8107407407407408,
+        "n": 135,
         "per_type": {
           "address_lookup": 1.0,
           "address_variant": 1.0,
           "community": 1.0,
           "district_change": 1.0,
           "file_number": 1.0,
-          "paraphrase": 0.5833333333333334,
+          "paraphrase": 0.6666666666666666,
           "permit_lookup": 0.9333333333333333,
           "semantic": 1.0,
-          "temporal": 0.125
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.4727272727272727,
+          "community": 0.6190476190476191,
           "district_change": 1.0,
-          "semantic": 0.475,
-          "temporal": 0.025
+          "semantic": 0.65,
+          "temporal": 0.75
         },
-        "broad_precision": 0.5761904761904761,
+        "broad_precision": 0.7538461538461539,
+        "community_voice": 0.9523809523809523,
         "misses": [
           {
             "question": "what is being built at 1595 georgesville road?",
@@ -3031,8 +2462,8 @@
             ],
             "got": [
               "permits:building:NEWM2506595",
-              "permits:building:NEWC2506334",
-              "permits:building:NEWM2506586"
+              "permits:building:NEWM2506586",
+              "permits:building:NEWM2506592"
             ]
           },
           {
@@ -3043,87 +2474,9 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "coldata:enforcement:24440-00201",
-              "legistar:matter:131978",
-              "coldata:enforcement:24475-00307"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:136454",
-              "legistar:matter:132520",
-              "legistar:matter:130453"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:137739",
-              "legistar:matter:132171",
-              "legistar:matter:129678"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2421290",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2421290",
-              "permits:building:DEMO2435434"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "legistar:matter:132207",
-              "permits:building:DEMO2428330",
-              "permits:building:DEMO2421290"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in June 2026?",
-            "expected": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2608691",
-              "permits:building:DEMO2616718"
-            ],
-            "got": [
-              "permits:building:DEMO2541921",
-              "permits:building:DEMO2541918",
-              "permits:building:DEMO2541922"
+              "legistar:matter:136951",
+              "legistar:matter:136752",
+              "legistar:matter:131978"
             ]
           },
           {
@@ -3133,19 +2486,8 @@
             ],
             "got": [
               "legistar:matter:132530",
-              "legistar:matter:131320",
-              "legistar:matter:136279"
-            ]
-          },
-          {
-            "question": "Why is the city paying for more zoning help in 2025?",
-            "expected": [
-              "legistar:matter:133345"
-            ],
-            "got": [
-              "legistar:matter:130554",
-              "legistar:matter:134504",
-              "legistar:matter:129780"
+              "legistar:matter:136279",
+              "legistar:matter:136663"
             ]
           },
           {
@@ -3160,25 +2502,14 @@
             ]
           },
           {
-            "question": "Who pays for the Christmas lights at Bicentennial Park?",
+            "question": "Why is the city taking a tiny piece of land on Mt Vernon Ave for bike lanes?",
             "expected": [
-              "legistar:matter:138391"
+              "legistar:matter:133637"
             ],
             "got": [
-              "legistar:matter:131535",
-              "legistar:matter:136593",
-              "legistar:matter:134317"
-            ]
-          },
-          {
-            "question": "How much money does each neighborhood advisory board get this year?",
-            "expected": [
-              "legistar:matter:129670"
-            ],
-            "got": [
-              "legistar:matter:134134",
-              "legistar:matter:137815",
-              "legistar:matter:137454"
+              "legistar:matter:137389",
+              "legistar:matter:132684",
+              "legistar:matter:130767"
             ]
           },
           {
@@ -3193,14 +2524,14 @@
             ]
           },
           {
-            "question": "Can they turn that old house on Cleveland Ave into apartments?",
+            "question": "Can OhioHealth build taller buildings at their Olentangy River Road hospital?",
             "expected": [
-              "legistar:matter:129604"
+              "legistar:matter:134046"
             ],
             "got": [
-              "legistar:matter:134862",
-              "legistar:matter:134472",
-              "legistar:matter:131121"
+              "legistar:matter:134424",
+              "legistar:matter:137753",
+              "legistar:matter:135551"
             ]
           },
           {
@@ -3221,8 +2552,8 @@
             ],
             "got": [
               "permits:building:NEWM2514144",
-              "legistar:matter:133070",
-              "permits:building:NEWM2514091"
+              "permits:building:NEWM2514094",
+              "permits:building:NEWM2514099"
             ]
           },
           {
@@ -3243,35 +2574,36 @@
   "minishlab/potion-base-8M": {
     "index": "columbus_docs__minishlab-potion-base-8m",
     "dims": 256,
-    "index_seconds": 11.0,
+    "index_seconds": null,
     "calibration": {
-      "floor": 0.505,
-      "off_topic_median": 0.463,
-      "on_topic_median": 0.538
+      "floor": 0.535,
+      "off_topic_median": 0.489,
+      "on_topic_median": 0.55
     },
     "modes": {
       "knn": {
-        "recall_at_k": 0.488,
-        "mrr": 0.4048,
-        "n": 125,
+        "recall_at_k": 0.5037037037037037,
+        "mrr": 0.4235802469135802,
+        "n": 135,
         "per_type": {
-          "address_lookup": 0.3333333333333333,
-          "address_variant": 0.6428571428571429,
-          "community": 0.5454545454545454,
+          "address_lookup": 0.13333333333333333,
+          "address_variant": 0.35714285714285715,
+          "community": 0.7619047619047619,
           "district_change": 1.0,
           "file_number": 0.0,
           "paraphrase": 0.20833333333333334,
-          "permit_lookup": 0.8666666666666667,
+          "permit_lookup": 0.8,
           "semantic": 0.75,
-          "temporal": 0.25
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.2727272727272727,
+          "community": 0.44761904761904764,
           "district_change": 1.0,
-          "semantic": 0.5,
-          "temporal": 0.05
+          "semantic": 0.525,
+          "temporal": 0.775
         },
-        "broad_precision": 0.5333333333333333,
+        "broad_precision": 0.6692307692307692,
+        "community_voice": 0.6190476190476191,
         "misses": [
           {
             "question": "What did Columbus City Council decide about 1100 Georgesville Green Dr?",
@@ -3318,6 +2650,17 @@
             ]
           },
           {
+            "question": "What did Columbus City Council decide about 476-482 E. Weber Rd?",
+            "expected": [
+              "legistar:matter:130916"
+            ],
+            "got": [
+              "permits:building:DEMO2420808",
+              "permits:building:DEMO2420821",
+              "legistar:matter:130685"
+            ]
+          },
+          {
             "question": "What did Columbus City Council decide about 1661 E. Hudson St?",
             "expected": [
               "legistar:matter:131804"
@@ -3329,14 +2672,36 @@
             ]
           },
           {
+            "question": "What did Columbus City Council decide about 1569 Greenway Ave?",
+            "expected": [
+              "legistar:matter:131363"
+            ],
+            "got": [
+              "legistar:matter:134653",
+              "legistar:matter:131102",
+              "legistar:matter:131133"
+            ]
+          },
+          {
             "question": "What did Columbus City Council decide about 1056 Billie Dr?",
             "expected": [
               "legistar:matter:131817"
             ],
             "got": [
-              "legistar:matter:134548",
               "legistar:matter:133303",
+              "legistar:matter:134548",
               "legistar:matter:133583"
+            ]
+          },
+          {
+            "question": "What did Columbus City Council decide about 7745 Walton Pkwy?",
+            "expected": [
+              "legistar:matter:130318"
+            ],
+            "got": [
+              "legistar:matter:130250",
+              "legistar:matter:133303",
+              "legistar:matter:130453"
             ]
           },
           {
@@ -3358,7 +2723,7 @@
             "got": [
               "legistar:matter:133769",
               "legistar:matter:134908",
-              "legistar:matter:133770"
+              "legistar:matter:136454"
             ]
           },
           {
@@ -3400,8 +2765,8 @@
               "legistar:matter:130310"
             ],
             "got": [
-              "legistar:matter:131698",
               "legistar:matter:135567",
+              "legistar:matter:132915",
               "legistar:matter:136574"
             ]
           },
@@ -3417,25 +2782,71 @@
             ]
           },
           {
+            "question": "did the city approve something at 3041 weirton drive?",
+            "expected": [
+              "legistar:matter:133835"
+            ],
+            "got": [
+              "legistar:matter:131568",
+              "legistar:matter:133403",
+              "legistar:matter:135031"
+            ]
+          },
+          {
             "question": "anything happening at 290 champion avenue",
             "expected": [
               "legistar:matter:137998"
             ],
             "got": [
+              "legistar:matter:130767",
               "legistar:matter:134224",
-              "legistar:matter:129433",
-              "legistar:matter:133637"
+              "legistar:matter:129433"
             ]
           },
           {
-            "question": "anything happening at 898 3rd street",
+            "question": "did the city approve something at 2405 mccutcheon road?",
             "expected": [
-              "legistar:matter:133771"
+              "legistar:matter:133067"
             ],
             "got": [
-              "legistar:matter:130686",
-              "legistar:matter:130688",
-              "legistar:matter:137855"
+              "legistar:matter:132356",
+              "permits:building:NEWM2515911",
+              "legistar:matter:131993"
+            ]
+          },
+          {
+            "question": "did the city approve something at 350 mccormick boulevard?",
+            "expected": [
+              "legistar:matter:137270"
+            ],
+            "got": [
+              "legistar:matter:138032",
+              "legistar:matter:133405",
+              "legistar:matter:137760"
+            ]
+          },
+          {
+            "question": "did the city approve something at 2195 holt road?",
+            "expected": [
+              "legistar:matter:130883",
+              "legistar:matter:130884",
+              "permits:building:DEMO2518115"
+            ],
+            "got": [
+              "legistar:matter:132356",
+              "legistar:matter:133521",
+              "legistar:matter:133201"
+            ]
+          },
+          {
+            "question": "what's going on at 910 mohawk street?",
+            "expected": [
+              "legistar:matter:134685"
+            ],
+            "got": [
+              "legistar:matter:135200",
+              "legistar:matter:133637",
+              "legistar:matter:135971"
             ]
           },
           {
@@ -3444,9 +2855,9 @@
               "legistar:matter:128868"
             ],
             "got": [
-              "legistar:matter:135980",
               "legistar:matter:132352",
-              "legistar:matter:136451"
+              "legistar:matter:135980",
+              "legistar:matter:132950"
             ]
           },
           {
@@ -3457,7 +2868,7 @@
             "got": [
               "legistar:matter:135980",
               "legistar:matter:130289",
-              "legistar:matter:130339"
+              "legistar:matter:132950"
             ]
           },
           {
@@ -3466,9 +2877,9 @@
               "legistar:matter:137017"
             ],
             "got": [
-              "legistar:matter:133585",
+              "legistar:matter:132950",
               "legistar:matter:135980",
-              "legistar:matter:132950"
+              "legistar:matter:133585"
             ]
           },
           {
@@ -3479,7 +2890,7 @@
             "got": [
               "legistar:matter:130289",
               "legistar:matter:132622",
-              "legistar:matter:134388"
+              "legistar:matter:132950"
             ]
           },
           {
@@ -3489,8 +2900,8 @@
             ],
             "got": [
               "legistar:matter:136458",
-              "legistar:matter:133193",
-              "legistar:matter:132889"
+              "legistar:matter:132950",
+              "legistar:matter:133193"
             ]
           },
           {
@@ -3543,8 +2954,8 @@
               "legistar:matter:132004"
             ],
             "got": [
-              "legistar:matter:131976",
               "legistar:matter:130289",
+              "legistar:matter:131976",
               "legistar:matter:132950"
             ]
           },
@@ -3554,8 +2965,8 @@
               "legistar:matter:129664"
             ],
             "got": [
-              "legistar:matter:136458",
               "legistar:matter:132950",
+              "legistar:matter:136458",
               "legistar:matter:131101"
             ]
           },
@@ -3588,8 +2999,8 @@
             ],
             "got": [
               "legistar:matter:135980",
-              "legistar:matter:134252",
-              "legistar:matter:132950"
+              "legistar:matter:132950",
+              "legistar:matter:134252"
             ]
           },
           {
@@ -3599,8 +3010,19 @@
             ],
             "got": [
               "legistar:matter:135980",
-              "legistar:matter:137824",
-              "legistar:matter:134252"
+              "legistar:matter:134863",
+              "legistar:matter:137824"
+            ]
+          },
+          {
+            "question": "is the building at 2900 hamilton road being torn down?",
+            "expected": [
+              "permits:building:DEMO2415411"
+            ],
+            "got": [
+              "legistar:matter:133083",
+              "legistar:matter:133084",
+              "legistar:matter:129004"
             ]
           },
           {
@@ -3620,9 +3042,9 @@
               "permits:building:NEWM2350444"
             ],
             "got": [
-              "permits:building:NEWC2350331",
               "permits:building:NEWM2350510",
-              "permits:building:NEWM2350437"
+              "permits:building:NEWC2350331",
+              "legistar:matter:136755"
             ]
           },
           {
@@ -3633,74 +3055,9 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "legistar:matter:131978",
-              "legistar:matter:133769",
-              "legistar:matter:129290"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:137851",
-              "legistar:matter:132625",
-              "legistar:matter:137216"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:129850",
-              "legistar:matter:130250",
-              "legistar:matter:130758"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2541918",
-              "permits:building:DEMO2541917"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2419149",
-              "permits:building:DEMO2541918"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "permits:building:DEMO2419149",
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2541918"
+              "legistar:matter:136292",
+              "legistar:matter:138555",
+              "legistar:matter:131978"
             ]
           },
           {
@@ -3742,9 +3099,9 @@
               "legistar:matter:133011"
             ],
             "got": [
-              "legistar:matter:136019",
-              "legistar:matter:136025",
-              "legistar:matter:136020"
+              "legistar:matter:136020",
+              "legistar:matter:136026",
+              "legistar:matter:136019"
             ]
           },
           {
@@ -3753,9 +3110,9 @@
               "legistar:matter:133345"
             ],
             "got": [
-              "legistar:matter:130554",
-              "legistar:matter:131745",
-              "legistar:matter:137107"
+              "legistar:matter:135123",
+              "legistar:matter:133083",
+              "legistar:matter:135659"
             ]
           },
           {
@@ -3777,7 +3134,7 @@
             "got": [
               "legistar:matter:130183",
               "legistar:matter:133437",
-              "legistar:matter:129518"
+              "legistar:matter:137620"
             ]
           },
           {
@@ -3788,7 +3145,7 @@
             "got": [
               "legistar:matter:137691",
               "legistar:matter:137005",
-              "legistar:matter:134849"
+              "legistar:matter:135248"
             ]
           },
           {
@@ -3799,7 +3156,7 @@
             "got": [
               "legistar:matter:132211",
               "legistar:matter:138129",
-              "legistar:matter:133044"
+              "legistar:matter:138253"
             ]
           },
           {
@@ -3852,9 +3209,9 @@
               "legistar:matter:129604"
             ],
             "got": [
-              "legistar:matter:131360",
               "legistar:matter:134150",
-              "legistar:matter:129465"
+              "legistar:matter:131360",
+              "legistar:matter:134716"
             ]
           },
           {
@@ -3865,7 +3222,7 @@
             "got": [
               "legistar:matter:134424",
               "legistar:matter:130745",
-              "legistar:matter:133360"
+              "legistar:matter:137753"
             ]
           },
           {
@@ -3886,8 +3243,8 @@
             ],
             "got": [
               "legistar:matter:135489",
-              "legistar:matter:134599",
-              "legistar:matter:133571"
+              "legistar:matter:133571",
+              "legistar:matter:134599"
             ]
           },
           {
@@ -3896,8 +3253,8 @@
               "permits:building:NEWM2514142"
             ],
             "got": [
-              "legistar:matter:131077",
               "legistar:matter:137535",
+              "legistar:matter:131077",
               "legistar:matter:133070"
             ]
           },
@@ -3913,19 +3270,6 @@
             ]
           },
           {
-            "question": "What is the Columbus Growth Strategy and what do people think of it?",
-            "expected": [
-              "legistar:matter:136097",
-              "legistar:matter:136154",
-              "legistar:matter:136155"
-            ],
-            "got": [
-              "legistar:matter:130096",
-              "legistar:matter:134486",
-              "legistar:matter:132004"
-            ]
-          },
-          {
             "question": "What do residents say about the ZoneIn rezoning plan?",
             "expected": [
               "legistar:matter:130284",
@@ -3934,8 +3278,8 @@
             ],
             "got": [
               "legistar:matter:134253",
-              "legistar:matter:133769",
-              "legistar:matter:135666"
+              "legistar:matter:135666",
+              "legistar:matter:133769"
             ]
           },
           {
@@ -3948,7 +3292,7 @@
             "got": [
               "legistar:matter:133530",
               "legistar:matter:138393",
-              "legistar:matter:134000"
+              "legistar:matter:133571"
             ]
           },
           {
@@ -3972,20 +3316,22 @@
               "reddit:post:1qdvrw0"
             ],
             "got": [
-              "legistar:matter:138064",
               "legistar:matter:133438",
-              "legistar:matter:137721"
+              "legistar:matter:137721",
+              "legistar:matter:138064"
             ]
           },
           {
             "question": "Are people complaining about slumlords on the west side?",
             "expected": [
-              "reddit:post:1oj9i8n"
+              "reddit:post:1oj9i8n",
+              "reddit:post:1q8n5vp",
+              "reddit:post:1vsmhch"
             ],
             "got": [
-              "legistar:matter:130759",
               "legistar:matter:137799",
-              "legistar:matter:133771"
+              "legistar:matter:138474",
+              "legistar:matter:130759"
             ]
           },
           {
@@ -3994,45 +3340,81 @@
               "reddit:post:1vv6tjz"
             ],
             "got": [
-              "legistar:matter:134882",
               "legistar:matter:133425",
-              "legistar:matter:135181"
+              "legistar:matter:134882",
+              "legistar:matter:136950"
+            ]
+          },
+          {
+            "question": "What do people think about food trucks in Columbus?",
+            "expected": [
+              "legistar:matter:130834",
+              "legistar:matter:130987",
+              "legistar:matter:133536"
+            ],
+            "got": [
+              "legistar:matter:130096",
+              "legistar:matter:132136",
+              "legistar:matter:138481"
             ]
           }
         ]
       },
       "hybrid": {
-        "recall_at_k": 0.784,
-        "mrr": 0.6746666666666666,
-        "n": 125,
+        "recall_at_k": 0.7925925925925926,
+        "mrr": 0.715432098765432,
+        "n": 135,
         "per_type": {
-          "address_lookup": 0.9333333333333333,
-          "address_variant": 1.0,
-          "community": 0.7272727272727273,
+          "address_lookup": 0.8666666666666667,
+          "address_variant": 0.9285714285714286,
+          "community": 0.7619047619047619,
           "district_change": 1.0,
           "file_number": 1.0,
-          "paraphrase": 0.375,
+          "paraphrase": 0.2916666666666667,
           "permit_lookup": 0.9333333333333333,
           "semantic": 0.875,
-          "temporal": 0.25
+          "temporal": 0.875
         },
         "per_type_precision": {
-          "community": 0.36363636363636365,
+          "community": 0.49523809523809526,
           "district_change": 1.0,
-          "semantic": 0.47500000000000003,
-          "temporal": 0.05
+          "semantic": 0.5,
+          "temporal": 0.75
         },
-        "broad_precision": 0.5523809523809524,
+        "broad_precision": 0.6807692307692308,
+        "community_voice": 0.6190476190476191,
         "misses": [
           {
-            "question": "What did Columbus City Council decide about 7642 Hayden Run Rd?",
+            "question": "What did Columbus City Council decide about 2700 E. 6Th Ave?",
             "expected": [
-              "legistar:matter:134421"
+              "legistar:matter:137856"
             ],
             "got": [
-              "legistar:matter:134420",
-              "legistar:matter:134341",
-              "legistar:matter:130339"
+              "legistar:matter:138655",
+              "legistar:matter:130926",
+              "legistar:matter:133303"
+            ]
+          },
+          {
+            "question": "What did Columbus City Council decide about 2546 Stelzer Rd?",
+            "expected": [
+              "legistar:matter:130576"
+            ],
+            "got": [
+              "legistar:matter:133770",
+              "legistar:matter:133769",
+              "legistar:matter:134908"
+            ]
+          },
+          {
+            "question": "did the city approve something at 201 north broadway?",
+            "expected": [
+              "legistar:matter:129074"
+            ],
+            "got": [
+              "legistar:matter:136576",
+              "legistar:matter:136517",
+              "legistar:matter:136308"
             ]
           },
           {
@@ -4041,9 +3423,9 @@
               "permits:building:NEWM2506571"
             ],
             "got": [
-              "permits:building:NEWC2506334",
               "permits:building:NEWM2506595",
-              "permits:building:NEWM2506565"
+              "permits:building:NEWM2506589",
+              "permits:building:NEWM2506592"
             ]
           },
           {
@@ -4054,74 +3436,9 @@
               "legistar:matter:138852"
             ],
             "got": [
-              "coldata:enforcement:24475-00125",
-              "legistar:matter:131978",
-              "coldata:enforcement:24475-00123"
-            ]
-          },
-          {
-            "question": "What was rezoned in February 2025?",
-            "expected": [
-              "legistar:matter:132834",
-              "legistar:matter:132844",
-              "legistar:matter:132846"
-            ],
-            "got": [
-              "legistar:matter:136454",
-              "legistar:matter:137851",
-              "legistar:matter:130453"
-            ]
-          },
-          {
-            "question": "What was rezoned in November 2024?",
-            "expected": [
-              "legistar:matter:131818",
-              "legistar:matter:132081",
-              "legistar:matter:132089"
-            ],
-            "got": [
-              "legistar:matter:137739",
-              "legistar:matter:129850",
-              "legistar:matter:129678"
-            ]
-          },
-          {
-            "question": "What are the most recent demolition permits?",
-            "expected": [
-              "permits:building:DEMO2611889",
-              "permits:building:DEMO2620340",
-              "permits:building:DEMO2623144"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "legistar:matter:133297",
-              "legistar:matter:132207"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in November 2024?",
-            "expected": [
-              "permits:building:DEMO2420808",
-              "permits:building:DEMO2420815",
-              "permits:building:DEMO2420821"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "permits:building:DEMO2428986",
-              "permits:building:DEMO2440379"
-            ]
-          },
-          {
-            "question": "What demolition permits were issued in October 2024?",
-            "expected": [
-              "permits:building:DEMO2430425",
-              "permits:building:DEMO2430509",
-              "permits:building:DEMO2434460"
-            ],
-            "got": [
-              "permits:building:DEMO2604805",
-              "legistar:matter:132207",
-              "permits:building:DEMO2419149"
+              "legistar:matter:136292",
+              "legistar:matter:138555",
+              "legistar:matter:131978"
             ]
           },
           {
@@ -4130,9 +3447,20 @@
               "legistar:matter:133402"
             ],
             "got": [
+              "legistar:matter:132728",
               "legistar:matter:131101",
-              "legistar:matter:138210",
-              "legistar:matter:132728"
+              "legistar:matter:138210"
+            ]
+          },
+          {
+            "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+            "expected": [
+              "legistar:matter:137572"
+            ],
+            "got": [
+              "legistar:matter:133152",
+              "legistar:matter:134843",
+              "legistar:matter:137690"
             ]
           },
           {
@@ -4142,8 +3470,8 @@
             ],
             "got": [
               "legistar:matter:136026",
-              "legistar:matter:136019",
-              "legistar:matter:136020"
+              "legistar:matter:136020",
+              "legistar:matter:135989"
             ]
           },
           {
@@ -4152,9 +3480,9 @@
               "legistar:matter:133345"
             ],
             "got": [
-              "legistar:matter:130554",
-              "legistar:matter:138852",
-              "legistar:matter:129780"
+              "legistar:matter:132430",
+              "legistar:matter:135123",
+              "legistar:matter:133083"
             ]
           },
           {
@@ -4174,9 +3502,9 @@
               "legistar:matter:138391"
             ],
             "got": [
+              "legistar:matter:136593",
               "legistar:matter:131535",
-              "legistar:matter:136991",
-              "legistar:matter:136593"
+              "legistar:matter:136991"
             ]
           },
           {
@@ -4186,8 +3514,19 @@
             ],
             "got": [
               "legistar:matter:134298",
-              "legistar:matter:134134",
-              "legistar:matter:130183"
+              "legistar:matter:130183",
+              "legistar:matter:133437"
+            ]
+          },
+          {
+            "question": "Who gets the city money to help refugees with food and housing?",
+            "expected": [
+              "legistar:matter:135836"
+            ],
+            "got": [
+              "legistar:matter:130198",
+              "legistar:matter:136953",
+              "legistar:matter:134841"
             ]
           },
           {
@@ -4229,7 +3568,7 @@
               "legistar:matter:129604"
             ],
             "got": [
-              "legistar:matter:134862",
+              "legistar:matter:135567",
               "legistar:matter:134150",
               "legistar:matter:131360"
             ]
@@ -4253,7 +3592,7 @@
             "got": [
               "legistar:matter:134344",
               "legistar:matter:136755",
-              "legistar:matter:133346"
+              "legistar:matter:131986"
             ]
           },
           {
@@ -4264,7 +3603,7 @@
             "got": [
               "legistar:matter:135489",
               "legistar:matter:134599",
-              "permits:building:NEWM2408671"
+              "legistar:matter:133571"
             ]
           },
           {
@@ -4275,7 +3614,7 @@
             "got": [
               "legistar:matter:133070",
               "legistar:matter:137535",
-              "legistar:matter:133069"
+              "permits:building:NEWM2527466"
             ]
           },
           {
@@ -4284,9 +3623,22 @@
               "permits:building:NEWM2448579"
             ],
             "got": [
-              "legistar:matter:134679",
+              "legistar:matter:133130",
               "legistar:matter:136879",
-              "permits:building:NEWC2520067"
+              "legistar:matter:132340"
+            ]
+          },
+          {
+            "question": "What do residents say about the ZoneIn rezoning plan?",
+            "expected": [
+              "legistar:matter:130284",
+              "legistar:matter:134424",
+              "legistar:matter:134425"
+            ],
+            "got": [
+              "legistar:matter:134253",
+              "legistar:matter:135666",
+              "legistar:matter:133769"
             ]
           },
           {
@@ -4298,8 +3650,8 @@
             ],
             "got": [
               "permits:building:NEWC2309081",
-              "permits:building:NEWC2404504",
-              "permits:building:NEWC2537670"
+              "permits:building:NEWC2250938",
+              "legistar:matter:137773"
             ]
           },
           {
@@ -4312,18 +3664,20 @@
             "got": [
               "legistar:matter:133438",
               "legistar:matter:138064",
-              "legistar:matter:131926"
+              "legistar:matter:137721"
             ]
           },
           {
             "question": "Are people complaining about slumlords on the west side?",
             "expected": [
-              "reddit:post:1oj9i8n"
+              "reddit:post:1oj9i8n",
+              "reddit:post:1q8n5vp",
+              "reddit:post:1vsmhch"
             ],
             "got": [
-              "legistar:matter:128990",
               "legistar:matter:137799",
-              "legistar:matter:134958"
+              "legistar:matter:138474",
+              "legistar:matter:130759"
             ]
           },
           {
@@ -4332,9 +3686,22 @@
               "reddit:post:1vv6tjz"
             ],
             "got": [
-              "legistar:matter:137130",
               "legistar:matter:133425",
-              "legistar:matter:129639"
+              "legistar:matter:134882",
+              "legistar:matter:136950"
+            ]
+          },
+          {
+            "question": "What do people think about food trucks in Columbus?",
+            "expected": [
+              "legistar:matter:130834",
+              "legistar:matter:130987",
+              "legistar:matter:133536"
+            ],
+            "got": [
+              "legistar:matter:130096",
+              "legistar:matter:132136",
+              "legistar:matter:138481"
             ]
           }
         ]

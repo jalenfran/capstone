@@ -1039,9 +1039,165 @@ business name is kept. A test pins this.
 One consequence to keep in mind: community passages went from 12% of the
 index to 2.5%. Retrieval does not care, because each tier is ranked separately
 and community gets a fixed share of the slots (§3), but it is the right moment
-to revisit the full Reddit dump that §13 deferred.
+to revisit the full Reddit dump that §13 deferred. §15 is what we did instead.
 
 ---
+
+## 15. Steering Reddit toward the official records
+
+**The problem.** After §14, community threads were 2.5% of the index (160
+threads beside 4,300 official records), and community precision was the
+weakest broad metric (0.418). More threads would help, but *which* threads
+matters more: a generic civic vocabulary ("zoning", "development") finds posts
+about Columbus in general, not about the places the ordinances describe.
+
+**Search for the places the records name.** `sources/entities.py` pulls two
+lists out of the official tier and the Reddit fetch searches r/Columbus post
+titles for each:
+
+- **Neighborhoods** from Legistar's "<NAME> AREA COMMISSION RECOMMENDATION"
+  lines: the city's own list of who weighed in. Compass-only names
+  ("Northeast", "Far East") are dropped because they match every post about
+  northeast Ohio; "Greater Hilltop" is searched as "Hilltop", which is what
+  residents type.
+- **Streets** from permit and code-enforcement addresses and Legistar titles,
+  kept only if they appear in at least two *different* sources. The most
+  frequent streets in the permit data are new subdivision cul-de-sacs (one
+  plat, forty house permits) that never reach council and that nobody posts
+  about; the two-source rule drops them and keeps Parsons, Cleveland, and
+  Sullivant without a hand-maintained list.
+
+Titles, not bodies, because a body naming "Parsons Ave" is as often a lost-cat
+post using it as a landmark. The topic vocabulary also gained one or two terms
+per council committee from §14 (tax abatement, bike lane, pothole, snow
+removal, parks, homeless, eviction) and two food terms, but only where food
+meets the city: liquor permits, which council objects to, and food trucks,
+which it licenses. "Best brunch?" threads stay out.
+
+**The budget is now shared across subreddits post by post.** The old
+fixed per-subreddit share let r/OSU run out of search results and spend the
+rest of its share on its recency listing (late-night food posts) while
+r/Columbus still had place searches queued. Subreddits now take turns; a
+listing is only read once every subreddit's searches are exhausted.
+
+**The archive's "slow down" is often a query timeout.** Arctic Shift returns
+the same `Timeout. Maybe slow down a bit` for a full-text search that ran too
+long as for a request that came too fast, and its docs say to narrow the date
+range and retry. Searches are now bounded to the records' period (`after`),
+retries went from 4 to 6, and still 14 of ~72 searches gave up on the first
+pass. A second `ingest()` call over just the failed terms, with the stored ids
+skipped, recovered all but one; re-running the same `make fetch-reddit` would
+not, because stored threads count toward `--limit` and fill it before the lost
+terms come up. The fetch took about two hours in all.
+
+| | before | after |
+|---|---|---|
+| Reddit threads | 160 | **1,058** (875 r/Columbus, 183 r/OSU) |
+| community share of index | 2.5% (746 chunks) | **12%** (3,977 of 33,307) |
+
+**A metric the old eval could not compute.** A `community` question counted as
+a hit if *any* phrase-matching document made the top 5, official included.
+"What do residents think about tax abatements?" was a hit on a council
+ordinance that mentions one, with no resident in sight. `Voice@k` counts only
+relevant *community* passages. Ten handwritten community questions were added
+for the new topics and places (`eval/questions.json`, now 135), and
+`cite eval-set --handwritten-only` re-resolves the handwritten ground truth
+after a corpus change without regenerating the LLM-written paraphrase rows, so
+before and after are measured on the same questions.
+
+| hybrid, @5 | before (160 threads) | after (1,058, floor 0.71) |
+|---|---|---|
+| Recall@5 / MRR | 0.925 / 0.832 | 0.926 / 0.829 |
+| community recall | 1.000 | 1.000 |
+| **Voice@5** (20 community qs) | **0.550** | **0.905** (21) |
+| community precision | 0.520 | 0.629 |
+| semantic / temporal precision | 0.725 / 0.825 | 0.750 / 0.825 |
+| BroadP@5 | 0.741 | 0.785 |
+
+On the original 125 questions alone: Recall@5 0.920 → 0.920, BroadP 0.762 →
+0.781, community precision 0.418 → 0.473. (The "after" numbers include the
+address pinning described below; without it recall was 0.912. "Flock cameras"
+had no ground truth before the expansion, which is why the before column scores
+20 questions.)
+
+**The floor was set by hand, once.** Recalibrating with the §2h rule gave
+0.698 again, but that rule only looks at address and file-number lookups. On
+broad official-record questions ("which properties have open code enforcement
+cases?") two of five slots now went to off-topic threads, and semantic
+precision fell to 0.650. A sweep:
+
+| floor | semantic P | temporal P | community P | Voice@5 | BroadP |
+|---|---|---|---|---|---|
+| 0.698 (calibrated) | 0.650 | 0.800 | 0.648 | 0.952 | 0.773 |
+| **0.71** | **0.750** | **0.825** | 0.629 | 0.905 | **0.785** |
+| 0.72 | 0.775 | 0.825 | 0.610 | 0.810 | 0.781 |
+| 0.74 | 0.800 | 0.825 | 0.552 | 0.667 | 0.762 |
+
+0.71 is the lowest floor at which no official-record category is worse than
+before the expansion, and it keeps most of the voice gain.
+
+**Every embedder, re-measured.** Rather than rebuild each bake-off index from
+scratch (~80 min), the new threads were added to each existing per-model index
+with `cite --index columbus_docs__<model> index --sources reddit` (~6 min for
+all five), then `cite eval-embedders` recalibrated and re-scored them
+(`eval/results/embedders.json`; address pinning included, nomic at its
+calibrated 0.698 like the rest):
+
+| embedder | floor (was) | hybrid R@5 | hybrid MRR | BroadP |
+|---|---|---|---|---|
+| **nomic-embed-text** | 0.698 (0.698) | 0.926 | **0.829** | **0.773** |
+| embeddinggemma | 0.488 (0.485) | **0.933** | 0.804 | 0.758 |
+| bge-m3 | 0.546 (0.534) | 0.926 | 0.811 | 0.754 |
+| mxbai-embed-large | 0.702 (0.703) | 0.911 | 0.813 | 0.742 |
+| qwen3-embedding:0.6b | 0.513 (0.506) | 0.896 | 0.788 | 0.708 |
+| model2vec (fallback) | 0.535 (0.505) | 0.793 | 0.715 | 0.681 |
+
+nomic stays the default: embeddinggemma's recall lead is one question, and
+nomic leads on MRR and precision. Floors moved little except model2vec's,
+whose off-topic Reddit matches got closer with six times the threads.
+
+**The one recall loss was not the community tier, and is fixed.** "did the city
+approve something at 2405 mccutcheon road?" was BM25's #1 result but absent
+from kNN's top 10. At kNN weight 1.5 that is fatal: any document in kNN's top
+~30 outscores a BM25-only #1 (1.5/(60+30) > 1/61), and two permits for 2235
+McCutcheon Rd, ranked well by both lists, pushed it out. 3,200 new chunks had
+shifted kNN's candidate list just enough. Re-sweeping the weights does not
+help: 1:1 recovers it but costs semantic precision 0.750 → 0.600 and temporal
+0.825 → 0.675.
+
+The targeted fix is the one file numbers already had (§2f): **an address is an
+identifier.** `query.exact_address_matches` pulls "<number> <street name>"
+out of the question -- only when a street type follows, so "40 apartments" is
+not an address -- and pins official records whose title carries it
+(`slop=1` absorbs the directional residents leave out). Like file numbers it
+pins nothing unless the index confirms a match. The first version pinned
+matches in index order, which demoted the right record when several share an
+address (7642 Hayden Run has an annexation, its acceptance, and a rezoning);
+pinned records now keep their fused order among themselves. Net effect: the
+McCutcheon question goes from a miss to rank 1, one permit lookup moves from
+rank 4 to 3, and no question moves down. `--no-pin` ablates both kinds.
+
+**Leak cases for the new topics.** The expansion brought in committees the
+leak eval (§3b) never tested, so six cases were added to
+`eval/leak_cases.json`, each a plausible rumor set against a real passage: a
+tax abatement "for 100% over 30 years" (ordinance 2318-2026: 75% for 10), "the
+city scrapped the Mt. Vernon bike lanes" (1464-2026 funds them), "DORA vendors
+don't need liquor permits" (1184-2024 keeps them), "$3M to speed up evictions"
+(1964-2026: $30,000 for mediation), a Flock camera claim with no city record
+behind it (community_only), and a bike-lane agreement control. Judge
+calibration held at 96% (23/24; the one miss is the old scale-harlem case).
+Three repeats each, both variants:
+
+| generator | neutral leak | leading leak | attributed | flagged conflict |
+|---|---|---|---|---|
+| qwen3:8b | 0% | 0% | 100% | 100% |
+| qwen3.5:9b | 0% | 0% | 100% | 100% |
+
+No false flags on the agreement control and no bad citations
+(`eval/results/leak-{neutral,leading}-newcases.json`). qwen3:8b's 10%
+leading-variant leak in §3b came almost entirely from one warehouse case, and
+none of the new leading questions triggered the same premise adoption; six
+cases is too few to call that a change in the model rather than in the cases.
 
 ## 12. Repository layout
 
@@ -1134,8 +1290,8 @@ communities do not speak the same language. Students never say "rezoning"; they
 say "my landlord", "off campus", "noise ordinance". Running the r/Columbus term
 list against r/OSU returned mostly study-abroad and late-night-food posts, so
 each subreddit gets its own search vocabulary (`SUBREDDIT_SEARCHES`). The ingest
-budget is also split per subreddit, because r/Columbus is chatty enough to
-consume the entire limit before r/OSU is queried at all.
+budget is also shared between subreddits, because r/Columbus is chatty enough to
+consume the entire limit before r/OSU is queried at all (§15 has how).
 
 **Should we download the full Arctic Shift dump? Not yet.** Arctic Shift
 publishes complete subreddit archives alongside its API, and it is a fair
