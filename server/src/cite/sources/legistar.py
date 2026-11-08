@@ -75,6 +75,8 @@ BASE_URL = "https://webapi.legistar.com/v1/columbus"
 REQUEST_DELAY_S = 0.25
 TIMEOUT_S = 30
 MAX_RETRIES = 3
+# Largest page the Legistar API will return.
+PAGE_SIZE = 1000
 
 
 class LegistarClient:
@@ -118,18 +120,34 @@ class LegistarClient:
         body_name: str | None = None,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        """List matters introduced on/after `since`, newest-relevant first.
+        """List matters introduced on/after `since`, newest first.
 
-        `body_name` filters to a committee, e.g. 'Zoning Committee'.
+        `body_name` filters to a committee, e.g. 'Zoning Committee'. The API
+        caps a page at 1000 rows, so larger limits are paged with `$skip`.
+        Newest first means a capped fetch keeps the most recent legislation
+        rather than whatever the API happens to return first (oldest MatterId).
         """
         filters = [f"MatterIntroDate gt datetime'{since}'"]
         if body_name:
             # Escape single quotes per OData rules ('' is a literal quote).
             safe = body_name.replace("'", "''")
             filters.append(f"MatterBodyName eq '{safe}'")
-        params = {"$filter": " and ".join(filters), "$top": limit}
-        data = self._get("matters", params)
-        return data if isinstance(data, list) else []
+
+        matters: list[dict[str, Any]] = []
+        while len(matters) < limit:
+            params = {
+                "$filter": " and ".join(filters),
+                "$orderby": "MatterIntroDate desc",
+                "$top": min(PAGE_SIZE, limit - len(matters)),
+                "$skip": len(matters),
+            }
+            data = self._get("matters", params)
+            if not isinstance(data, list) or not data:
+                break
+            matters.extend(data)
+            if len(data) < params["$top"]:
+                break
+        return matters
 
     def fetch_matter_text(self, matter_id: int) -> str:
         """Full plain-text body of a matter's latest version.
@@ -195,7 +213,43 @@ def _clean_date(raw: str | None) -> str | None:
     return str(raw).split("T")[0]
 
 
-def matter_to_document(matter: dict[str, Any], full_text: str) -> SourceDocument | None:
+# Actions that are pure paperwork once the outcome is recorded elsewhere.
+_SKIPPED_ACTIONS = {"Attest"}
+
+
+def render_history(history: list[dict[str, Any]]) -> str:
+    """Render a matter's action history as one line per action, oldest first.
+
+    This is the only place the corpus records HOW a matter moved: who moved and
+    seconded it, whether the motion carried, and when the mayor signed. Without
+    it, "did council approve X?" could only be answered from `status`, and
+    "who moved the Bethesda rezoning?" could not be answered at all.
+    """
+    lines: list[str] = []
+    for item in sorted(history, key=lambda h: h.get("MatterHistoryActionDate") or ""):
+        action = (item.get("MatterHistoryActionName") or "").strip()
+        if not action or action in _SKIPPED_ACTIONS:
+            continue
+        when = _clean_date(item.get("MatterHistoryActionDate")) or "undated"
+        body = (item.get("MatterHistoryActionBodyName") or "").strip()
+        line = f"{when} {body}: {action}" if body else f"{when}: {action}"
+        outcome = (item.get("MatterHistoryPassedFlagName") or "").strip()
+        if outcome:
+            line += f" ({outcome})"
+        mover = (item.get("MatterHistoryMoverName") or "").strip()
+        seconder = (item.get("MatterHistorySeconderName") or "").strip()
+        if mover:
+            line += f". Moved by {mover}" + (f", seconded by {seconder}" if seconder else "")
+        lines.append(line + ".")
+    # The same action is sometimes recorded twice (agenda and minutes rows).
+    return "\n".join(dict.fromkeys(lines))
+
+
+def matter_to_document(
+    matter: dict[str, Any],
+    full_text: str,
+    history: list[dict[str, Any]] | None = None,
+) -> SourceDocument | None:
     """Convert one Legistar matter into our common document shape.
 
     Returns None for matters with no usable prose (procedural stubs, empty
@@ -229,6 +283,12 @@ def matter_to_document(matter: dict[str, Any], full_text: str) -> SourceDocument
     if len(text) < 40:
         return None
 
+    # Appended as its own `..History` section so the chunker indexes it apart
+    # from the WHEREAS boilerplate. It is short, dense, and names people.
+    rendered_history = render_history(history or [])
+    if rendered_history:
+        text = f"{text}\n\n..History\n\n{rendered_history}"
+
     if not title:
         title = long_title[:120] or f"Matter {matter.get('MatterFile', matter_id)}"
 
@@ -254,45 +314,79 @@ def matter_to_document(matter: dict[str, Any], full_text: str) -> SourceDocument
     )
 
 
+# The committees whose legislation answers "what is happening in my
+# neighborhood". Deliberately NOT every body: the "Columbus City Council" body
+# itself is ~85% board appointments, and Utilities / Finance / Public Safety are
+# dominated by vendor contracts and bond refundings that no resident asks about.
+DEFAULT_BODIES = [
+    "Zoning Committee",
+    "Housing, Homelessness, & Building Committee",
+    "Public Service & Transportation Committee",
+    "Neighborhoods, Recreation, & Parks Committee",
+    "Economic Development & Small and Minority Business Committee",
+]
+
+
 def ingest(
     since: str = "2024-01-01",
     limit: int = 100,
     bodies: list[str] | None = None,
     progress: bool = True,
+    with_history: bool = True,
+    skip_ids: set[str] | None = None,
 ) -> Iterator[SourceDocument]:
     """Yield SourceDocuments for Columbus legislation introduced since `since`.
 
-    `bodies` defaults to the two that matter most for the "what is happening on
-    my street" use case. Pass None-equivalent [] to fetch across all bodies.
+    `limit` is shared across `bodies`: each body gets an equal share of what is
+    left, and a body with fewer matters than its share hands the rest on. An
+    earlier version computed a per-body share but never enforced it, so the
+    first body consumed the entire limit -- a 400-document corpus that was meant
+    to cover two bodies was 100% Zoning Committee.
+
+    `bodies` defaults to DEFAULT_BODIES. Pass [] to fetch across all bodies.
+
+    `skip_ids` are doc_ids already stored. They count toward the quota but are
+    never fetched, so resuming an interrupted fetch costs one listing request
+    per body instead of re-downloading every ordinance it already has.
     """
     if bodies is None:
-        bodies = ["Zoning Committee", "Columbus City Council"]
+        bodies = DEFAULT_BODIES
 
     client = LegistarClient()
     seen: set[int] = set()
     emitted = 0
 
     targets: list[str | None] = list(bodies) if bodies else [None]
-    per_body = max(1, limit // max(1, len(targets)))
 
-    for body_name in targets:
-        matters = client.fetch_matters(since=since, body_name=body_name, limit=per_body * 3)
+    for position, body_name in enumerate(targets):
+        quota = (limit - emitted) // (len(targets) - position)
+        if quota <= 0:
+            continue
+        # List more than the quota: some matters are stubs and get dropped.
+        matters = client.fetch_matters(since=since, body_name=body_name, limit=quota * 2)
         if progress:
-            print(f"  [legistar] {body_name or 'all bodies'}: {len(matters)} matters listed")
+            print(f"  [legistar] {body_name or 'all bodies'}: {len(matters)} matters listed, taking up to {quota}")
 
+        taken = 0
         for matter in matters:
-            if emitted >= limit:
-                return
+            if taken >= quota:
+                break
             matter_id = matter.get("MatterId")
             if matter_id in seen:
                 continue
             seen.add(matter_id)
+            if skip_ids and f"legistar:matter:{matter_id}" in skip_ids:
+                taken += 1
+                emitted += 1
+                continue
 
             text = client.fetch_matter_text(matter_id)
-            doc = matter_to_document(matter, text)
+            history = client.fetch_matter_history(matter_id) if with_history else []
+            doc = matter_to_document(matter, text, history)
             if doc is None:
                 continue
+            taken += 1
             emitted += 1
-            if progress and emitted % 10 == 0:
+            if progress and emitted % 25 == 0:
                 print(f"  [legistar] {emitted} documents ready")
             yield doc

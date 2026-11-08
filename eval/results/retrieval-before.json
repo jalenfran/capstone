@@ -1,0 +1,843 @@
+{
+  "bm25": {
+    "recall_at_k": 0.808,
+    "mrr": 0.7192000000000001,
+    "n": 125,
+    "per_type": {
+      "address_lookup": 1.0,
+      "address_variant": 1.0,
+      "community": 0.9090909090909091,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "paraphrase": 0.4583333333333333,
+      "permit_lookup": 0.9333333333333333,
+      "semantic": 0.75,
+      "temporal": 0.125
+    },
+    "per_type_precision": {
+      "community": 0.36363636363636365,
+      "district_change": 1.0,
+      "semantic": 0.3,
+      "temporal": 0.025
+    },
+    "broad_precision": 0.5142857142857143,
+    "misses": [
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWC2506334",
+          "permits:building:NEWM2506586",
+          "permits:building:NEWM2506592"
+        ]
+      },
+      {
+        "question": "What are the most recent rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "coldata:enforcement:24475-00134",
+          "coldata:enforcement:24475-00141",
+          "coldata:enforcement:24440-00107"
+        ]
+      },
+      {
+        "question": "What was rezoned in March 2025?",
+        "expected": [
+          "legistar:matter:133069",
+          "legistar:matter:133072",
+          "legistar:matter:133083"
+        ],
+        "got": [
+          "legistar:matter:131928",
+          "legistar:matter:130453",
+          "legistar:matter:132834"
+        ]
+      },
+      {
+        "question": "What was rezoned in February 2025?",
+        "expected": [
+          "legistar:matter:132834",
+          "legistar:matter:132844",
+          "legistar:matter:132846"
+        ],
+        "got": [
+          "legistar:matter:136454",
+          "legistar:matter:130453",
+          "legistar:matter:129275"
+        ]
+      },
+      {
+        "question": "What was rezoned in November 2024?",
+        "expected": [
+          "legistar:matter:131818",
+          "legistar:matter:132081",
+          "legistar:matter:132089"
+        ],
+        "got": [
+          "legistar:matter:137739",
+          "legistar:matter:129678",
+          "legistar:matter:133194"
+        ]
+      },
+      {
+        "question": "What are the most recent demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2604805",
+          "legistar:matter:132207",
+          "legistar:matter:133297"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in November 2024?",
+        "expected": [
+          "permits:building:DEMO2420808",
+          "permits:building:DEMO2420815",
+          "permits:building:DEMO2420821"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2604805",
+          "legistar:matter:130273"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in October 2024?",
+        "expected": [
+          "permits:building:DEMO2430425",
+          "permits:building:DEMO2430509",
+          "permits:building:DEMO2434460"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2604805",
+          "legistar:matter:131633"
+        ]
+      },
+      {
+        "question": "Why do I have to pay fees for the university district improvements?",
+        "expected": [
+          "legistar:matter:133402"
+        ],
+        "got": [
+          "legistar:matter:138210",
+          "legistar:matter:131101",
+          "legistar:matter:133563"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:131320",
+          "legistar:matter:137280",
+          "legistar:matter:137739"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:129780",
+          "legistar:matter:130554",
+          "legistar:matter:131928"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:137007",
+          "legistar:matter:132751"
+        ]
+      },
+      {
+        "question": "Who pays for the Christmas lights at Bicentennial Park?",
+        "expected": [
+          "legistar:matter:138391"
+        ],
+        "got": [
+          "legistar:matter:131535",
+          "legistar:matter:134489",
+          "legistar:matter:132018"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:134134",
+          "legistar:matter:137454",
+          "legistar:matter:133549"
+        ]
+      },
+      {
+        "question": "Why is the city spending over $325k on the SR 161 road project near Cleveland Ave?",
+        "expected": [
+          "legistar:matter:135898"
+        ],
+        "got": [
+          "legistar:matter:132506",
+          "legistar:matter:131250",
+          "legistar:matter:130767"
+        ]
+      },
+      {
+        "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
+        "expected": [
+          "legistar:matter:136192"
+        ],
+        "got": [
+          "legistar:matter:136191",
+          "legistar:matter:137188",
+          "legistar:matter:129850"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "legistar:matter:134862",
+          "legistar:matter:134000",
+          "legistar:matter:135705"
+        ]
+      },
+      {
+        "question": "Who tore down the old building on Lockbourne Road?",
+        "expected": [
+          "permits:building:DEMO2639277"
+        ],
+        "got": [
+          "legistar:matter:133346",
+          "legistar:matter:134344",
+          "legistar:matter:133358"
+        ]
+      },
+      {
+        "question": "Who is building the new apartments on Cypress Run Way?",
+        "expected": [
+          "permits:building:NEWM2408661"
+        ],
+        "got": [
+          "permits:building:NEWM2408671",
+          "permits:building:NEWM2408663",
+          "permits:building:NEWM2408666"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:133070",
+          "legistar:matter:137535",
+          "permits:building:NEWC2514018"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:134679",
+          "permits:building:NEWC2520067",
+          "permits:building:NEWM2448587"
+        ]
+      },
+      {
+        "question": "Which buildings are being torn down?",
+        "expected": [
+          "legistar:matter:129452",
+          "legistar:matter:130656",
+          "legistar:matter:130769"
+        ],
+        "got": [
+          "permits:building:NEWM2409293",
+          "permits:building:NEWM2409385",
+          "legistar:matter:133191"
+        ]
+      },
+      {
+        "question": "What new apartment buildings got building permits?",
+        "expected": [
+          "permits:building:NEWM2320511",
+          "permits:building:NEWM2320514",
+          "permits:building:NEWM2320519"
+        ],
+        "got": [
+          "permits:building:NEWC2526482",
+          "permits:building:NEWC2532357",
+          "permits:building:NEWC2348931"
+        ]
+      },
+      {
+        "question": "What do residents think of Zone In Phase 2?",
+        "expected": [
+          "legistar:matter:137459",
+          "legistar:matter:137855",
+          "legistar:matter:137856"
+        ],
+        "got": [
+          "legistar:matter:136662",
+          "legistar:matter:129780",
+          "legistar:matter:137759"
+        ]
+      }
+    ]
+  },
+  "knn": {
+    "recall_at_k": 0.824,
+    "mrr": 0.7129333333333333,
+    "n": 125,
+    "per_type": {
+      "address_lookup": 0.9333333333333333,
+      "address_variant": 0.9285714285714286,
+      "community": 1.0,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "paraphrase": 0.4166666666666667,
+      "permit_lookup": 0.8666666666666667,
+      "semantic": 1.0,
+      "temporal": 0.5
+    },
+    "per_type_precision": {
+      "community": 0.38181818181818183,
+      "district_change": 1.0,
+      "semantic": 0.5,
+      "temporal": 0.1
+    },
+    "broad_precision": 0.5714285714285714,
+    "misses": [
+      {
+        "question": "What did Columbus City Council decide about 2229-2231 E. 5Th Ave?",
+        "expected": [
+          "legistar:matter:129203"
+        ],
+        "got": [
+          "legistar:matter:129998",
+          "legistar:matter:135513",
+          "legistar:matter:133401"
+        ]
+      },
+      {
+        "question": "anything happening at 898 3rd street",
+        "expected": [
+          "legistar:matter:133771"
+        ],
+        "got": [
+          "legistar:matter:132447",
+          "legistar:matter:129651",
+          "legistar:matter:135414"
+        ]
+      },
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWC2506334",
+          "permits:building:NEWM2506569",
+          "legistar:matter:134226"
+        ]
+      },
+      {
+        "question": "what is being built at 4985 warner road?",
+        "expected": [
+          "permits:building:NEWM2350444"
+        ],
+        "got": [
+          "permits:building:NEWM2350510",
+          "permits:building:NEWM2350438",
+          "permits:building:NEWM2350439"
+        ]
+      },
+      {
+        "question": "What was rezoned in February 2025?",
+        "expected": [
+          "legistar:matter:132834",
+          "legistar:matter:132844",
+          "legistar:matter:132846"
+        ],
+        "got": [
+          "legistar:matter:133194",
+          "legistar:matter:133360",
+          "legistar:matter:134677"
+        ]
+      },
+      {
+        "question": "What was rezoned in November 2024?",
+        "expected": [
+          "legistar:matter:131818",
+          "legistar:matter:132081",
+          "legistar:matter:132089"
+        ],
+        "got": [
+          "legistar:matter:134225",
+          "legistar:matter:131805",
+          "legistar:matter:134346"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in November 2024?",
+        "expected": [
+          "permits:building:DEMO2420808",
+          "permits:building:DEMO2420815",
+          "permits:building:DEMO2420821"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2603246",
+          "permits:building:DEMO2434459"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in October 2024?",
+        "expected": [
+          "permits:building:DEMO2430425",
+          "permits:building:DEMO2430509",
+          "permits:building:DEMO2434460"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2506524",
+          "permits:building:DEMO2603246"
+        ]
+      },
+      {
+        "question": "Can M/I Homes build 138 apartments on Central College Road?",
+        "expected": [
+          "legistar:matter:134299"
+        ],
+        "got": [
+          "legistar:matter:135618",
+          "legistar:matter:134243",
+          "permits:building:NEWM2631325"
+        ]
+      },
+      {
+        "question": "Why do I have to pay fees for the university district improvements?",
+        "expected": [
+          "legistar:matter:133402"
+        ],
+        "got": [
+          "legistar:matter:133752",
+          "legistar:matter:134469",
+          "legistar:matter:133406"
+        ]
+      },
+      {
+        "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+        "expected": [
+          "legistar:matter:137572"
+        ],
+        "got": [
+          "legistar:matter:132090",
+          "legistar:matter:132089",
+          "legistar:matter:133182"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:131726",
+          "legistar:matter:135490",
+          "legistar:matter:136279"
+        ]
+      },
+      {
+        "question": "Who is getting paid to fix up the duplexes on Kelton Ave?",
+        "expected": [
+          "legistar:matter:135871"
+        ],
+        "got": [
+          "legistar:matter:137274",
+          "legistar:matter:136343",
+          "legistar:matter:129550"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:135453",
+          "legistar:matter:133398",
+          "legistar:matter:131745"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:132213",
+          "legistar:matter:129510"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:129939",
+          "legistar:matter:129948",
+          "legistar:matter:133505"
+        ]
+      },
+      {
+        "question": "Why is the city taking a tiny piece of land on Mt Vernon Ave for bike lanes?",
+        "expected": [
+          "legistar:matter:133637"
+        ],
+        "got": [
+          "legistar:matter:135142",
+          "legistar:matter:135154",
+          "legistar:matter:135152"
+        ]
+      },
+      {
+        "question": "Why is the city spending over $325k on the SR 161 road project near Cleveland Ave?",
+        "expected": [
+          "legistar:matter:135898"
+        ],
+        "got": [
+          "legistar:matter:130767",
+          "legistar:matter:134017",
+          "legistar:matter:131496"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "legistar:matter:134186",
+          "legistar:matter:133571",
+          "legistar:matter:130005"
+        ]
+      },
+      {
+        "question": "Who is building the new apartments on Cypress Run Way?",
+        "expected": [
+          "permits:building:NEWM2408661"
+        ],
+        "got": [
+          "legistar:matter:134781",
+          "permits:building:NEWM2408666",
+          "permits:building:NEWM2408663"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:137535",
+          "legistar:matter:133069",
+          "legistar:matter:133070"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:133129",
+          "legistar:matter:132341",
+          "legistar:matter:134680"
+        ]
+      }
+    ]
+  },
+  "hybrid": {
+    "recall_at_k": 0.84,
+    "mrr": 0.756,
+    "n": 125,
+    "per_type": {
+      "address_lookup": 1.0,
+      "address_variant": 1.0,
+      "community": 1.0,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "paraphrase": 0.4583333333333333,
+      "permit_lookup": 0.9333333333333333,
+      "semantic": 1.0,
+      "temporal": 0.25
+    },
+    "per_type_precision": {
+      "community": 0.4181818181818182,
+      "district_change": 1.0,
+      "semantic": 0.4,
+      "temporal": 0.05
+    },
+    "broad_precision": 0.5523809523809524,
+    "misses": [
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWC2506334",
+          "permits:building:NEWM2506411",
+          "permits:building:NEWM2506413"
+        ]
+      },
+      {
+        "question": "What was rezoned in February 2025?",
+        "expected": [
+          "legistar:matter:132834",
+          "legistar:matter:132844",
+          "legistar:matter:132846"
+        ],
+        "got": [
+          "legistar:matter:136454",
+          "legistar:matter:133194",
+          "legistar:matter:130453"
+        ]
+      },
+      {
+        "question": "What was rezoned in November 2024?",
+        "expected": [
+          "legistar:matter:131818",
+          "legistar:matter:132081",
+          "legistar:matter:132089"
+        ],
+        "got": [
+          "legistar:matter:133194",
+          "legistar:matter:137739",
+          "legistar:matter:134225"
+        ]
+      },
+      {
+        "question": "What are the most recent demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "permits:building:DEMO2604805",
+          "permits:building:DEMO2524119",
+          "legistar:matter:132207"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in November 2024?",
+        "expected": [
+          "permits:building:DEMO2420808",
+          "permits:building:DEMO2420815",
+          "permits:building:DEMO2420821"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2434459",
+          "permits:building:DEMO2604805"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in October 2024?",
+        "expected": [
+          "permits:building:DEMO2430425",
+          "permits:building:DEMO2430509",
+          "permits:building:DEMO2434460"
+        ],
+        "got": [
+          "legistar:matter:132207",
+          "permits:building:DEMO2604805",
+          "permits:building:DEMO2506524"
+        ]
+      },
+      {
+        "question": "What demolition permits were issued in June 2026?",
+        "expected": [
+          "permits:building:DEMO2604805",
+          "permits:building:DEMO2608691",
+          "permits:building:DEMO2616718"
+        ],
+        "got": [
+          "permits:building:DEMO2638730",
+          "permits:building:DEMO2633264",
+          "permits:building:DEMO2628963"
+        ]
+      },
+      {
+        "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+        "expected": [
+          "legistar:matter:137572"
+        ],
+        "got": [
+          "legistar:matter:132089",
+          "legistar:matter:132090",
+          "legistar:matter:133076"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:131320",
+          "legistar:matter:131726",
+          "legistar:matter:137280"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:129780",
+          "legistar:matter:130554",
+          "legistar:matter:135453"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:132213",
+          "legistar:matter:137007"
+        ]
+      },
+      {
+        "question": "Who pays for the Christmas lights at Bicentennial Park?",
+        "expected": [
+          "legistar:matter:138391"
+        ],
+        "got": [
+          "legistar:matter:131535",
+          "legistar:matter:136593",
+          "legistar:matter:137327"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:134134",
+          "legistar:matter:129939",
+          "legistar:matter:137454"
+        ]
+      },
+      {
+        "question": "Why is the city spending over $325k on the SR 161 road project near Cleveland Ave?",
+        "expected": [
+          "legistar:matter:135898"
+        ],
+        "got": [
+          "legistar:matter:130767",
+          "legistar:matter:132506",
+          "legistar:matter:138147"
+        ]
+      },
+      {
+        "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
+        "expected": [
+          "legistar:matter:136192"
+        ],
+        "got": [
+          "legistar:matter:136191",
+          "legistar:matter:137188",
+          "legistar:matter:129850"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "legistar:matter:134862",
+          "legistar:matter:134186",
+          "legistar:matter:133571"
+        ]
+      },
+      {
+        "question": "Who tore down the old building on Lockbourne Road?",
+        "expected": [
+          "permits:building:DEMO2639277"
+        ],
+        "got": [
+          "legistar:matter:134344",
+          "legistar:matter:133358",
+          "legistar:matter:133346"
+        ]
+      },
+      {
+        "question": "Who is building the new apartments on Cypress Run Way?",
+        "expected": [
+          "permits:building:NEWM2408661"
+        ],
+        "got": [
+          "permits:building:NEWM2408663",
+          "permits:building:NEWM2408666",
+          "permits:building:NEWM2408671"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:133070",
+          "legistar:matter:137535",
+          "permits:building:NEWM2527466"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:134679",
+          "legistar:matter:133129",
+          "permits:building:NEWM2448567"
+        ]
+      }
+    ]
+  }
+}

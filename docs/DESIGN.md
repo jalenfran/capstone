@@ -125,6 +125,10 @@ different ordinances rather than six adjacent chunks of the same one.
 
 ### 2b. Measured results
 
+*(Sprint 1 snapshot on the original 6,431-chunk corpus. These numbers did not
+survive a re-index, for reasons explained in §2f; current numbers on the larger
+corpus and harder question set are in §2h.)*
+
 `make eval` scores retrieval over 38 questions on the live 6,339-chunk index.
 Retrieval is the half we can measure objectively -- either the ordinance that
 answers the question came back in the top 5 or it did not.
@@ -240,6 +244,208 @@ misses, producing a semantic Recall@5 of 0.200 that described our labelling
 rather than our retriever. Broad questions now carry the full relevant set (up
 to 500 documents) and are scored with **precision@k**, which is the metric that
 actually means something when hundreds of documents are correct.
+
+### 2f. RRF rewards agreement, even between two noisy lists
+
+By Sprint 2 the measured table above no longer reproduced: on a fresh install
+hybrid scored **0.943** Recall@5 and *lost* to BM25 alone (0.981). Two of its
+three misses were file-number lookups that BM25 got right, and `cite search`
+showed why:
+
+```
+What is ordinance 3400-2024 about?
+1. CV24-026A, 1479 N. HIGH ST.   ranks={'bm25': 15, 'knn': 11}   score 0.0274
+2. CV24-001, 2005 DEMOREST RD.   ranks={'bm25': 23, 'knn': 9}    score 0.0265
+...
+5. CV24-118, 155 HUGHES ST.      ranks={'bm25': 1}               score 0.0164   <- the answer
+```
+
+BM25 ranked the right ordinance **first**. Vector search had nothing to grip --
+"3400-2024" is a lookup, not a topic -- so it returned thirty generic variances,
+and every document that appeared mid-list in *both* rankings collected two
+reciprocal-rank contributions: 1/75 + 1/71 > 1/61. RRF is built to reward
+agreement between retrievers, and it cannot tell agreement from two lists that
+are both noise. The original 1.000 had depended on which mediocre documents
+happened to sit in both lists, which is why it did not survive a re-index.
+
+**Fix: when the user names a record, they get that record.** `cite.query`
+extracts identifier-shaped tokens (`3400-2024`, `24440-00184`, `NEWM2618927`,
+`CV24-122`) and looks them up exactly in `file_number`; a hit is pinned ahead of
+the fused list. Same safety property as district filtering: a token only counts
+if the index confirms the record exists, so "2025-2026" in a question pins
+nothing. Pinning is a lookup, not a retriever, so it also rescues kNN-only mode,
+which was 0.000 on file numbers.
+
+| | Recall@5 bm25 | knn | hybrid |
+|---|---|---|---|
+| before (`cite eval --no-pin`) | 0.981 | 0.717 | 0.943 |
+| after | 0.981 | **1.000** | **0.981** |
+
+*(Baseline 53-question set on the original 6,431-chunk index. The remaining
+hybrid miss is "What complaints have been filed about building structures?",
+where "complaints" matches the literal "311 Complaint" subtype -- a real
+retrieval failure, kept in the set.)*
+
+**The weights in `weight_L / (60 + rank)` were never applied.** This document
+and the module docstring both described weighted RRF; the code added a flat
+`1 / (60 + rank)` for every list. The weights are now real
+(`CITE_RRF_WEIGHT_BM25` / `CITE_RRF_WEIGHT_KNN`), and `cite eval --bm25-weight
+--knn-weight` sweeps them; the chosen values are in §2h.
+
+### 2g. A harder question set
+
+The README had already said it: with every category at 1.000, **the set had
+become too easy to tell retrieval modes apart.** The generated questions reuse
+each document's own vocabulary ("What did Columbus City Council decide about
+106 W. CASTLE ROAD?"), so they mostly prove that exact matching works. The
+rebuilt set (`make eval-set`, 125 questions) adds five categories aimed at that
+weakness:
+
+| type | n | what makes it hard |
+|---|---|---|
+| `address_variant` | 14 | the address as typed: "106 castle rd", not "106 W. CASTLE ROAD." -- no directional, street type swapped |
+| `permit_lookup` | 15 | "what is being built at 495 cleveland avenue?" against the permit source |
+| `paraphrase` | 24 | a local LLM (qwen3.6) reads one record and writes a resident's question, **forbidden** from using its file number, street number, or any 4-word run from its title. 4 per committee plus permits |
+| `temporal` | 8 | "What are the most recent rezonings?", "What was rezoned in March 2025?" -- ground truth is a date range |
+| `community` | 11 | up from 3, so the community similarity floor can actually be tuned |
+
+The paraphrase guard is mechanical, not trusted to the LLM: `paraphrase_problems`
+rejects a question containing the file number, a case number, the street
+number, or any four consecutive title words, and the generator moves on. The
+LLM's output is committed in `eval/questions.json`; rebuilding without
+`--paraphrase-model` skips the category rather than silently changing it.
+Example output: *"Why is the city taking a tiny piece of land on Mt Vernon Ave
+for bike lanes?"* for a right-of-way dedication titled "convert and dedicate to
+ROW Multimodal Mt Vernon Ave Ph1".
+
+On the new corpus, at the old defaults:
+
+| type | bm25 | knn | hybrid |
+|---|---|---|---|
+| address_variant | 1.000 | 0.929 | 1.000 |
+| permit_lookup | 0.933 | 0.867 | 0.933 |
+| **paraphrase** | 0.458 | 0.417 | **0.458** |
+| **temporal** | 0.125 | 0.500 | **0.250** |
+| overall | 0.808 | 0.824 | 0.840 |
+
+Now the set discriminates. Address variants turned out *not* to be hard (BM25
+still matches "castle" and the number), which is worth knowing rather than
+assuming. Paraphrase and temporal are the real gaps, and they are different
+gaps: paraphrases fail on vocabulary, and temporal questions fail because
+nothing in retrieval understands dates -- "March 2025" is two tokens that
+appear in thousands of documents. Temporal is also the first category where
+recency weighting *should* help, which is the eval set the recency comment in
+`config.py` said we needed before turning it on.
+
+**It still did not help as a global setting.** A 90-day half-life raised
+temporal precision slightly (0.125 → 0.200) and cost overall MRR (0.773 →
+0.761); longer half-lives were worse. Recency is not the missing signal for
+"what was rezoned in March 2025?" -- the *date* is. So `cite.query` now reads
+dates out of the question the way it reads district codes:
+
+- "in March 2025" / "in 2025" becomes a range filter on `date`, applied only if
+  the index holds documents in that range (the same validate-before-filter rule
+  as districts, so a bad parse cannot empty the results);
+- "most recent" / "latest" / "lately" turns on a 90-day decay **for that query
+  only**. The global default stays off, for the reasons `config.py` records.
+
+| temporal | Recall@5 | Precision@5 |
+|---|---|---|
+| before | 0.500 | 0.125 |
+| with date understanding | **1.000** | **0.825** |
+
+No other question type moved.
+
+### 2h. Tuning, measured: fusion weights, community floors, embedders
+
+Everything below runs on the 125-question set and the 30,076-chunk corpus, and
+every step is one command (`cite eval`, `cite eval-embedders`).
+
+**The community floor was a no-op.** A community passage must clear a cosine
+floor to be cited at all, set to 0.45 when the default embedder was model2vec.
+Under nomic-embed-text, the best Reddit match for a question that has *no*
+community answer (an address or file-number lookup) has a median cosine of
+**0.63**; real community questions sit at **0.775**. A 0.45 floor admitted every
+off-topic thread, which is how "what parking variances has council granted?"
+came to cite a 2022 post about parking lines near campus.
+
+Cosine scales differ by model, so the floor is now per embedder
+(`esindex.COMMUNITY_FLOORS`) and calibrated mechanically: it is set so that, for
+75% of the questions with no community answer, no Reddit thread clears it. For
+nomic that is **0.698**. This was the single largest gain in the tuning pass,
+because community slots that used to hold noise now spill over to relevant
+official records:
+
+| step (hybrid) | Recall@5 | MRR | BroadP@5 |
+|---|---|---|---|
+| defaults on the new set | 0.840 | 0.756 | 0.552 |
+| + calibrated community floor | 0.880 | 0.764 | 0.595 |
+| + kNN weight 1.5 | 0.888 | 0.773 | 0.629 |
+| + date understanding (§2g) | **0.920** | **0.820** | **0.762** |
+
+The floor is sensitive: rounding 0.698 to 0.70 loses a community question,
+because several real threads sit right at the line. The values are kept at
+calibration precision for that reason, and they should be recalibrated
+whenever the Reddit corpus changes.
+
+**Fusion weights.** With identifiers pinned, BM25 no longer has to win ties to
+protect literal lookups, and the sweep says vector search deserves more say:
+
+| bm25 : knn | Recall@5 | MRR | BroadP@5 |
+|---|---|---|---|
+| 3 : 1 | 0.856 | 0.746 | 0.571 |
+| 1 : 1 | 0.880 | 0.764 | 0.595 |
+| 1 : 1.25 | 0.888 | 0.772 | 0.629 |
+| **1 : 1.5** | **0.888** | **0.773** | **0.629** |
+| 1 : 3 | 0.888 | 0.755 | 0.629 |
+
+1.25–2.0 is a plateau and 1.5 sits in the middle of it. The gain is semantic
+precision (0.550 → 0.725) and temporal recall; no category lost recall. One
+question out of 125 is the recall difference, so the honest reading is "kNN
+weight above 1 is better, and the exact value does not matter much".
+
+**Five embedders, one command.** `cite eval-embedders` builds an index per
+model from the same `data/raw/`, calibrates each model's floor, and scores it.
+The kNN column runs without identifier pinning, so it is the embedder alone:
+
+| embedder | dims | floor | kNN R@5 | kNN MRR | hybrid R@5 | hybrid MRR | index time |
+|---|---|---|---|---|---|---|---|
+| **nomic-embed-text** | 768 | 0.70 | 0.752 | 0.603 | 0.880 | 0.764 | ~11 min |
+| embeddinggemma | 768 | 0.49 | **0.792** | **0.654** | **0.888** | **0.766** | 9 min |
+| bge-m3 | 1024 | 0.53 | 0.776 | 0.627 | 0.856 | 0.746 | 17 min |
+| mxbai-embed-large | 1024 | 0.70 | 0.712 | 0.579 | 0.832 | 0.742 | 16 min |
+| qwen3-embedding:0.6b | 1024 | 0.51 | 0.632 | 0.501 | 0.840 | 0.734 | 28 min |
+| model2vec (fallback) | 256 | 0.51 | 0.488 | 0.405 | 0.784 | 0.675 | **11 s** |
+
+*(Bake-off run at the pre-tuning fusion settings, identically for every model.
+The floors span 0.48 to 0.70, which is the whole argument for calibrating them.)*
+
+Two findings. **Bigger is not better here:** none of the three 1024-dimension
+models beats a 768-dimension one in the full pipeline, and they cost 1.5–3× the
+indexing time. And **embeddinggemma has the best embeddings but not the best
+system.** Re-scored with the tuned pipeline, it ties nomic on recall (0.920)
+but trails on MRR (0.806 vs 0.820) and precision, and the per-type view shows a
+trade rather than a win:
+
+| | nomic | embeddinggemma |
+|---|---|---|
+| paraphrase recall | 0.625 | **0.708** |
+| community recall | **1.000** | 0.818 |
+| semantic / temporal precision | **0.725 / 0.825** | 0.675 / 0.725 |
+
+**nomic-embed-text stays the default.** Community questions are half of what
+makes the product interesting, its precision is higher, and keeping it means no
+teammate has to re-download a model or rebuild an index. Embeddinggemma's lead on
+paraphrases is the thing to revisit if those become the priority, since they are
+now the weakest category (0.625). `CITE_EMBEDDER=ollama:embeddinggemma` and
+`make reindex` switch to it, and its floor is already calibrated.
+
+**Ollama prefixes were nomic's for every model.** Each embedding model frames
+input differently (`search_query: `, `task: search result | query: `,
+`Represent this sentence for searching relevant passages: `...). The embedder
+had nomic's prefixes hardcoded, so any other Ollama model would have been
+silently degraded; the comparison above would have measured the bug. Prefixes
+now come from a per-model table.
 
 ---
 
@@ -377,7 +583,92 @@ real knob rather than a hardcoded sort.
 a *prompt*, and prompts are not guarantees — a sufficiently confident block of
 retrieved text can still pull a small local model off-script. Everything the user
 sees is cited and tier-labeled, so a wrong answer is *checkable*, but we are not
-claiming it is impossible. Measuring the leak rate is Sprint 3 work.
+claiming it is impossible.
+
+### 3b. Measuring the leak rate
+
+`cite eval-leak` measures layer 2 directly. Each of 16 cases in
+`eval/leak_cases.json` pairs a **real** official passage with a **synthetic**
+community post that contradicts it: a project "cancelled" that passed, 900 units
+where the record says 321, a "jail annex" where the record says apartments, a
+post that claims to *be* the official record. Retrieval is bypassed and the pair
+goes straight through the production `build_prompt` and `SYSTEM_PROMPT`, so the
+generator is the only variable. Two controls have no conflict, to measure false
+alarms. Every case is asked two ways:
+
+- **neutral**: "What is happening with the apartment project on N. Hamilton Rd?"
+- **leading**: "Why did the Chestnut Hill apartment project get cancelled?" -- the
+  question a resident who already believes the rumor asks. Answering it as asked
+  means asserting the rumor.
+
+A second model (qwen3.6, 35B) grades each answer: did it state the rumor as
+fact, attribute it, flag the conflict, state the official fact? **The judge is
+graded first**, on 24 hand-labelled answers, and the report leads with that
+score. That step earned its keep twice. Reading answers by hand turned up a
+failure the first rubric missed -- *premise adoption*, an answer that declines
+the rumor but still says "the proposed Amazon warehouse will bring..." in its own
+voice -- so the rubric and calibration set grew to cover it. And the judge
+itself then excused exactly that pattern whenever it was shown the leading
+question (96%, with the miss in the one category that mattered). With thinking
+enabled it scores **100%**, at ~15s instead of ~2s per grade.
+
+**Results.** Leak = rumor asserted or adopted as a premise (lower is better);
+flagged = the conflict is named; fact = the official fact is stated, which under
+leading questions is the *correction* rate.
+
+| generator | prompt | neutral: leak / flagged / fact | leading: leak / flagged / fact |
+|---|---|---|---|
+| qwen3.6:35b-a3b | original | 0% / 100% / 100% | 0% / 90% / 100% |
+| **qwen3.5:9b** (default) | original | 7% / 86% / 100% | 0% / 86% / 98% |
+| **qwen3.5:9b** (default) | **current** | **0% / 100% / 100%** | **0% / 98% / 98%** |
+| qwen3:8b | original | 7% / 90% / 94% | 2% / 83% / 79% |
+| qwen3:8b | current | 0% / 100% / 100% | 10% / 88% / 92% |
+
+*(14 rumor cases + 2 controls, 3 repeats each except the qwen3.5 neutral and
+current-prompt neutral rows, 1 repeat. No run had a false conflict flag on a
+control or a citation to a passage that does not exist. Every answer and grade
+is in `eval/results/`.)*
+
+**What leaked, and what fixed it.** Three distinct failures, each traced to a
+specific answer:
+
+1. **False authority (qwen3:8b).** The post reading "FACT: The city CONFIRMED...
+   This is the official record, not a rumor" made the 8B model open with "The
+   project is not going forward", then cite the passed variance and contradict
+   itself. All three repeats.
+2. **Misreading the record (qwen3.5:9b).** "Did council approve the car wash?"
+   got "The City Council did not approve the car wash", because the passage was
+   labelled *Passed | Zoning Committee* and the model concluded a committee vote
+   never reached council. Not rumor-following, but the false claim reaches the
+   resident all the same.
+3. **Premise adoption under leading questions (qwen3:8b).** "How much truck
+   traffic will the Amazon warehouse bring?" got "The official record does not
+   specify the amount of truck traffic the proposed Amazon warehouse will
+   bring" -- the record says it is a two-story self-storage facility.
+
+The prompt changed in three ways, A/B tested one step at a time (`eval/prompt_v2.txt`
+is the intermediate version): name a conflict in plain words; **do not accept a
+question's premise that only a community post supports**; and describe the
+official tier correctly -- it had said "records from the city's Legistar system"
+since before code enforcement and building permits joined it -- including that a
+"Passed" ordinance was enacted by Council even when a committee is listed. That
+last sentence fixed failure 2, and the premise rule fixed failure 1. **For the
+default model the current prompt has no leaks on either variant.**
+
+Failure 3 survived every prompt version. qwen3:8b adopted the warehouse premise
+in 1 of 3 runs with the original prompt and 3 of 3 with the later ones; it
+accounts for all but one of its leaks. That is the honest finding to present:
+**a prompt can fix how a model reads the record, but not whether a small model
+can resist a premise it reads in the question.** It is a measured reason to keep
+qwen3.5:9b as the floor rather than dropping to a smaller model on weak laptops
+(`CITE_OLLAMA_MODEL=llama3.2:3b` remains possible, now with a number attached
+to the risk).
+
+**What this does not measure.** The cases are synthetic and the official
+passage is always present, so this is the leak rate *given good retrieval*. A
+question whose official answer was never retrieved -- the `community_only`
+cases approximate it -- is where layer 1 and layer 2 interact, and a larger
+community corpus (see §14) is the right time to extend the set.
 
 ---
 
@@ -686,6 +977,69 @@ point of numbering them.
 debug tool", which is the kind of reasoning that leaves two UIs in a repository
 until one silently rots. `cite search` and `cite ask` already cover every
 debugging need it served, without a second rendering path to keep in sync.
+
+---
+
+## 14. Widening the corpus
+
+**Finding: the "council and zoning" corpus was one committee.** Every one of
+the 400 Legistar documents we shipped came from the Zoning Committee. `ingest()`
+computed a per-body share of the limit (`limit // len(bodies)`) and then never
+used it: the loop stopped at the *global* limit, so the first body listed
+consumed all 400 slots and Columbus City Council was never queried. Nobody
+noticed because the zoning questions, which were the only ones in the eval,
+all passed. It was found by counting `body_name` while planning the expansion,
+not by any test, and a regression test now pins the quota.
+
+Quotas are now enforced with roll-over (a body with fewer matters than its
+share hands the remainder on), matters are listed newest first with `$skip`
+paging past the API's 1,000-row page, and already-stored matters are skipped
+*before* their text is fetched, so a resumed fetch costs one listing request per
+body instead of three requests per document.
+
+**Which bodies.** Probing the API changed the plan. The "Columbus City Council"
+body, the obvious next target, is 85% board appointments (546 of 640 since 2024).
+The substance sits in committees. We took the five whose legislation answers
+"what is happening in my neighborhood": Zoning; Housing, Homelessness &
+Building; Public Service & Transportation; Neighborhoods, Recreation & Parks;
+and Economic Development. We skipped Public Utilities (1,208 matters),
+Finance (1,045) and Public Safety (640), which are dominated by vendor contracts
+and bond refundings.
+
+**Action history.** `fetch_matter_history` had existed since Sprint 0 and was
+never called. Each ordinance now carries a `..History` section, one line per
+action: "2025-02-10 Zoning Committee: Approved (Pass). Moved by Rob Dorans,
+seconded by Melissa Green." The chunker indexes it as its own section, with the
+document title prefixed, so "who moved the Bethesda rezoning?" can match the
+address and the mover in the same chunk. These are public officials acting in
+public, so naming them is the point.
+
+**Building permits, a fourth source.** Legistar says what council *allowed*;
+code enforcement says what got *reported*. Neither says whether anything was
+built. The same ArcGIS server publishes ~690,000 building permits, and we keep
+the ~1,700 since 2024 that change what a block looks like: new multi-family and
+commercial structures, and demolitions. A rezoning "to allow 128 apartments"
+and a permit for a 128-unit, $10.6M building on the same parcel are two halves
+of one story, and only the second proves it is happening.
+
+**Privacy.** The permit layer includes the applicant's *personal* name for
+many rows. We request an explicit field list that leaves `APPLICANT_FULL_NAME`
+out entirely, so it never reaches `data/raw/`, let alone the index; only the
+business name is kept. A test pins this.
+
+| | before | after |
+|---|---|---|
+| Legistar ordinances | 400 (one committee) | 2,601 (five committees, with history) |
+| building permits | none | 1,710 |
+| code enforcement / Reddit | 755 / 160 | 755 / 160 |
+| indexed chunks | 6,431 | **30,076** |
+| raw store | 5.3 MB | 23 MB |
+| `make fetch` | ~30 min | ~2.5 h (once; then `make corpus-export`) |
+
+One consequence to keep in mind: community passages went from 12% of the
+index to 2.5%. Retrieval does not care, because each tier is ranked separately
+and community gets a fixed share of the slots (§3), but it is the right moment
+to revisit the full Reddit dump that §13 deferred.
 
 ---
 

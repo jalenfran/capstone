@@ -6,12 +6,14 @@ import type { Citation } from "@/types";
 const SOURCE_LINK_LABEL: Record<string, string> = {
   legistar: "View on Legistar",
   coldata: "View the case",
+  permits: "View the permit",
   reddit: "Read the thread",
 };
 
 const SOURCE_NAME: Record<string, string> = {
   legistar: "Columbus City Council",
   coldata: "Columbus Open Data",
+  permits: "Building permits",
   reddit: "Reddit",
 };
 

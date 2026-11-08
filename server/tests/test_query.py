@@ -138,3 +138,62 @@ def test_recency_weight_decays_with_age_but_never_below_the_floor():
     assert recency_weight(None, 540, today) == 1.0
     assert recency_weight("not a date", 540, today) == 1.0
     assert recency_weight("2019-01-01", 0, today) == 1.0
+
+
+# ----------------------------------------------------------------------
+# Record identifiers
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What is ordinance 3400-2024 about?", ["3400-2024"]),
+        ("code case 24440-00184", ["24440-00184"]),
+        ("permit newm2618927 status", ["NEWM2618927"]),
+        ("CV24-122 and Z24-013", ["CV24-122", "Z24-013"]),
+        ("what are people saying about apartments", []),
+        ("in 2025", []),  # too short to be an identifier
+    ],
+)
+def test_identifier_candidates(query, expected):
+    from cite.query import identifier_candidates
+
+    assert identifier_candidates(query) == expected
+
+
+# ----------------------------------------------------------------------
+# Dates
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What was rezoned in March 2025?", ("2025-03-01", "2025-03-31")),
+        ("demolition permits issued in Feb 2024", ("2024-02-01", "2024-02-29")),  # leap year
+        ("anything approved during sept. 2025?", ("2025-09-01", "2025-09-30")),
+        ("what did council pass in 2025?", ("2025-01-01", "2025-12-31")),
+        ("what is happening on March Ave?", None),      # a street, not a month
+        ("rezoned to AR-1 in may", None),               # no year, no range
+        ("ordinance 2025-0263", None),
+    ],
+)
+def test_parse_date_range(query, expected):
+    from cite.query import parse_date_range
+
+    assert parse_date_range(query) == expected
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What are the most recent rezonings?", True),
+        ("latest demolition permits", True),
+        ("what's been happening lately on High St", True),
+        ("What new apartment buildings got permits?", False),  # "new" is not "recent"
+        ("What was rezoned in March 2025?", False),
+    ],
+)
+def test_wants_recency(query, expected):
+    from cite.query import wants_recency
+
+    assert wants_recency(query) is expected
