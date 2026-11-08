@@ -85,13 +85,22 @@ DEFAULT_COMMUNITY_SHARE = 0.35
 # Unknown models fall back to DEFAULT_COMMUNITY_FLOOR, the original value.
 # Kept at calibration precision on purpose: rounding nomic's 0.698 to 0.70
 # loses a community question -- several real threads sit right at the line.
+#
+# nomic is the one hand-set value. After the Reddit corpus grew 6x (160 -> 1,058
+# threads) the calibration still gave 0.698, but the rule only looks at
+# address/file-number lookups, and on broad official-record questions ("which
+# properties have open code enforcement cases?") two of five slots went to
+# off-topic threads. A sweep put 0.71 where semantic and temporal precision are
+# back at or above their pre-expansion values while Voice@5 stays at 0.905;
+# see docs/DESIGN.md section 15. The other values are as `cite eval-embedders`
+# calibrated them on the expanded corpus.
 COMMUNITY_FLOORS: dict[str, float] = {
-    "ollama:nomic-embed-text": 0.698,
-    "ollama:mxbai-embed-large": 0.703,
-    "ollama:embeddinggemma": 0.485,
-    "ollama:qwen3-embedding:0.6b": 0.506,
-    "ollama:bge-m3": 0.534,
-    "minishlab/potion-base-8M": 0.505,
+    "ollama:nomic-embed-text": 0.71,
+    "ollama:mxbai-embed-large": 0.702,
+    "ollama:embeddinggemma": 0.488,
+    "ollama:qwen3-embedding:0.6b": 0.513,
+    "ollama:bge-m3": 0.546,
+    "minishlab/potion-base-8M": 0.535,
 }
 DEFAULT_COMMUNITY_FLOOR = 0.45
 
