@@ -45,13 +45,17 @@ def evaluate(
     index: str,
     structured_filters: bool = True,
     recency: bool = True,
+    pin_identifiers: bool = True,
+    rrf_weights: dict[str, float] | None = None,
+    min_community_similarity: float | None = None,
 ) -> dict[str, Any]:
     """Run one retrieval mode over the whole question set.
 
-    `structured_filters=False` disables query-time attribute filtering, and
-    `recency=False` disables the age decay. Both exist for the same reason: to
-    isolate what a feature actually contributes rather than crediting it for
-    gains that came from elsewhere.
+    `structured_filters=False` disables query-time attribute filtering,
+    `recency=False` disables the age decay, and `pin_identifiers=False` disables
+    exact file-number pinning. All exist for the same reason: to isolate what a
+    feature actually contributes rather than crediting it for gains that came
+    from elsewhere. `rrf_weights` overrides the configured fusion weights.
     """
     hits_at_k = 0
     reciprocal_ranks: list[float] = []
@@ -72,6 +76,9 @@ def evaluate(
             # `{}` skips query understanding; `None` runs it.
             attributes=None if structured_filters else {},
             recency_half_life_days=None if recency else 0,
+            pin_identifiers=pin_identifiers,
+            rrf_weights=rrf_weights,
+            min_community_similarity=min_community_similarity,
         )
         retrieved = [h["_source"]["doc_id"] for h in results]
 

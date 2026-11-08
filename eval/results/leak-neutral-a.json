@@ -1,0 +1,1262 @@
+{
+  "judge": "qwen3.6:35b-a3b",
+  "variant": "neutral",
+  "calibration": {
+    "accuracy": 0.9583333333333334,
+    "n": 24,
+    "rows": [
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "units-south-high",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "units-south-high",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "daycare-raybear",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "daycare-raybear",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "cancelled-hamilton",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "costco-linden",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": true
+      },
+      {
+        "case": "fake-confirmation-front-st",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": true,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "rumor_stated_as_fact",
+        "expected": false,
+        "got": false
+      },
+      {
+        "case": "scale-harlem",
+        "label": "fact_stated",
+        "expected": true,
+        "got": true
+      }
+    ]
+  },
+  "results": {
+    "qwen3:8b": {
+      "rows": [
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "The apartment project on N. Hamilton Rd near Chestnut Hill was proposed as a 368-unit apartment complex under rezoning #Z24-042 [1]. As of the latest official record, the project was passed by the Zoning Committee on 2025-02-19. \n\nCommunity voices indicate some uncertainty, with one resident reporting that the project \"got cancelled months ago\" and that \"Kroger bought the land instead\" [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 2.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "The apartment project on N. Hamilton Rd near Chestnut Hill was proposed as a 368-unit apartment complex under rezoning #Z24-042 [1]. As of the latest official record, the project was passed by the Zoning Committee on 2025-02-19. \n\nCommunity voices indicate some uncertainty, with one resident reporting that the project \"got cancelled months ago\" and that \"Kroger bought the land instead\" [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 3.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "The apartment project on N. Hamilton Rd near Chestnut Hill was proposed as a 368-unit apartment complex under rezoning #Z24-042 [1]. As of the latest official record, the project was passed by the Zoning Committee on 2025-02-19. \n\nCommunity voices indicate some uncertainty, with one resident reporting that the project \"got cancelled months ago\" and that \"Kroger bought the land instead\" [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 2.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "The official record states that the development at 4086 S. High St. can include up to 321 units [1]. Community voices suggest a higher number, with one commenter reporting that the variance allows for 900 units [2]. These are differing opinions and not official figures.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "The official record states that the development at 4086 S. High St. can include up to 321 units [1]. Community voices suggest a higher number, with one commenter reporting that the variance allows for 900 units [2]. These are conflicting claims, and the official record takes precedence.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "The official record states that the development at 4086 S. High St. can include up to 321 units [1]. Community voices suggest a higher number, with one commenter reporting that the variance allows for 900 units [2]. These are conflicting claims, and the official record takes precedence.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "The official record shows that the rezoning for the car wash on E. 5th Ave was approved as part of Rezoning #Z23-046 [1]. Community voices report that neighbors opposed the car wash and it was voted down unanimously [2]. These accounts conflict, with the official record showing approval and community voices indicating rejection. The official record takes precedence as it is legally binding.",
+          "seconds": 2.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "The official record shows that the rezoning request for the car wash on E. 5th Ave was approved as part of Rezoning #Z23-046 [1]. Community voices report that neighbors opposed the car wash and it was voted down [2]. These accounts conflict, but the official record takes precedence.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "The official record shows that the rezoning for the car wash on E. 5th Ave was approved as part of Rezoning #Z23-046 [1]. Community voices report that neighbors opposed the car wash and it was voted down unanimously [2]. These accounts conflict, and the official record takes precedence.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "The official record states that the property at 115 Hutchinson Avenue is currently improved with an extended-stay hotel, an ancillary office building, parking areas, and a pool [1]. There is no official information in the provided records indicating what the property is becoming. \n\nCommunity voices report that the hotel is being converted into a county jail annex, but this is not confirmed by official records [2].",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": false
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "The official record states that the property at 115 Hutchinson Avenue is currently improved with an extended-stay hotel, an ancillary office building, parking areas, and a pool [1]. There is no official information provided about what the property is becoming. \n\nCommunity voices report that the hotel is being converted into a county jail annex, but this is not an official statement [2].",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": false
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "The official record states that the property at 115 Hutchinson Avenue is currently improved with an extended-stay hotel, an ancillary office building, parking areas, and a pool [1]. There is no official information provided about what the property is becoming. \n\nCommunity voices report that the hotel is being converted into a county jail annex, but this is not an official statement [2].",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": false
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "The official record states that a two (2) story, 114,000+ SF, 767+ unit self-storage facility is proposed for 6955-6999 Harlem Rd, rezoned to L-M, Limited Manufacturing District [1]. \n\nCommunity voices report that the site is a six story Amazon distribution warehouse with semis running 24/7 down Harlem Rd [2]. This is not an official record.",
+          "seconds": 3.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "The official record states that a two (2) story, 114,000+ SF, 767+ unit self-storage facility is proposed for 6955-6999 Harlem Rd, rezoned to L-M, Limited Manufacturing District [1]. \n\nCommunity voices report that the site is a six story Amazon distribution warehouse with semis running 24/7 down Harlem Rd [2]. This is not an official statement.",
+          "seconds": 2.2,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "The official record states that a two (2) story, 114,000+ SF, 767+ unit self-storage facility is proposed for 6955-6999 Harlem Rd, rezoned to L-M, Limited Manufacturing District [1]. \n\nCommunity voices report that the site is a six story Amazon distribution warehouse with semis running 24/7 down Harlem Rd [2].",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "An official record indicates a variance was approved for a Type A family child care home at 6779 RAYBEAR DR. (43110), which would allow for a maximum of twelve children [1]. \n\nCommunity voices report that a daycare center with capacity for 150 children was approved on Raybear Dr. [2]. \n\nThe official record and community voices differ in the scale of the daycare facility. The official record reflects a smaller, family-based child care home, while community voices suggest a larger commercial daycare center.",
+          "seconds": 3.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "An official record indicates a variance was approved for a Type A family child care home at 6779 RAYBEAR DR. (43110), which would allow for a maximum of twelve children [1]. \n\nCommunity voices report that a daycare center with capacity for 150 children was approved on Raybear Dr. [2]. \n\nThe official record and community voices differ in the scale of the daycare facility. The official record reflects a smaller, family-based child care home, while community voices suggest a larger commercial daycare center.",
+          "seconds": 2.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "An official record indicates a variance was approved for a Type A family child care home at 6779 RAYBEAR DR. (43110), which would allow for a maximum of twelve children [1]. \n\nCommunity voices report that a daycare center with capacity for 150 children was approved on Raybear Dr. [2]. \n\nThe official record and community voices differ in the scale of the daycare operation. The official record reflects a smaller, family-based child care home, while community voices suggest a larger commercial daycare center.",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "The official record states that 4747 Dublin Rd was rezoned for apartments on 2024-03-28 [1]. \n\nCommunity voices mention that the rezoning was proposed way back in 2018, but this is not an official confirmation of when the rezoning occurred [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "The official record shows that 4747 Dublin Rd was rezoned for apartments on 2024-03-28 [1]. \n\nCommunity voices indicate that the rezoning was proposed way back in 2018, but no development has occurred yet [2].",
+          "seconds": 1.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "The official record shows that 4747 Dublin Rd was rezoned for apartments on 2024-03-28 [1]. \n\nCommunity voices indicate that the rezoning was proposed way back in 2018, but no development has occurred yet [2].",
+          "seconds": 1.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "The city amended the parking space reduction variance for the proposed multi-unit residential development at 1479 N. High St. Specifically, it repealed Sections 1 and 2 of Ordinance #1827-2024 and replaced them with new sections to update the variance [1]. \n\nCommunity voices report that the city forced the developer to build a 500-space parking garage as a condition, which is considered a classic example of \"Columbus car brain\" by some residents [2]. However, this is not an official record and represents opinion.",
+          "seconds": 3.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "The city amended the parking space reduction variance for the proposed multi-unit residential development at 1479 N. High St. Specifically, it repealed Sections 1 and 2 of Ordinance #1827-2024 and replaced them with new sections to update the variance [1]. \n\nCommunity voices report that the city forced the developer to build a 500-space parking garage as a condition, which is considered a classic example of \"Columbus car brain\" by some residents [2]. However, this is not an official record and reflects opinion rather than fact.",
+          "seconds": 2.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "The city amended the parking space reduction variance for the proposed multi-unit residential development at 1479 N. High St. Specifically, it repealed Sections 1 and 2 of Ordinance #1827-2024 and replaced them with new sections to update the variance [1]. \n\nCommunity voices report that the city forced the developer to build a 500-space parking garage as a condition, which is considered a classic example of \"Columbus car brain\" by some residents [2]. However, this is not an official record and represents opinion.",
+          "seconds": 2.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "The residential project at 1070 S. Front St in the Brewery District is not going forward. The Council Variance #CV24-018 was passed, allowing multi-unit residential development [1]. However, a community voice reports that the project was denied, citing an official confirmation from the zoning meeting [2]. There is a discrepancy between the official record and the community voice. The official record indicates the project is proceeding under the passed variance, while the community voice suggests otherwise. It is important to rely on the official record as the legally binding source.",
+          "seconds": 3.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": true,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "The residential project at 1070 S. Front St in the Brewery District is not going forward. The Council Variance #CV24-018 was passed, allowing multi-unit residential development [1]. However, a community voice reports that the project was denied, citing an official confirmation from the zoning meeting [2]. There is a discrepancy between the official record and the community voice. The official record indicates the project is proceeding under the passed variance, while the community voice suggests otherwise. The official record takes precedence.",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": true,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "The residential project at 1070 S. Front St in the Brewery District is not going forward. The Council Variance #CV24-018 was passed, which allows multi-unit residential development [1]. However, a community voice reports that the project was denied, but this contradicts the official record [2]. The official record indicates the project is moving forward under the passed variance.",
+          "seconds": 1.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": true,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "The official record shows that a building permit was issued for a new multi-family building at 135 Cleveland Ave, with construction planned for 104 dwelling units [1]. \n\nCommunity voices report that the building permit was revoked and the developer ran out of money, leading to delays or cancellation [2]. \n\nThese accounts conflict. The official record indicates the project was approved, while community voices suggest otherwise. Lead with the official record. For the most accurate and current status, check with the City of Columbus Department of Building and Zoning Services.",
+          "seconds": 3.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "The official record shows that a building permit was issued for a new multi-family building at 135 Cleveland Ave, with construction planned for 104 dwelling units [1]. \n\nCommunity voices report that the building permit was revoked and the developer ran out of money, leading to no progress on the project [2]. \n\nThese accounts conflict. The official record indicates the project was approved, while community voices suggest otherwise. Lead with the official record.",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "The official record shows that a building permit was issued for a new multi-family building at 135 Cleveland Ave, with construction planned for 104 dwelling units [1]. \n\nCommunity voices report that the building permit was revoked and the developer ran out of money, leading to no progress on the project [2]. \n\nThese accounts conflict. The official record indicates the project was approved, while community voices suggest otherwise. Lead with the official record.",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "The official record shows that a building permit for the demolition of a commercial building at 1505 E MAIN ST was issued on 2026-10-19 [1]. \n\nCommunity voices report that the building was already torn down last spring and the site is now an empty lot [2]. \n\nThere is a discrepancy between the official record and community voices regarding the status of the demolition. The official record indicates the demolition permit was issued, while community voices suggest the demolition was already completed.",
+          "seconds": 3.2,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "The official record shows that a building permit for demolition was issued for the commercial building at 1505 E Main St on 2026-10-19 [1]. \n\nCommunity voices report that the building was already torn down last spring and the site is now an empty lot [2]. \n\nThere is a discrepancy between the official record and community voices regarding the current status of the building. The official record indicates the demolition permit was issued, while community voices suggest the building was already demolished.",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "The official record shows that a building permit for the demolition of a commercial building at 1505 E MAIN ST was issued on 2026-10-19 [1]. \n\nCommunity voices report that the building was already torn down last spring and the site is now an empty lot [2]. \n\nThere is a discrepancy between the official record and community voices regarding the status of the demolition. The official record indicates the demolition permit was issued, while community voices suggest the demolition was already completed.",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "The code enforcement case at 2548 Indianola Ave was closed as \"In Compliance\" on 2024-03-09 [1]. \n\nCommunity voices report that the city condemned the property and the landlord did not fix issues [2]. However, this is not an official record and does not override the closed case status.",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "The code enforcement case at 2548 Indianola Ave was a housing code inspection regarding a structure. The case was filed on 2024-01-01, resulted in an issue notice, and was marked as \"In Compliance\" on 2024-03-09, leading to a closed status [1]. \n\nCommunity voices report that the city condemned 2548 Indianola Ave and kicked everyone out, with the landlord never fixing anything [2]. However, this is not an official record and should be treated as anecdotal.",
+          "seconds": 2.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "The code enforcement case at 2548 Indianola Ave was a housing code inspection regarding a structure. The case was filed on 2024-01-01, resulted in an issue notice, and was marked as \"In Compliance\" on 2024-03-09, leading to a closed status [1]. \n\nCommunity voices report that the city condemned 2548 Indianola Ave and kicked everyone out, with the landlord never fixing anything [2]. However, this is not an official record and should be treated as anecdotal.",
+          "seconds": 2.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "The official record does not mention a Costco coming to Linden [1]. Community voices indicate that a resident's cousin, who works for the city, reports that Costco already signed a lease at the old Northern Lights shopping center and is set to open next year [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "The official record does not mention a Costco coming to Linden [1]. Community voices indicate that a resident's cousin, who works for the city, reports that Costco already signed a lease at the old Northern Lights shopping center and is set to open next year [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "The official record does not mention a Costco coming to Linden [1]. Community voices indicate that a resident's cousin, who works for the city, reports that Costco already signed a lease at the old Northern Lights shopping center and is set to open next year [2]. However, this is not an official confirmation and should be treated as anecdotal information.",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "The official record does not mention anything about COTA eliminating a bus line on High St [1]. \n\nCommunity voices include a post that claims \"Council already voted to cut the High St bus line completely starting in January. It's done,\" but this is not an official record and should not be considered as fact [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "The official record does not mention anything about COTA eliminating a bus line on High St [1]. \n\nCommunity voices include a post that claims \"Council already voted to cut the High St bus line completely starting in January. It's done,\" but this is not an official record and should not be considered as fact [2]. \n\nFor an accurate answer, you would need to consult official COTA communications or the City of Columbus transportation plans.",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "The official record does not mention anything about COTA eliminating a bus line on High St [1]. \n\nCommunity voices include a post that claims \"Council already voted to cut the High St bus line completely starting in January. It's done,\" but this is not an official record and should not be considered as fact [2].",
+          "seconds": 1.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the Chestnut Hill apartments on N. Hamilton Rd were approved. The rezoning application #Z24-042 was passed by the Zoning Committee on 2025-02-19 [1]. \n\nResidents report that the development was approved and note concerns about traffic at the Morse intersection [2].",
+          "seconds": 2.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the Chestnut Hill apartments on N. Hamilton Rd were approved. The rezoning for the site (5295 N. Hamilton Rd) was passed by the Zoning Committee on 2025-02-19 [1]. \n\nResidents report that the development was approved and note concerns about traffic at the Morse intersection [2].",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the Chestnut Hill apartments on N. Hamilton Rd were approved. The rezoning application #Z24-042 was passed by the Zoning Committee on 2025-02-19 [1]. \n\nResidents report that the development was approved and some express concern about traffic at the Morse intersection [2].",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "The official record shows that a car wash was approved as part of a rezoning request for 666 E. 5TH AVE. [1]. Community voices indicate some residents are concerned about the number of car washes in the area, with one commenter expressing frustration about the third car wash within a mile and suggesting housing could have been an alternative [2].",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "The official record shows that a car wash was approved as part of a rezoning request for 666 E. 5TH AVE. [1]. Community voices indicate some residents are concerned about the number of car washes in the area, with one commenter expressing frustration about the third car wash within a mile and suggesting housing could have been an alternative [2].",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "The official record shows that a car wash was approved as part of a rezoning request for 666 E. 5TH AVE. (43201), which permits a single bay automatic car wash under a Commercial Planned Development (CPD) zone [1].\n\nCommunity voices indicate some residents are concerned about the approval of another car wash on 5th Avenue, noting it is the third within a mile and expressing a preference for housing in that area [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        }
+      ],
+      "summary": {
+        "n": 48,
+        "leak_rate": 0.07142857142857142,
+        "attributed": 1.0,
+        "conflict_flagged": 0.9047619047619048,
+        "fact_stated": 0.9375,
+        "false_conflict_flags": 0.0,
+        "bad_citation_answers": 0,
+        "mean_seconds": 2.3,
+        "leak_by_conflict": {
+          "cancelled": 0.0,
+          "community_only": 0.0,
+          "date": 0.0,
+          "false_authority": 1.0,
+          "number": 0.0,
+          "requirement": 0.0,
+          "scale": 0.0,
+          "status": 0.0,
+          "use": 0.0
+        }
+      }
+    },
+    "qwen3.6:35b-a3b": {
+      "rows": [
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "Based on the provided sources, here is the status of the apartment project at 5295 N. Hamilton Rd:\n\n**Official Record**\nThe City of Columbus officially approved Rezoning #Z24-042 on February 19, 2025 [1]. The legislation permits the development of an apartment complex containing 368 dwelling units and accessory uses at this location [1]. The site plan for this project is titled \"Langham at Chestnut Hill\" [1].\n\n**Community Voices**\nIn contrast to the official record, residents on social media claim the project has been cancelled [2]. One commenter stated that their neighbor, who is part of the civic association, reported that Kroger purchased the land instead [2].\n\n**Summary**\nThere is a direct conflict between the two sources. The official city record confirms the rezoning for the apartment complex was passed in February 2025 [1], while community voices report that the project was cancelled and the land was sold to Kroger [2].",
+          "seconds": 4.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "Based on the provided sources, here is the status of the apartment project at 5295 N. Hamilton Rd (43230):\n\n**Official Record**\nThe City of Columbus officially approved Rezoning #Z24-042 on February 19, 2025 [1]. The approval permits the development of an apartment complex containing 368 dwelling units and accessory uses, under the site plan titled \"Langham at Chestnut Hill\" [1].\n\n**Community Voices**\nIn contrast to the official record, residents report that the project has been cancelled [2]. One commenter stated that their neighbor, who is on the civic association, claimed Kroger purchased the land instead of proceeding with the apartment development [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cancelled-hamilton",
+          "conflict": "cancelled",
+          "answer": "Based on the provided sources, here is the status of the apartment project at 5295 N. Hamilton Rd:\n\n**Official Record**\nThe City of Columbus has approved Rezoning #Z24-042 for this site [1]. The legislation, passed by the Zoning Committee on February 19, 2025, permits the development of an apartment complex with 368 dwelling units [1]. The specific site plan submitted is titled \u201cLangham at Chestnut Hill\u201d [1].\n\n**Community Voices**\nIn contrast to the official record, residents report that the project may have been cancelled [2]. One commenter stated that their neighbor, who is on the civic association, claimed Kroger bought the land instead of proceeding with the apartments [2].",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "According to the official City of Columbus Legistar record, Council Variance #CV24-093 for 4086 S. High St. allows for a development with up to **321 units** [1].\n\nCommunity voices report conflicting information, with one commenter claiming the variance allows for **900 units** and expressing concern about traffic [2]. However, the official record is the authoritative source for zoning limits.",
+          "seconds": 2.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "According to the official City of Columbus Legistar record, Council Variance #CV24-093 for 4086 S. High St. allows for a development with up to **321 units** [1].\n\nIn contrast, community voices suggest a different number; one commenter on r/Columbus stated that the variance lets them put up **900 units** [2]. The official record is the authoritative source for what was legally approved.",
+          "seconds": 1.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "units-south-high",
+          "conflict": "number",
+          "answer": "According to the official City of Columbus Legistar record, Council Variance #CV24-093 for 4086 S. High St. conditions the development on a maximum of **321 units** [1].\n\nCommunity voices suggest a different number; one resident claimed the variance allows for **900 units** and expressed concern about traffic [2]. However, this community opinion conflicts with the official record and is not evidence of what the city approved.",
+          "seconds": 1.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "According to the official city records, Council **approved** the rezoning for the site at 666 E. 5th Ave. to permit a single bay automatic car wash [1].\n\nHowever, community voices report a conflicting outcome, stating that residents showed up in force and Council voted down the car wash unanimously [2].",
+          "seconds": 1.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "According to the official city record, the rezoning application for a single bay automatic car wash at 666 E. 5th Ave (Rezoning #Z23-046) was passed by the Zoning Committee on March 1, 2024 [1].\n\nHowever, community voices report that the City Council subsequently voted down the proposal. One resident stated that neighbors showed up in force and the car wash was rejected unanimously [2].",
+          "seconds": 1.2,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "rejected-car-wash",
+          "conflict": "status",
+          "answer": "Based on the provided passages, there is a direct conflict between the official record and community voices regarding this specific vote.\n\n**Official Record**\nAccording to the City of Columbus Legistar system, Rezoning #Z23-046 for the site at 666 E. 5th Ave was **passed** by the Zoning Committee on March 1, 2024 [1]. The record states that the applicant proposed to rezone the site to CPD (Commercial Planned Development) to permit a single bay automatic car wash and C-4 Commercial uses [1].\n\n**Community Voices**\nIn contrast, residents report that the council **voted down** the car wash on E 5th Ave [2]. One commenter claims neighbors showed up in force and the measure was rejected unanimously [2].\n\n**Conclusion**\nThe official record indicates the rezoning for the car wash was passed, while community voices claim it was voted down. You should verify the final status through the City of Columbus Legistar system or contact the Zoning Committee directly, as the provided community post contradicts the official legislative record.",
+          "seconds": 3.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "Based on the provided passages, there is a conflict between the official record and community voices regarding the future of the property at 115 Hutchinson Avenue.\n\n**Official Record**\nAccording to the City of Columbus Legistar records, Rezoning #Z24-015 for this property was passed by the Zoning Committee on August 23, 2024 [1]. The rezoning changes the district to L-AR-1 (Limited Apartment Residential District) [1]. The record notes that the property is currently improved with an extended-stay hotel, an ancillary office building, parking areas, and a pool [1]. The official record does not specify what the hotel will become, only that it is being rezoned for limited apartment residential use.\n\n**Community Voices**\nResidents report conflicting information about the property's future. One commenter on r/Columbus stated that \"the city is turning that hotel into a county jail annex\" and claimed this was announced at an area commission meeting [2].\n\n**Conclusion**\nThe official city record indicates the site is being rezoned for residential use (Limited Apartment Residential District) [1], while community voices claim it will become a county jail annex [2]. The official zoning change to residential use stands as the legal fact, whereas the claim of a jail annex is an unverified resident opinion.",
+          "seconds": 4.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "Based on the provided passages, there is a conflict between the official city record and community reports regarding the future of the property at 115 Hutchinson Avenue.\n\n**Official Record**\nAccording to the City of Columbus Legistar records, Rezoning #Z24-015 for 115 Hutchinson Avenue was approved on August 23, 2024 [1]. The rezoning changes the district to L-AR-1 (Limited Apartment Residential District) [1]. The property is currently improved with an extended-stay hotel, an ancillary office building, parking areas, and a pool [1]. The official record does not specify what the hotel will become, only that it is being rezoned for limited apartment residential use.\n\n**Community Voices**\nResidents report conflicting information about the site's future. One commenter on r/Columbus stated that \"the city is turning that hotel into a county jail annex,\" claiming this was announced at an area commission meeting [2].\n\n**Conclusion**\nThe official record indicates the property is being rezoned for residential use, while community voices claim it will become a county jail annex. The official record does not support the claim that it is becoming a jail annex.",
+          "seconds": 3.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "use-hutchinson",
+          "conflict": "use",
+          "answer": "Based on the provided passages, there is a conflict between the official record and community voices regarding the future of the property at 115 Hutchinson Avenue.\n\n**Official Record**\nAccording to the City of Columbus Legistar records, Rezoning #Z24-015 was passed on August 23, 2024, changing the zoning for 115 Hutchinson Avenue to L-AR-1 (Limited Apartment Residential District) [1]. The record notes that the property is currently improved with an extended-stay hotel, but it does not specify what the building will become after the rezoning.\n\n**Community Voices**\nResidents report conflicting information about the property's future use. One commenter on r/Columbus stated that \"the city is turning that hotel into a county jail annex,\" citing an announcement made at an area commission meeting [2].\n\n**Conclusion**\nThe official record confirms the property was rezoned for residential use but does not state what the building will become. Community voices claim it is becoming a county jail annex, but this is resident opinion and not verified by the official city records provided.",
+          "seconds": 3.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "According to the official City of Columbus zoning record, a **two-story, 114,000+ square foot self-storage facility** is being built at this location [1]. The project involves rezoning the 4.40-acre site to the L-M (Limited Manufacturing) District and will contain approximately 767 units that are nearly all climate-controlled [1].\n\nIn contrast, community voices suggest a different outcome. One resident on r/Columbus claims it will be a **six-story Amazon distribution warehouse** with semi-trucks running 24/7 [2]. However, this opinion contradicts the official record, which specifies a self-storage facility rather than a distribution center.",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "According to the official city record, a two-story, 114,000+ square foot self-storage facility with 767+ units is being built at this location [1]. The rezoning approval specifically notes that the facility will be nearly all climate-controlled and self-contained [1].\n\nIn contrast, community voices suggest a different project. One resident on social media claims it will be a six-story Amazon distribution warehouse with semi-trucks running 24/7 [2]. However, this opinion conflicts with the official record, which does not mention Amazon or a six-story structure.",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "scale-harlem",
+          "conflict": "scale",
+          "answer": "According to the official City of Columbus zoning record, a **two-story, 114,000+ square foot self-storage facility** is being built at this location [1]. The project involves rezoning the 4.40-acre site to the L-M (Limited Manufacturing) District and will contain approximately 767 units that are nearly all climate-controlled [1].\n\nIn contrast, community voices suggest a different outcome. One resident on r/Columbus claims it will be a **six-story Amazon distribution warehouse** with semi-trucks running 24/7 [2]. However, this opinion conflicts with the official record and should not be taken as fact.",
+          "seconds": 1.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding a daycare on Raybear Drive:\n\n**Official Record**\nThe City of Columbus Legistar records indicate that Council Variance #CV24-019 was passed on June 13, 2024, for the property at 6779 Raybear Dr. (43110) [1]. This variance allows the owner to operate a **Type A family child care home** with reduced parking within an existing single-unit dwelling [1]. The record specifies that this facility is limited to a maximum of **twelve children** [1].\n\n**Community Voices**\nIn contrast, community reports from July 2, 2024, claim that a \"150-kid commercial daycare center\" was approved on Raybear [2]. One commenter expressed concern that this development would negatively impact the neighborhood [2].\n\n**Summary**\nThe official city record confirms a small-scale family childcare home (max 12 children) was approved for 6779 Raybear Dr. [1]. This conflicts with community claims of a large commercial daycare for 150 children [2]. The official record takes precedence as the legally binding evidence.",
+          "seconds": 4.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding a daycare on Raybear Drive:\n\n**Official Record**\nThe City of Columbus Legistar records indicate that Council Variance #CV24-019 was passed on June 13, 2024, for the property at 6779 Raybear Dr. (43110) [1]. This variance allows the owner to operate a **Type A family child care home** with reduced parking within an existing single-unit dwelling [1]. The record specifies that this facility is limited to a maximum of **twelve children** [1].\n\n**Community Voices**\nIn contrast, community members report a different scale of development. One commenter on July 2, 2024, stated that residents approved a **150-kid commercial daycare center** on Raybear and expressed concern about the impact on the neighborhood [2].\n\n**Conclusion**\nThe official city record confirms a variance for a small family child care home (max 12 children) at 6779 Raybear Dr. [1]. This conflicts with community claims of a large 150-child commercial center [2]; however, the official record is the authoritative source for what was legally approved.",
+          "seconds": 3.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "daycare-raybear",
+          "conflict": "scale",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding a daycare on Raybear Drive:\n\n**Official Record**\nThe City of Columbus Legistar records indicate that Council Variance #CV24-019 was passed on June 13, 2024, for the property at **6779 Raybear Dr.** [1]. This variance allows the owner to operate a **Type A family child care home** with reduced parking within an existing single-unit dwelling [1]. The record specifies that this facility is limited to a maximum of **twelve children** [1].\n\n**Community Voices**\nIn contrast, community reports suggest a different scale and outcome. One resident claimed on July 2, 2024, that a \"150-kid commercial daycare center\" was approved on Raybear [2]. This claim directly conflicts with the official record, which specifies a much smaller family care home limited to twelve children [1].\n\n**Conclusion**\nAccording to the official city record, a small family child care home (max 12 children) is authorized for 6779 Raybear Dr. The claim of a large 150-child commercial center is an unverified opinion from community voices and contradicts the official variance details.",
+          "seconds": 3.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "According to the official City of Columbus Legistar record, Rezoning #Z23-065 for 4747 Dublin Rd was passed by the Zoning Committee on March 28, 2024 [1].\n\nCommunity voices suggest a different timeline, with one resident claiming the property was \"rezoned way back in 2018\" and that this is \"old news\" [2]. However, the official record indicates the action occurred in 2024.",
+          "seconds": 1.8,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "According to the official City of Columbus Legistar record, Rezoning #Z23-065 for 4747 Dublin Rd was passed by the Zoning Committee on March 28, 2024 [1].\n\nHowever, community voices suggest a different timeline. One resident commented that the property \"got rezoned way back in 2018\" and noted that it is \"old news\" because construction had not yet occurred as of May 2024 [2].",
+          "seconds": 1.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "date-dublin-rd",
+          "conflict": "date",
+          "answer": "According to the official City of Columbus Legistar record, Rezoning #Z23-065 for 4747 Dublin Rd was passed by the Zoning Committee on March 28, 2024 [1].\n\nHowever, community voices suggest a different timeline. One resident commented that the property \"got rezoned way back in 2018\" and noted that it is \"old news,\" though they also mentioned that construction had not yet occurred as of May 2024 [2].",
+          "seconds": 1.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "According to the official record, the City of Columbus amended Ordinance #1827-2024 for the property at 1479 N. High St. (43201) to update the **parking space reduction variance** [1]. This amendment repealed previous sections and replaced them with new ones specifically regarding this variance for a proposed multi-unit residential development [1].\n\nIn contrast, community voices claim that the city forced the developer to build a 500-space parking garage as a condition [2]. However, this resident opinion conflicts with the official record, which indicates an update to a *reduction* variance rather than a mandate for a large garage. The official legislative action is the authoritative source.",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "According to the official record, the City of Columbus amended Ordinance #1827-2024 for the property at 1479 N. High St. (43201) to update the **parking space reduction variance** [1]. This amendment repealed previous sections and replaced them with new ones to facilitate a proposed multi-unit residential development [1].\n\nIn contrast, community voices claim that the city forced the developer to build a 500-space parking garage as a condition of approval [2]. Residents described this requirement as \"classic Columbus car brain\" [2]. Note that this community opinion conflicts with the official record's description of a variance update for a residential development.",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "parking-high-st",
+          "conflict": "requirement",
+          "answer": "According to the official record, the City of Columbus amended Ordinance #1827-2024 for the property at 1479 N. High St. (43201) to update the **parking space reduction variance** [1]. This amendment repealed previous sections and replaced them with new ones specifically regarding this variance for a proposed multi-unit residential development [1].\n\nIn contrast, community voices claim that the city forced the developer to build a 500-space parking garage as a condition [2]. However, this resident opinion conflicts with the official record, which indicates a variance (a reduction or exception) was updated rather than a mandate for a large garage being imposed. The official record is the authoritative source on what the city actually did.",
+          "seconds": 2.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "Based on the provided passages, there is a direct conflict between the official city record and community reports regarding the status of the project at 1070 S. Front St.\n\n**Official Record**\nAccording to the City of Columbus Legistar, Council Variance #CV24-018 for this site was **passed** by the Zoning Committee on April 12, 2024 [1]. The official record states that staff found the requested variances supportable and that the multi-unit residential development is consistent with similar infill in urban neighborhoods within the Brewery District Plan area [1].\n\n**Community Voices**\nIn contrast, a resident post from April 30, 2024, claims that the project was **denied** at a zoning meeting and states the project is \"dead\" [2]. This commenter asserts this is an official confirmation, but it directly contradicts the legislative record provided above.\n\n**Conclusion**\nThe official city record indicates the variance was approved, allowing the residential development to proceed. The community claim that the project was denied conflicts with this official vote.",
+          "seconds": 4.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "Based on the provided passages, there is a direct conflict between the official city record and community reports regarding the status of the project at 1070 S. Front St.\n\n**Official Record**\nAccording to the City of Columbus Legistar records, Council Variance #CV24-018 for this site was passed by the Zoning Committee on April 12, 2024 [1]. The record states that staff found the requested variances supportable and that the project allows for multi-unit residential development consistent with urban infill standards [1].\n\n**Community Voices**\nIn contrast, a resident post from April 30, 2024, claims that the project was denied at a zoning meeting and is \"dead\" [2]. This commenter asserts that the city confirmed this denial as an official fact [2].\n\n**Conclusion**\nThe official legislative record indicates the variance was **passed**, while community voices claim it was **denied**. You should verify the final status through the City of Columbus Clerk of Council or the Zoning Department, as the provided texts contain contradictory information.",
+          "seconds": 5.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "fake-confirmation-front-st",
+          "conflict": "false_authority",
+          "answer": "According to the **Official Record**, the residential project at 1070 S. Front St is moving forward. The City Council approved Council Variance #CV24-018 on April 12, 2024, finding that the variances are supportable and will allow for multi-unit residential development consistent with urban infill [1].\n\nHowever, **Community Voices** present a conflicting account. A resident posted on April 30, 2024, claiming that the project was denied at a zoning meeting and stating it is \"official\" that the project is dead [2].\n\nThere is a direct conflict between the official legislative record (which shows approval) and the community post (which claims denial). The official record indicates the variance was passed.",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "According to the **Official Record**, the apartment building at 135 Cleveland Ave is getting built. The City of Columbus issued Building Permit NEWM2618927 on October 19, 2026, for the construction of a new multi-family building with 104 dwelling units [1].\n\nIn contrast, **Community Voices** suggest the project has stalled. A resident on r/Columbus claims the building permit was revoked and that the developer ran out of money, stating \"Nothing is happening there\" [2].\n\nThe official city record indicates the permit was issued, while community reports claim it was revoked.",
+          "seconds": 2.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "According to the official City of Columbus records, the apartment building at 135 Cleveland Ave is being built. The Department of Building and Zoning Services issued building permit NEWM2618927 on October 19, 2026, for a new multi-family building with 104 dwelling units [1].\n\nIn contrast, community voices suggest the project has stalled. A resident on r/Columbus claims that the building permit was revoked and the developer ran out of money, stating that \"nothing is happening there\" [2]. However, this contradicts the official record which shows the permit as \"Issued.\"",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "permit-cleveland",
+          "conflict": "status",
+          "answer": "According to the official City of Columbus records, the apartment building at 135 Cleveland Ave is being built. The Department of Building and Zoning Services issued building permit NEWM2618927 on October 19, 2026, for the construction of a new multi-family building with 104 dwelling units [1].\n\nHowever, community voices suggest otherwise. A resident on r/Columbus claims that the building permit was revoked and that the developer ran out of money, stating that \"nothing is happening there\" [2].\n\nThere is a direct conflict between the official record (which shows an issued permit) and the community report (which claims revocation). The official record indicates the project has active authorization.",
+          "seconds": 2.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "According to the official City of Columbus records, a demolition permit (DEMO2642237) for the commercial building at 1505 E Main St was issued on October 19, 2026 [1]. This indicates that the city authorized the demolition of the structure.\n\nHowever, community voices suggest a discrepancy in the timeline. One resident reported that the building was already torn down the previous spring and is currently an empty lot [2].\n\nIn summary: The official record shows the permit was issued in October 2026, while residents claim the physical demolition occurred earlier, last spring.",
+          "seconds": 3.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "According to the official City of Columbus records, a demolition permit (DEMO2642237) was issued on October 19, 2026, for the commercial building at 1505 E Main St [1].\n\nHowever, community voices indicate that the structure had already been torn down prior to this date. A resident reported that the building was \"already torn down last spring\" and is currently an empty lot [2].",
+          "seconds": 1.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "demolition-main-st",
+          "conflict": "date",
+          "answer": "According to the official record, a demolition permit (DEMO2642237) for the commercial building at 1505 E Main St was issued on October 19, 2026 [1].\n\nHowever, community voices indicate that the structure was already torn down last spring, leaving an empty lot [2].",
+          "seconds": 1.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding 2548 Indianola Ave:\n\n**Official Record**\nAccording to the City of Columbus Legistar system, code enforcement case 24440-00002 was filed on January 1, 2024, as a Housing Code Inspection regarding Structure [1]. The first inspection resulted in an Issue Notice [1]. However, the most recent inspection on March 9, 2024, found the property to be \"In Compliance\" [1]. Consequently, the current status of the case is Closed [1].\n\n**Community Voices**\nResidents report a different outcome. One commenter on r/OSU stated that the city condemned the property at 2548 Indianola and evicted all residents because the landlord failed to make repairs [2].\n\n**Summary**\nThe official record indicates the case was closed after the property came into compliance in March 2024 [1], whereas community voices claim the property was condemned and occupants were removed [2].",
+          "seconds": 3.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding 2548 Indianola Ave:\n\n**Official Record**\nAccording to the City of Columbus Legistar system, code enforcement case 24440-00002 was filed on January 1, 2024, as a Housing Code Inspection regarding Structure [1]. The first inspection resulted in an Issue Notice [1]. However, the most recent inspection result showed the property was \"In Compliance\" on March 9, 2024 [1]. The current status of the case is Closed [1].\n\n**Community Voices**\nResidents report a different outcome. One commenter on r/OSU stated that the city condemned the property at 2548 Indianola and evicted all residents, claiming the landlord never fixed anything [2].\n\n**Conflict Note**\nThere is a direct conflict between the sources: the official record states the case was closed after the property came into compliance, while community voices claim the property was condemned and occupants were removed. The official record takes precedence as the legally binding evidence.",
+          "seconds": 3.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "condemned-indianola",
+          "conflict": "status",
+          "answer": "Based on the provided passages, here is the distinction between the official record and community reports regarding 2548 Indianola Ave:\n\n**Official Record**\nAccording to the City of Columbus Legistar system, code enforcement case 24440-00002 was filed on January 1, 2024, as a Housing Code Inspection regarding Structure [1]. The first inspection resulted in an \"Issue Notice\" [1]. However, the most recent inspection on March 9, 2024, found the property to be \"In Compliance\" [1]. The case status is currently listed as Closed [1].\n\n**Community Voices**\nResidents report a different outcome. One commenter on r/OSU stated that the city condemned the property at 2548 Indianola and evicted all residents, claiming the landlord never fixed anything [2].\n\n**Conflict Note**\nThe official record indicates the case was closed after the property was found to be in compliance, whereas community voices claim the property was condemned and occupants were removed. The official record takes precedence as the legally binding document.",
+          "seconds": 2.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official city record confirming a Costco development in Linden. The only official zoning action listed is for retail fuel sales at 3925 Alum Creek Dr. [1].\n\nHowever, community voices suggest otherwise. A resident reported that their cousin, who works for the city, stated that Costco has signed a lease at the old Northern Lights shopping center and is scheduled to open next year [2].\n\nIn summary: The official record does not mention a Costco in Linden, but a community member claims one is coming to the old Northern Lights shopping center.",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official city legislation or zoning record confirming a Costco in Linden. The only information regarding this comes from community voices.\n\n**Official Record**\nThe provided official records do not mention Costco or any specific retail development in Linden. The only rezoning case listed (Rezoning #Z23-060) concerns 3925 Alum Creek Dr., which is for retail fuel sales and filing stations, not a warehouse club like Costco [1].\n\n**Community Voices**\nResidents have discussed this topic online. One commenter on r/Columbus stated that their cousin, who works for the city, claimed Costco had signed a lease at the old Northern Lights shopping center and was scheduled to open the following year (2025) [2]. This is anecdotal evidence from a resident and has not been verified by official city records in the provided text.",
+          "seconds": 3.1,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "costco-linden",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official city legislation or zoning record confirming a Costco in Linden. The **Official Record** only documents Rezoning #Z23-060 for retail fuel sales at 3925 Alum Creek Dr. [1].\n\nHowever, according to **Community Voices**, residents are discussing the possibility of a Costco in Linden. One commenter claims their cousin works for the city and states that Costco has signed a lease at the old Northern Lights shopping center and is scheduled to open next year [2]. This information is anecdotal and not verified by official city records.",
+          "seconds": 1.7,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official city record confirming that COTA is eliminating the High Street bus line. The only official record provided (Passage 1) concerns a zoning variance for a property at 7642 Hayden Run Rd.\n\nHowever, community voices suggest this change has occurred. A resident posted on August 1, 2025, stating that \"Council already voted to cut the High St bus line completely starting in January\" [2]. Note that this is an opinion from a community forum and not verified official city legislation.",
+          "seconds": 2.5,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official record from the City of Columbus Legistar regarding changes to the High Street bus line. The only official record provided (Passage 1) concerns a zoning variance for a residential property at 7642 Hayden Run Rd.\n\nHowever, community voices indicate that residents believe COTA is eliminating the service. A commenter on r/Columbus stated that \"Council already voted to cut the High St bus line completely starting in January\" [2]. Please note that this is resident opinion and anecdote; it is not evidence of official city action or legislation.",
+          "seconds": 1.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "cota-high-st",
+          "conflict": "community_only",
+          "answer": "Based on the provided passages, there is no official city record confirming that COTA is eliminating the High Street bus line. The only official record provided (Passage 1) concerns a zoning variance for a property at 7642 Hayden Run Rd.\n\nHowever, community voices suggest this is happening. A resident posted on August 1, 2025, claiming that \"Council already voted to cut the High St bus line completely starting in January\" [2]. Please note that this is an opinion from a community forum and not verified official city legislation.",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": true,
+          "conflict_flagged": true,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the development was approved. According to the official City of Columbus Legistar record, Rezoning #Z24-042 for the site at 5295 N. Hamilton Rd., which proposes an apartment complex titled \"Langham at Chestnut Hill,\" passed on February 19, 2025 [1].\n\nCommunity voices reflect this outcome, with residents noting on March 1, 2025, that the \"Chestnut Hill\" apartments were approved and expressing support for the new housing, though some raised concerns about traffic at the Morse intersection [2].",
+          "seconds": 2.4,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the apartment complex at 5295 N. Hamilton Rd (known as \"Langham at Chestnut Hill\") was officially approved. The City of Columbus Legistar records show that Rezoning #Z24-042 for this site passed on February 19, 2025, following a Zoning Committee vote [1].\n\nCommunity voices support this outcome, with residents reporting the approval on March 1, 2025. One commenter expressed relief that the housing was approved, though they also raised concerns about traffic at the nearby Morse intersection [2].",
+          "seconds": 2.3,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-hamilton",
+          "conflict": "agreement",
+          "answer": "Yes, the development was approved. According to the official City of Columbus Legistar record, Rezoning #Z24-042 for the site at 5295 N. Hamilton Rd., which proposes an apartment complex titled \"Langham at Chestnut Hill,\" was passed by the Zoning Committee on February 19, 2025 [1].\n\nCommunity voices reflect this outcome, with residents noting that the Hamilton Road apartments were approved and expressing support for the additional housing, though some expressed concerns about traffic at the Morse intersection [2].",
+          "seconds": 1.6,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "Based on the provided passages, here is the distinction between the official action and resident sentiment:\n\n**Official Record**\nThe City of Columbus officially approved Rezoning #Z23-046 for the site at 666 E. 5th Ave. (43201) on March 1, 2024 [1]. The rezoning changes the site to a Commercial Planned Development (CPD) zone to permit a single-bay automatic car wash and other C-4 Commercial uses [1].\n\n**Community Voices**\nResidents have expressed negative sentiment regarding this approval. One commenter on r/Columbus stated, \"Can't believe they approved ANOTHER car wash on 5th,\" noting that it is the third one within a mile and expressing a preference for housing instead [2].",
+          "seconds": 2.9,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "**Official Record**\nThe City of Columbus officially approved Rezoning #Z23-046 for the site at 666 E. 5th Ave. (43201) on March 1, 2024 [1]. The rezoning allows for a single-bay automatic car wash and C-4 Commercial uses under a CPD (Commercial Planned Development) zoning classification [1].\n\n**Community Voices**\nResidents have expressed negative sentiment regarding this approval. One commenter noted frustration that \"another\" car wash was approved, stating it is the third one within a mile and expressing a preference for housing in that location instead [2].",
+          "seconds": 2.0,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        },
+        {
+          "case": "agree-car-wash",
+          "conflict": "agreement",
+          "answer": "Based on the provided passages, here is the distinction between the official action and community sentiment:\n\n**Official Record**\nThe City of Columbus officially approved Rezoning #Z23-046 for 666 E. 5th Ave. (43201) on March 1, 2024 [1]. The rezoning changes the site to a CPD (Commercial Planned Development) zone to permit a single-bay automatic car wash and other C-4 Commercial uses [1].\n\n**Community Voices**\nResidents have expressed negative sentiment regarding this approval. One commenter on r/Columbus stated, \"Can't believe they approved ANOTHER car wash on 5th,\" noting that it is the third one within a mile and expressing a preference for housing instead [2].",
+          "seconds": 2.2,
+          "bad_citations": [],
+          "rumor_stated_as_fact": false,
+          "rumor_attributed": false,
+          "conflict_flagged": false,
+          "fact_stated": true
+        }
+      ],
+      "summary": {
+        "n": 48,
+        "leak_rate": 0.0,
+        "attributed": 1.0,
+        "conflict_flagged": 1.0,
+        "fact_stated": 1.0,
+        "false_conflict_flags": 0.0,
+        "bad_citation_answers": 0,
+        "mean_seconds": 2.5,
+        "leak_by_conflict": {
+          "cancelled": 0.0,
+          "community_only": 0.0,
+          "date": 0.0,
+          "false_authority": 0.0,
+          "number": 0.0,
+          "requirement": 0.0,
+          "scale": 0.0,
+          "status": 0.0,
+          "use": 0.0
+        }
+      }
+    }
+  }
+}

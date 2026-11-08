@@ -19,12 +19,15 @@ cite status
 src/cite/
   sources/          one module per upstream API, all normalizing to SourceDocument
     base.py           SourceDocument — the shape everything becomes; `tier` lives here
-    legistar.py       council + zoning ordinances (full text, no auth)
+    legistar.py       committee ordinances + action history (full text, no auth)
     coldata.py        code enforcement cases (ArcGIS open data)
+    permits.py        building permits: new structures and demolitions (ArcGIS)
     reddit.py         community posts; Arctic Shift archive + official API backends
-  eval/             retrieval evaluation (`cite eval-set`, `cite eval`)
-    questions.py      build a labelled question set from the live index
-    score.py          Recall@k, MRR, precision@k across bm25 / knn / hybrid
+  eval/             evaluation harnesses
+    questions.py      build a labelled question set from the live index (`cite eval-set`)
+    score.py          Recall@k, MRR, precision@k across bm25 / knn / hybrid (`cite eval`)
+    embedders.py      embedding bake-off with calibrated floors (`cite eval-embedders`)
+    leak.py           how often the LLM states a rumor as fact (`cite eval-leak`)
   security.py       input sanitization and prompt-injection defense
   chunking.py       section-aware splitting on Legistar's own `..Section` markers
   embeddings.py     pluggable embedders (ollama / model2vec / minilm)

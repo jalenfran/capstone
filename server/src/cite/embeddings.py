@@ -50,6 +50,30 @@ def _l2_normalize(vectors: np.ndarray) -> np.ndarray:
     return vectors / norms
 
 
+# How each Ollama embedding model wants its input framed: (document, query).
+# These come from each model's card, and getting them wrong fails QUIETLY --
+# no error, just worse retrieval. Before this table existed every Ollama model
+# was given nomic's `search_document:` / `search_query:` prefixes, which mean
+# nothing to the others. Unknown models get no prefix, the safe default for a
+# symmetric model.
+OLLAMA_PREFIXES: dict[str, tuple[str, str]] = {
+    "nomic-embed-text": ("search_document: ", "search_query: "),
+    "mxbai-embed-large": ("", "Represent this sentence for searching relevant passages: "),
+    "embeddinggemma": ("title: none | text: ", "task: search result | query: "),
+    "qwen3-embedding": (
+        "",
+        "Instruct: Given a question about City of Columbus public records, "
+        "retrieve the records that answer it\nQuery: ",
+    ),
+    "bge-m3": ("", ""),
+}
+
+
+def ollama_prefixes(model: str) -> tuple[str, str]:
+    """(document_prefix, query_prefix) for an Ollama model name like 'bge-m3:latest'."""
+    return OLLAMA_PREFIXES.get(model.split(":")[0], ("", ""))
+
+
 class OllamaEmbedder:
     """Embeddings from a locally running Ollama server.
 
@@ -61,19 +85,21 @@ class OllamaEmbedder:
     Note the asymmetric prefixes: nomic-embed-text is trained with
     `search_document:` / `search_query:` prefixes, and omitting them measurably
     degrades retrieval. This is easy to miss because it fails *quietly* -- you
-    just get slightly worse results.
+    just get slightly worse results. Other models frame input differently; see
+    OLLAMA_PREFIXES.
     """
 
     def __init__(self, model: str = "nomic-embed-text", host: str | None = None):
         self.host = (host or os.getenv("OLLAMA_HOST") or "http://localhost:11434").rstrip("/")
         self.model = model
         self.model_name = f"ollama:{model}"
-        probe = self._embed(["dimension probe"], prefix="search_query")
+        self.document_prefix, self.query_prefix = ollama_prefixes(model)
+        probe = self._embed(["dimension probe"], prefix=self.query_prefix)
         self.dimensions = int(probe.shape[1])
         log.info("loaded %s (%dd)", self.model_name, self.dimensions)
 
     def _embed(self, texts: Sequence[str], prefix: str) -> np.ndarray:
-        payload = {"model": self.model, "input": [f"{prefix}: {t}" for t in texts]}
+        payload = {"model": self.model, "input": [f"{prefix}{t}" for t in texts]}
         resp = requests.post(f"{self.host}/api/embed", json=payload, timeout=120)
         resp.raise_for_status()
         vectors = resp.json().get("embeddings") or []
@@ -85,13 +111,13 @@ class OllamaEmbedder:
         """Encode passages for indexing."""
         if not texts:
             return np.zeros((0, self.dimensions), dtype=np.float32)
-        return self._embed(texts, prefix="search_document")
+        return self._embed(texts, prefix=self.document_prefix)
 
     def encode_query(self, texts: Sequence[str]) -> np.ndarray:
         """Encode a user query. Uses the query-side prefix."""
         if not texts:
             return np.zeros((0, self.dimensions), dtype=np.float32)
-        return self._embed(texts, prefix="search_query")
+        return self._embed(texts, prefix=self.query_prefix)
 
 
 class Model2VecEmbedder:
@@ -154,6 +180,9 @@ def get_embedder(name: str | None = None) -> Embedder:
         return Model2VecEmbedder()
     if name == "ollama":
         return OllamaEmbedder()
+    if name.startswith("ollama:"):
+        # e.g. CITE_EMBEDDER=ollama:mxbai-embed-large
+        return OllamaEmbedder(model=name.removeprefix("ollama:"))
 
     # auto
     if _ollama_available():
