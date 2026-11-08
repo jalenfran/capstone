@@ -305,6 +305,22 @@ def test_pinning_can_be_disabled_for_ablation(es, embedder, seeded):
     assert all("exact" not in h["_ranks"] for h in hits)
 
 
+def test_named_address_is_pinned_even_for_knn_only(es, embedder, seeded):
+    """An address typed the way residents type it -- lowercase, no
+    directional, street type spelled out -- pins the record that carries it."""
+    hits = hybrid_search(
+        es, "did the city approve something at 2618 bethesda avenue?", embedder,
+        index=TEST_INDEX, k=5, retrievers=("knn",),
+    )
+    assert hits[0]["_source"]["doc_id"] == "legistar:matter:test1"
+    assert hits[0]["_ranks"] == {"exact": 1}
+
+
+def test_address_without_a_matching_record_pins_nothing(es, embedder, seeded):
+    hits = hybrid_search(es, "what is at 9999 bethesda ave?", embedder, index=TEST_INDEX, k=5)
+    assert all("exact" not in h["_ranks"] for h in hits)
+
+
 def test_rrf_weights_are_applied(es, embedder, seeded):
     """The module docstring promised weight_L / (RRF_K + rank); before the
     weights were wired in, every list implicitly counted 1.0."""

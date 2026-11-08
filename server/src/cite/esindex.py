@@ -51,6 +51,7 @@ from .config import settings
 from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
 from .query import (
     date_range_has_documents,
+    exact_address_matches,
     exact_identifier_matches,
     parse_date_range,
     understand,
@@ -459,8 +460,9 @@ def _fused_ranking(
     """BM25 + kNN over one filter set, fused with RRF and deduplicated by
     document. Returns every surviving candidate, best first.
 
-    Records whose file number is named in the query are pinned ahead of the
-    fused list (see query.exact_identifier_matches)."""
+    Records whose file number or street address is named in the query are
+    pinned ahead of the fused list (see query.exact_identifier_matches and
+    query.exact_address_matches)."""
     weights = rrf_weights or {}
     lexical: list[dict[str, Any]] = []
     if "bm25" in retrievers:
@@ -507,7 +509,15 @@ def _fused_ranking(
     # ablation is `cite eval --no-pin`.
     if pin_identifiers:
         exact = exact_identifier_matches(es, index, query, filters)
+        exact += exact_address_matches(es, index, query, filters)
         if exact:
+            # Several records can share an address (an annexation, its
+            # acceptance, the rezoning). Pinning decides they go first; the
+            # fused ranking still decides their order among themselves.
+            position: dict[str, int] = {}
+            for i, hit in enumerate(results):
+                position.setdefault(hit["_source"].get("doc_id"), i)
+            exact.sort(key=lambda h: position.get(h["_source"].get("doc_id"), len(results)))
             top = results[0]["_rrf_score"] if results else 0.0
             for hit in exact:
                 hit["_rrf_score"] = top + 1.0 / (RRF_K + 1)
