@@ -232,6 +232,11 @@ class EmbedderError(RuntimeError):
     """The embedder needed for an index is unavailable or does not match it."""
 
 
+class QueryEmbeddingError(EmbedderError):
+    """The question could not be embedded mid-session (e.g. Ollama stopped
+    after the API started). The startup check cannot see this case."""
+
+
 def index_embedder_info(es: Elasticsearch, index: str = DEFAULT_INDEX) -> dict[str, Any] | None:
     """What the index says about its vectors, or None if the index does not exist.
 
@@ -611,6 +616,9 @@ def hybrid_search(
     `_rrf_score`, `_similarity` (cosine, or None if kNN did not return it), and
     the per-retriever ranks that produced it (useful for the demo's "why did it
     pick this?" panel).
+
+    Raises QueryEmbeddingError if kNN is requested but the question cannot be
+    embedded.
     """
     share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
     share = min(max(share, 0.0), 1.0)
@@ -647,7 +655,16 @@ def hybrid_search(
             # models like nomic-embed-text; a no-op for symmetric ones.
             query_vector = encode_query(embedder, [query])[0]
         except Exception as exc:
-            log.warning("query embedding failed: %s", exc)
+            # Fail loudly rather than carry on without a vector. Continuing
+            # used to drop EVERY community hit -- they must clear a similarity
+            # floor, and without kNN no hit has a similarity -- and quietly
+            # reduced the official tier to BM25. The user saw official-only,
+            # keyword-only results with no sign anything was wrong.
+            name = getattr(embedder, "model_name", "?")
+            raise QueryEmbeddingError(
+                f"Could not embed the question with {name} ({type(exc).__name__}). "
+                "If it runs in Ollama, check that Ollama is still running, then ask again."
+            ) from exc
 
     in_scope = [t for t in TIERS if not tiers or t in tiers]
     if not in_scope:
@@ -659,7 +676,13 @@ def hybrid_search(
 
     ranked: dict[str, list[dict[str, Any]]] = {}
     for tier in shares:
-        filters = _build_filter([tier], sources, attributes, date_range)
+        # District codes are attributes only official records carry (parsed
+        # from an ordinance's From:/To: clause), so filtering the community
+        # tier on them excluded every Reddit post: "what do people think about
+        # the rezoning to AR-1?" got zero community candidates. Residents
+        # discussing that rezoning are found by the text query instead.
+        tier_attributes = attributes if tier == "official" else None
+        filters = _build_filter([tier], sources, tier_attributes, date_range)
         hits = _fused_ranking(
             es,
             query,
