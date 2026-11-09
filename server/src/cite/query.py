@@ -30,6 +30,17 @@ log = logging.getLogger(__name__)
 # Like districts, a candidate only counts once the index confirms it exists.
 _IDENTIFIER_RE = re.compile(r"\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]{4,18}[A-Za-z0-9]\b")
 
+# A street address as a resident types it: "2405 mccutcheon road",
+# "106 W. Castle Rd". The street type is required -- it is what separates an
+# address from "40 apartments" or "2025 rezonings".
+_ADDRESS_RE = re.compile(
+    r"\b(\d{1,6})\s+(?:(?:[NSEW]|north|south|east|west)\.?\s+)?"
+    r"((?:[A-Za-z][A-Za-z'-]*\s+){1,3}?)"
+    r"(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ct|court|ln|lane|"
+    r"pl|place|pkwy|parkway|way|pike|hwy|highway)\b\.?",
+    re.I,
+)
+
 _MONTHS = {
     name: number
     for number, names in enumerate(
@@ -189,6 +200,57 @@ def exact_identifier_matches(
         )
     except Exception as exc:
         log.debug("identifier lookup failed: %s", exc)
+        return []
+    return list(resp["hits"]["hits"])
+
+
+def address_candidates(query: str) -> list[str]:
+    """"<house number> <street name>" phrases in `query`, lowercased.
+
+    The directional and street type are dropped: titles say "W. CASTLE ROAD"
+    where residents type "castle rd", so the match is on number + name, with
+    slop for a directional in between (see `exact_address_matches`)."""
+    found = []
+    for match in _ADDRESS_RE.finditer(query or ""):
+        found.append(f"{match.group(1)} {' '.join(match.group(2).split())}".lower())
+    return list(dict.fromkeys(found))
+
+
+def exact_address_matches(
+    es, index: str, query: str, filters: list[dict[str, Any]] | None = None, size: int = 5
+) -> list[dict[str, Any]]:
+    """Official records whose title carries an address named in `query`.
+
+    The address counterpart of `exact_identifier_matches`, for the same
+    reason. "did the city approve something at 2405 mccutcheon road?" had the
+    right council variance at BM25 rank 1, but kNN did not return it, and at
+    kNN weight 1.5 any document in kNN's top ~30 outscores a BM25-only #1
+    (1.5/(60+30) > 1/61). Two permits for 2235 McCutcheon Rd, ranked well by
+    both, pushed it out of the top 10. An address is as exact as a file
+    number; when the user names one that a record carries, they get it.
+
+    Titles only, and official only: a Reddit title naming the address is
+    commentary, not the record. `slop=1` lets "2405 mccutcheon" match
+    "2405 W. MCCUTCHEON" -- the directional residents leave out.
+    """
+    candidates = address_candidates(query)
+    if not candidates:
+        return []
+    try:
+        resp = es.search(
+            index=index,
+            size=size,
+            query={"bool": {
+                "should": [{"match_phrase": {"title": {"query": c, "slop": 1}}} for c in candidates],
+                "minimum_should_match": 1,
+                "filter": [{"term": {"tier": "official"}}, *(filters or [])],
+            }},
+            sort=[{"chunk_index": "asc"}],
+            collapse={"field": "doc_id"},
+            _source={"excludes": ["embedding"]},
+        )
+    except Exception as exc:
+        log.debug("address lookup failed: %s", exc)
         return []
     return list(resp["hits"]["hits"])
 

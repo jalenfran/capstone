@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from cite.eval import leak
-from cite.eval.questions import paraphrase_problems, resident_address
+from cite.eval.questions import paraphrase_problems, refresh_handwritten, resident_address
 
 CASES = Path(__file__).resolve().parents[2] / "eval" / "leak_cases.json"
 
@@ -31,6 +31,47 @@ CASES = Path(__file__).resolve().parents[2] / "eval" / "leak_cases.json"
 )
 def test_resident_address_strips_what_bm25_leans_on(address, expected):
     assert resident_address(address) == expected
+
+
+class PhraseES:
+    """Answers a handwritten-question lookup with every doc whose text has a phrase."""
+
+    def __init__(self, docs):
+        self.docs = docs
+
+    def search(self, index, query, **kwargs):
+        phrases = [c["match_phrase"]["text"] for c in query["bool"]["should"] if "match_phrase" in c]
+        hits = [
+            {"_source": {"doc_id": doc_id}}
+            for doc_id, text in self.docs.items()
+            if any(p.lower() in text.lower() for p in phrases)
+        ]
+        return {"hits": {"hits": hits}}
+
+
+def test_refresh_handwritten_relabels_only_the_handwritten_rows(tmp_path):
+    """After a Reddit expansion, new data-center threads are correct answers.
+    Their labels must be refreshed without touching the generated and LLM
+    paraphrase rows, so before/after is measured on the same questions."""
+    path = tmp_path / "questions.json"
+    generated = {"question": "What is at 1 Main St?", "relevant_doc_ids": ["legistar:matter:1"],
+                 "type": "address_lookup", "origin": "generated"}
+    paraphrase = {"question": "Can I build a garage?", "relevant_doc_ids": ["legistar:matter:2"],
+                  "type": "paraphrase", "origin": "llm"}
+    stale = {"question": "What do people think about data centers coming to Columbus?",
+             "relevant_doc_ids": ["reddit:post:old"], "type": "community", "origin": "handwritten"}
+    path.write_text(json.dumps({"seed": 1, "questions": [generated, paraphrase, stale]}))
+
+    es = PhraseES({
+        "reddit:post:old": "a data center in New Albany",
+        "reddit:post:new": "another data center, this one on the west side",
+    })
+    refresh_handwritten(es, "idx", path=path, log=lambda *a: None)
+
+    questions = json.loads(path.read_text())["questions"]
+    assert questions[:2] == [generated, paraphrase]
+    refreshed = {q["question"]: q for q in questions[2:]}
+    assert set(refreshed[stale["question"]]["relevant_doc_ids"]) == {"reddit:post:old", "reddit:post:new"}
 
 
 PERMIT_DOC = {
@@ -132,3 +173,31 @@ def test_calibration_scores_the_judge(payload):
     labels = [v for item in payload["calibration"] for v in item["labels"].values()]
     assert result["n"] == len(labels)
     assert result["accuracy"] == labels.count(False) / len(labels)
+
+
+def test_voice_counts_only_relevant_community_passages(monkeypatch):
+    """Recall is satisfied by an ordinance that mentions tax abatements; Voice@k
+    asks whether a resident's thread made the page too."""
+    from cite.eval import score
+
+    pages = {
+        "tax abatements?": [("legistar:matter:1", "official")],
+        "data centers?": [("legistar:matter:2", "official"), ("reddit:post:a", "community")],
+        "bike lanes?": [("reddit:post:offtopic", "community")],
+    }
+
+    def fake_search(es, question, embedder, **kwargs):
+        return [{"_source": {"doc_id": d, "tier": t}} for d, t in pages[question]]
+
+    monkeypatch.setattr(score, "hybrid_search", fake_search)
+    questions = [
+        {"question": "tax abatements?", "type": "community",
+         "relevant_doc_ids": ["legistar:matter:1", "reddit:post:b"]},
+        {"question": "data centers?", "type": "community",
+         "relevant_doc_ids": ["reddit:post:a"]},
+        {"question": "bike lanes?", "type": "community",
+         "relevant_doc_ids": ["reddit:post:c"]},
+    ]
+    result = score.evaluate(None, None, questions, ("bm25",), k=5, index="idx")
+    assert result["recall_at_k"] == pytest.approx(2 / 3)
+    assert result["community_voice"] == pytest.approx(1 / 3)

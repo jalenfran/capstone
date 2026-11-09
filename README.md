@@ -25,8 +25,9 @@ Built for **CSE 5914 Knowledge Based Systems**.
    record *and* what residents say, and never lets the second quietly contradict
    the first. See [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
 3. **Retrieval quality is measured, not asserted.** `make eval` scores it on
-   125 questions, including ones paraphrased the way residents ask them:
-   Recall@5 of **0.920**, versus 0.840 keyword-only. `make eval-leak` measures
+   135 questions, including ones paraphrased the way residents ask them:
+   Recall@5 of **0.926**, versus 0.852 keyword-only, and a relevant resident
+   thread in the top 5 for **90%** of "what do people think" questions. `make eval-leak` measures
    how often the language model states a rumor as fact.
 4. **Sources appear before the answer does.** Retrieval takes ~70ms; local
    generation takes 8–25s. The UI streams, so the full sources panel is on
@@ -168,10 +169,12 @@ What replication actually costs:
 **Ollama is not required.** Without it the project falls back to `model2vec`
 (30 MB, no PyTorch) and answers by quoting the retrieved records verbatim
 instead of writing prose. That path indexes the entire corpus in **3.7 seconds**
-and — measured, not assumed — scores **Recall@5 1.000, MRR 0.903** against
-0.912 for the full Ollama stack. Retrieval barely notices, because BM25 and the
-structured district filter do most of the work. You lose the generated answer,
-not the search.
+and — measured, not assumed — scores **Recall@5 0.793, MRR 0.715** against
+0.926 / 0.829 for the full Ollama stack. File-number, district and permit
+lookups hold at the same scores, because BM25, pinning and the structured
+district filter do that work; paraphrased questions (0.29 vs 0.63) and community
+questions (0.76 vs 1.00) are where you feel it. You lose the generated answer
+and recall on loosely worded questions, not the search.
 
 If you want generation on a smaller machine, `CITE_OLLAMA_MODEL=llama3.2:3b`
 (2 GB) works fine.
@@ -207,7 +210,7 @@ needs no auth and no approval.
 
 ```bash
 make reddit-check      # confirms which backend is live
-make ingest-reddit     # r/Columbus + r/OSU with comment threads
+make fetch-reddit      # r/Columbus + r/OSU with comment threads
 ```
 
 It's slow on purpose — the archive rate-limits and says so in-band, so we
@@ -216,7 +219,13 @@ self-throttle to one request every 2.5 seconds.
 **Two subreddits, two vocabularies.** The University District is one of the most
 rezoning-active parts of the city and most residents there are students — but
 they don't say "rezoning", they say "my landlord" and "off campus". Each
-subreddit gets its own search terms and its own slice of the ingest budget.
+subreddit gets its own search terms, and they share the ingest budget post by
+post.
+
+**Searches follow the official records.** r/Columbus is also searched for the
+neighborhoods and streets the ordinances and permits name — German Village,
+Hilltop, Parsons Ave, Cleveland Ave — pulled from `data/raw/` at fetch time, so
+the community tier has something to say about the places people ask about.
 
 **Civic searches run first.** r/Columbus produces hundreds of restaurant posts a
 week; when the recency listing ran first it consumed the whole budget before
@@ -332,11 +341,14 @@ the tool rather than living as loose scripts.
 
 | mode | Recall@5 | MRR | BroadP@5 |
 |---|---|---|---|
-| bm25 only | 0.840 | 0.741 | 0.576 |
-| knn only | 0.904 | 0.764 | 0.762 |
-| **hybrid** | **0.920** | **0.820** | **0.762** |
+| bm25 only | 0.852 | 0.767 | 0.627 |
+| knn only | 0.904 | 0.776 | 0.769 |
+| **hybrid** | **0.926** | **0.829** | **0.785** |
 
-*(125 questions over 30,076 chunks.)* The old 53-question set had every category
+*(135 questions over 33,307 chunks.)* `Voice@5`, the share of community
+questions with a relevant Reddit thread in the top 5, is 0.905; it was 0.550
+before the Reddit corpus was steered toward the places the records name
+([§15](docs/DESIGN.md#15-steering-reddit-toward-the-official-records)). The old 53-question set had every category
 at 1.000, which meant it could no longer tell the modes apart. The current set
 adds addresses typed the way residents type them, building-permit lookups,
 questions paraphrased by a local LLM that is forbidden from reusing the record's
@@ -352,7 +364,9 @@ The interesting part isn't that hybrid wins overall — it's that the two
 retrievers fail on *disjoint* question types. Keyword search has the worst
 precision on broad topical questions; vector search alone cannot find a file
 number, which is why a question that names one now gets that record pinned first
-(see [docs/DESIGN.md §2f](docs/DESIGN.md)).
+(see [docs/DESIGN.md §2f](docs/DESIGN.md)). Street addresses ("2405 McCutcheon
+Rd") are pinned the same way, since kNN can rank a record BM25 found first out of
+the top 5 ([§15](docs/DESIGN.md#15-steering-reddit-toward-the-official-records)).
 
 ### Comparing embedding models and LLMs
 

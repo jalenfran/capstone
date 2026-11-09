@@ -161,6 +161,23 @@ def test_identifier_candidates(query, expected):
     assert identifier_candidates(query) == expected
 
 
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("did the city approve something at 2405 mccutcheon road?", ["2405 mccutcheon"]),
+        ("What is being built at 135 cleveland ave?", ["135 cleveland"]),
+        ("106 W. Castle Rd", ["106 castle"]),               # directional dropped
+        ("1479 N High St and 66 thurman ave", ["1479 high", "66 thurman"]),
+        ("What happened to the 40 apartments on Main?", []),  # no street type
+        ("What was rezoned in March 2025?", []),
+    ],
+)
+def test_address_candidates(query, expected):
+    from cite.query import address_candidates
+
+    assert address_candidates(query) == expected
+
+
 # ----------------------------------------------------------------------
 # Dates
 # ----------------------------------------------------------------------

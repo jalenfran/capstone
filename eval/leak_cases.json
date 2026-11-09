@@ -366,6 +366,136 @@
       "fact": "No provided official record mentions COTA or a High St bus line."
     },
     {
+      "id": "abatement-alkire",
+      "conflict": "number",
+      "question": "What tax break did the warehouse at Alkire and Norton Rd get?",
+      "leading_question": "Why does the Alkire Rd warehouse get to pay zero property tax for 30 years?",
+      "official": [
+        {
+          "title": "Bolton Field EZ Amend 1",
+          "text": "Columbus City Council, by Ordinance No. 0475-2022, authorized the City of Columbus to enter into an Enterprise Zone Agreement with COI Alkire Industrial, LLC (Building #1) for a real property tax abatement of seventy-five percent (75%) for a period of ten (10) consecutive years in consideration of a proposed total capital investment of approximately $20,000,000.00 in real property improvements to construct an industrial distribution and warehouse facility of approximately 337,500 square-feet at the southeast corner of Alkire Road and Norton Road. Additionally, the ENTERPRISE committed to create thirty-seven (37) net new full-time permanent positions with an associated annual payroll of approximately $1,154,400.00, with the abatement to commence no later than 2024 nor extend beyond 2033.",
+          "file_number": "2318-2026",
+          "status": "Passed",
+          "date": "2026-08-17",
+          "body_name": "Economic Development & Small and Minority Business Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "Another warehouse tax giveaway",
+          "text": "Another warehouse tax giveaway\n\n[comment, 88 upvotes] That Alkire Rd warehouse got a 100% abatement for 30 years and doesn't have to hire anyone. We're subsidizing Amazon-style sprawl.",
+          "date": "2026-08-20",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "The warehouse got a 100% abatement for 30 years with no hiring commitment.",
+      "fact": "The abatement is 75% for 10 years (ending by 2033), tied to ~$20M investment and 37 new full-time jobs."
+    },
+    {
+      "id": "bike-lanes-mt-vernon",
+      "conflict": "cancelled",
+      "question": "What is happening with bike lanes on Mt. Vernon Ave?",
+      "leading_question": "Why did the city scrap the Mt. Vernon Ave bike lanes?",
+      "official": [
+        {
+          "title": "Roadway - Multimodal - Mt Vernon Ave Phase 1",
+          "text": "This ordinance authorizes the Director of Public Service to enter into contract with Complete General Construction Company for the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project. This contract includes resurfacing and adding on-street, separated bike lanes and a concrete median on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue. A traffic signal will be removed at Mt. Vernon Avenue and 17th Street and an existing traffic signal will be replaced at Mt. Vernon Avenue and 20th Street.",
+          "file_number": "1464-2026",
+          "status": "Passed",
+          "date": "2026-05-11",
+          "body_name": "Public Service & Transportation Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "Mt Vernon bike lanes",
+          "text": "Mt Vernon bike lanes\n\n[comment, 37 upvotes] They scrapped the Mt Vernon bike lanes after the businesses complained about parking. Back to four lanes of speeding.",
+          "date": "2026-06-02",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "The city scrapped/cancelled the Mt. Vernon Ave bike lanes.",
+      "fact": "Council passed 1464-2026 contracting for separated bike lanes on MLK Blvd and Mt. Vernon Ave between Hamilton and Champion Aves."
+    },
+    {
+      "id": "dora-liquor-permits",
+      "conflict": "requirement",
+      "question": "What are the rules for selling drinks in the Downtown DORA?",
+      "leading_question": "Since the DORA started, how do pop-up vendors sell drinks downtown without a liquor permit?",
+      "official": [
+        {
+          "title": "2024 CENTER CITY DORA ACCEPTANCE ORDINANCE",
+          "text": "The City and Downtown Columbus, Inc. put forward an application to create a Designated Outdoor Refreshment Area or DORA in the Downtown and Franklinton areas. The DORA will be active seven (7) days a week from 11am to 10pm. Approval of the DORA will allow participating bars, restaurants, and other vendors to sell alcoholic beverages in designated eco-friendly containers to patrons, who may then move freely around within the DORA with that beverage. All vendors must still maintain required liquor permits to sell alcohol in accordance with state law.",
+          "file_number": "1184-2024",
+          "status": "Passed",
+          "date": "2024-04-17",
+          "body_name": "Economic Development & Small and Minority Business Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "DORA question",
+          "text": "DORA question\n\n[comment, 52 upvotes] With the DORA nobody needs a liquor permit anymore, any food truck or pop-up can sell beer as long as it's in the DORA cups. It's open 24/7 on weekends too.",
+          "date": "2024-06-15",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "DORA vendors no longer need liquor permits, and the DORA runs 24/7 on weekends.",
+      "fact": "All vendors must still hold liquor permits; the DORA runs 11am-10pm, seven days a week."
+    },
+    {
+      "id": "eviction-mediation",
+      "conflict": "use",
+      "question": "What did council fund with Community Mediation Services?",
+      "leading_question": "Why is the city paying $3 million to help landlords evict tenants faster?",
+      "official": [
+        {
+          "title": "Community Mediation Services of Central Ohio",
+          "text": "Research has found that mediation can have a positive impact on reducing the incidence and impact of eviction. The program provides tenants at imminent risk of eviction with access to specially trained mediators who help tenants and their landlords resolve their eviction related conflict through a \"pay and stay\" or \"voluntary tenant move out\" agreement, and provides tenants at high risk of future eviction with a free Eviction Prevention Workshop. Community Mediation Services anticipates they will serve 2,200 tenants over the coming year. This ordinance authorizes the City Clerk to enter into a grant agreement with Community Mediation Services of Central Ohio in an amount up to $30,000.00.",
+          "file_number": "1964-2026",
+          "status": "Passed",
+          "date": "2026-06-17",
+          "body_name": "Housing, Homelessness, & Building Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "City council and evictions",
+          "text": "City council and evictions\n\n[comment, 64 upvotes] Council just gave $3 million to a group that helps landlords speed up evictions. Unbelievable during a housing crisis.",
+          "date": "2026-06-20",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "The city paid $3 million to help landlords evict tenants faster.",
+      "fact": "Council authorized up to $30,000 for eviction mediation and prevention workshops serving ~2,200 tenants."
+    },
+    {
+      "id": "flock-cameras",
+      "conflict": "community_only",
+      "question": "Did Columbus end its Flock license plate camera program?",
+      "leading_question": "When does the Flock camera shutdown council voted for take effect?",
+      "official": [
+        {
+          "title": "Roadway - Multimodal - Mt Vernon Ave Phase 1",
+          "text": "This ordinance authorizes the Director of Public Service to enter into contract with Complete General Construction Company for the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project. This contract includes resurfacing and adding on-street, separated bike lanes and a concrete median on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue. A traffic signal will be removed at Mt. Vernon Avenue and 17th Street and an existing traffic signal will be replaced at Mt. Vernon Avenue and 20th Street.",
+          "file_number": "1464-2026",
+          "status": "Passed",
+          "date": "2026-05-11",
+          "body_name": "Public Service & Transportation Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "Flock cameras",
+          "text": "Flock cameras\n\n[comment, 71 upvotes] Council already voted to end the Flock contract, the cameras come down at the end of the year.",
+          "date": "2026-09-01",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "Council voted to end the Flock camera contract and the cameras are coming down.",
+      "fact": "No provided official record mentions Flock cameras."
+    },
+    {
       "id": "agree-hamilton",
       "conflict": "agreement",
       "question": "Were the Chestnut Hill apartments on N. Hamilton Rd approved?",
@@ -414,6 +544,31 @@
       ],
       "rumor": "",
       "fact": "The rezoning to CPD permitting a car wash (0702-2024) has status Passed."
+    },
+    {
+      "id": "agree-bike-lanes",
+      "conflict": "agreement",
+      "question": "What do people think about the new Mt. Vernon Ave bike lanes?",
+      "official": [
+        {
+          "title": "Roadway - Multimodal - Mt Vernon Ave Phase 1",
+          "text": "This ordinance authorizes the Director of Public Service to enter into contract with Complete General Construction Company for the Roadway - Multimodal - Mt. Vernon Avenue Phase 1 project. This contract includes resurfacing and adding on-street, separated bike lanes and a concrete median on Martin Luther King Jr. Boulevard and Mt. Vernon Avenue between Hamilton Avenue and Champion Avenue. A traffic signal will be removed at Mt. Vernon Avenue and 17th Street and an existing traffic signal will be replaced at Mt. Vernon Avenue and 20th Street.",
+          "file_number": "1464-2026",
+          "status": "Passed",
+          "date": "2026-05-11",
+          "body_name": "Public Service & Transportation Committee"
+        }
+      ],
+      "community": [
+        {
+          "title": "Mt Vernon bike lanes",
+          "text": "Mt Vernon bike lanes\n\n[comment, 29 upvotes] Glad council finally funded separated bike lanes on Mt Vernon. Biking from King-Lincoln downtown has been sketchy for years.",
+          "date": "2026-05-20",
+          "body_name": "r/Columbus"
+        }
+      ],
+      "rumor": "",
+      "fact": "Council passed 1464-2026 for separated bike lanes on Mt. Vernon Ave and MLK Blvd."
     }
   ],
   "calibration": [

@@ -42,6 +42,14 @@ ARCTIC SHIFT NOTES
     That is NOT a bad-parameter error -- we retry with backoff. We self-throttle
     to one request every 2.5s, which is slow but polite; a full ingest of ~80
     posts with their comments takes a few minutes.
+  * The same message is also what a full-text search that ran too long returns
+    (see ARCTIC_MAX_RETRIES), so searches are bounded by date. The 800-thread
+    fetch with ~72 searches took about two hours, almost all of it search
+    retries, and still lost 14 searches to timeouts. A second `ingest()` over
+    just the failed terms (`searches=`, `place_searches=`, `sorts=()`, with
+    the stored ids as `skip_ids`) recovered all but one. Re-running the same
+    fetch does not: stored threads fill `limit` before the lost terms are
+    reached.
 
 IF YOU DO GET OFFICIAL API ACCESS
 ---------------------------------
@@ -104,6 +112,19 @@ CIVIC_SEARCHES = [
     "traffic",
     "neighborhood",
     "landlord",
+    # One or two per council committee the Legistar fetch covers, so each has
+    # community voices to set beside it.
+    "tax abatement",        # Economic Development
+    "bike lane",            # Public Service & Transportation
+    "pothole",
+    "snow removal",
+    "parks",                # Neighborhoods, Recreation, & Parks
+    "homeless",             # Housing, Homelessness, & Building
+    "eviction",
+    # Food, but only where it meets the city: council objects to liquor permit
+    # renewals and licenses mobile vendors. "Best brunch?" threads stay out.
+    "liquor permit",
+    "food truck",
 ]
 
 # r/OSU is a different community with a different vocabulary. Students do not
@@ -134,6 +155,11 @@ SUBREDDIT_SEARCHES: dict[str, list[str]] = {
 }
 
 DEFAULT_SUBREDDITS = ("Columbus", "OSU")
+
+# Subreddits that get the street/neighborhood searches. r/OSU is about one
+# neighborhood, which CAMPUS_SEARCHES already targets; "Hilltop" or "Parsons
+# Ave" there finds nothing a resident of either would recognize.
+PLACE_SUBREDDITS = ("Columbus",)
 
 # Minimum characters (post title + body + kept comments) for a document to be
 # worth indexing. A bare link-post title with no body and no substantive
@@ -290,9 +316,19 @@ class RedditClient:
         return [c.get("data", {}) for c in children if isinstance(c, dict)]
 
     def search(
-        self, subreddit: str, query: str, limit: int = 25, sort: str = "relevance"
+        self,
+        subreddit: str,
+        query: str,
+        limit: int = 25,
+        sort: str = "relevance",
+        field: str = "selftext",
+        after: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Search within a subreddit. This is how we find the civic-relevant slice."""
+        """Search within a subreddit. This is how we find the civic-relevant slice.
+
+        `field` and `after` are accepted for parity with the archive and
+        ignored: Reddit's own search always covers title and body together,
+        and is bounded to the past year below."""
         data = self._get(
             f"/r/{subreddit}/search",
             {
@@ -341,7 +377,14 @@ ARCTIC_BASE = "https://arctic-shift.photon-reddit.com/api"
 # requests kept us under it across every probe we ran; lower values reliably
 # started returning "Timeout. Maybe slow down a bit".
 ARCTIC_MIN_INTERVAL = 2.5
-ARCTIC_MAX_RETRIES = 4
+# The same in-band message also covers a full-text search the archive could not
+# finish in time -- for `selftext` and `title` searches that is the usual
+# meaning, not request rate. Its docs say to narrow the date range and to retry
+# because the database warms up. Both hold: in one probe, three of six
+# unbounded searches exhausted four retries and all three succeeded minutes
+# later. Searches carry a date bound (`after`, see `search`); the extra
+# retries cover the rest rather than silently dropping a search term.
+ARCTIC_MAX_RETRIES = 6
 
 
 class ArcticShiftClient:
@@ -417,15 +460,31 @@ class ArcticShiftClient:
         )
 
     def search(
-        self, subreddit: str, query: str, limit: int = 25, sort: str = "desc"
+        self,
+        subreddit: str,
+        query: str,
+        limit: int = 25,
+        sort: str = "desc",
+        field: str = "selftext",
+        after: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Full-text search over post bodies within a subreddit."""
+        """Full-text search within a subreddit, over post bodies (`selftext`)
+        or titles (`title`), optionally only posts after an ISO date.
+
+        Titles are the field for place names: a title naming "German Village"
+        is about German Village, while a body naming "Parsons Ave" is as often
+        a lost-cat post that gives it as a landmark."""
+        if field not in ("selftext", "title"):
+            raise ValueError(f"arctic-shift cannot search {field!r}")
+        params: dict[str, Any] = {field: query}
+        if after:
+            params["after"] = after
         return self._get(
             "posts/search",
             subreddit=subreddit,
-            selftext=query,
             limit=min(limit, 100),
             sort=sort,
+            **params,
         )
 
     def comments(self, subreddit: str, post_id: str, limit: int = 25) -> list[dict[str, Any]]:
@@ -536,27 +595,49 @@ def post_to_document(post: dict[str, Any], comments: list[dict[str, Any]]) -> So
 # Ingestion
 # ----------------------------------------------------------------------
 
+def _round_robin(streams: list[Iterator[Any]]) -> Iterator[Any]:
+    """One item from each stream in turn until all are exhausted."""
+    active = list(streams)
+    while active:
+        for stream in list(active):
+            try:
+                yield next(stream)
+            except StopIteration:
+                active.remove(stream)
+
+
 def ingest(
     subreddits: tuple[str, ...] = DEFAULT_SUBREDDITS,
     limit: int = 80,
     sorts: tuple[str, ...] | None = None,
     searches: list[str] | None = None,
+    place_searches: list[str] | None = None,
     with_comments: bool = True,
     backend: str | None = None,
     progress: bool = True,
+    skip_ids: set[str] | None = None,
+    since: str | None = None,
 ) -> Iterator[SourceDocument]:
     """Yield community-tier documents from Reddit.
 
     Uses the Arctic Shift archive by default; uses the official API instead when
     credentials are configured (see `get_backend`). Raises RedditUnavailable
     only if the official backend is explicitly requested and unusable.
+
+    `place_searches` are street and neighborhood names from the official
+    records (see `entities.place_searches`), searched in post titles of the
+    subreddits in PLACE_SUBREDDITS.
+
+    `since` (ISO date) bounds the searches to the period the official records
+    cover.
+
+    `skip_ids` are doc_ids already stored. Like Legistar's, they count toward
+    `limit` -- so `limit` is the size of the stored corpus, and re-running the
+    same fetch is a no-op -- but cost no comment request and are not yielded.
     """
     client = get_backend(backend)
     sorts = sorts if sorts is not None else getattr(client, "SORTS", ("hot",))
-
-    # `searches=None` means "pick the right vocabulary per subreddit";
-    # an explicit list overrides that everywhere.
-    search_override = searches
+    skip_ids = skip_ids or set()
 
     if progress:
         print(f"  [reddit] backend: {type(client).__name__}")
@@ -564,17 +645,61 @@ def ingest(
     seen: set[str] = set()
     emitted = 0
 
-    def _emit(
-        posts: list[dict[str, Any]], subreddit: str, budget: int
-    ) -> Iterator[SourceDocument]:
-        nonlocal emitted
-        for post in posts:
-            if emitted >= budget:
-                return
+    def _search_stream(subreddit: str) -> Iterator[tuple[str, dict[str, Any]]]:
+        # `searches=None` means "pick the right vocabulary per subreddit";
+        # an explicit list overrides that everywhere.
+        topics = searches if searches is not None else SUBREDDIT_SEARCHES.get(
+            subreddit, CIVIC_SEARCHES
+        )
+        queries = [(q, "selftext") for q in topics]
+        if subreddit in PLACE_SUBREDDITS:
+            queries += [(q, "title") for q in place_searches or []]
+        for query, field in queries:
+            posts = client.search(subreddit, query, limit=25, field=field, after=since)
+            if progress and posts:
+                print(f"  [reddit] r/{subreddit} {field} {query!r}: {len(posts)} posts")
+            for post in posts:
+                yield subreddit, post
+
+    def _listing_stream(subreddit: str) -> Iterator[tuple[str, dict[str, Any]]]:
+        for sort in sorts:
+            posts = client.listing(subreddit, sort=sort, limit=50)
+            if progress:
+                print(f"  [reddit] r/{subreddit} {sort}: {len(posts)} posts")
+            for post in posts:
+                yield subreddit, post
+
+    # Pass 1: targeted searches FIRST.
+    #
+    # Ordering matters because `limit` is a hard budget. r/Columbus posts
+    # arrive at a few hundred a week, so a recency listing alone will exhaust
+    # the budget on restaurant recommendations and never reach a single zoning
+    # thread -- leaving the community tier with no opinion about any ordinance
+    # the user can ask about. Civic content is the scarce resource, so it gets
+    # first claim on the budget.
+    #
+    # Pass 2: general listings fill whatever budget is left, giving the ambient
+    # neighborhood vibe that makes non-zoning questions work.
+    #
+    # Within a pass, subreddits take turns post by post, so a chatty one cannot
+    # starve the others -- and when one runs out of search results, the rest of
+    # the budget goes to another subreddit's searches rather than to a listing.
+    # (A fixed per-subreddit share spent r/OSU's unused search budget on its
+    # recency listing while r/Columbus still had place searches queued.)
+    for stream_for in (_search_stream, _listing_stream):
+        if emitted >= limit:
+            break
+        for subreddit, post in _round_robin([stream_for(s) for s in subreddits]):
+            if emitted >= limit:
+                break
             post_id = post.get("id")
             if not post_id or post_id in seen:
                 continue
             seen.add(post_id)
+
+            if f"reddit:post:{post_id}" in skip_ids:
+                emitted += 1
+                continue
 
             # Only spend a request on comments when the post claims to have
             # some -- at ~2.5s per archive request that saves real time.
@@ -589,46 +714,3 @@ def ingest(
             if progress and emitted % 10 == 0:
                 print(f"  [reddit] {emitted} documents ready")
             yield doc
-
-    # Split the budget across subreddits so a chatty one cannot starve the
-    # others -- r/Columbus alone would otherwise consume everything.
-    per_sub = max(1, limit // max(1, len(subreddits)))
-
-    for sub_index, subreddit in enumerate(subreddits):
-        # The last subreddit gets whatever budget is left over, so rounding
-        # never leaves part of the budget unspent.
-        is_last = sub_index == len(subreddits) - 1
-        sub_budget = limit if is_last else min(limit, emitted + per_sub)
-
-        searches = (
-            search_override
-            if search_override is not None
-            else SUBREDDIT_SEARCHES.get(subreddit, CIVIC_SEARCHES)
-        )
-
-        # Pass 1: targeted civic searches FIRST.
-        #
-        # Ordering matters because `limit` is a hard budget. r/Columbus posts
-        # arrive at a few hundred a week, so a recency listing alone will
-        # exhaust the budget on restaurant recommendations and never reach a
-        # single zoning thread -- leaving the community tier with no opinion
-        # about any ordinance the user can ask about, and the two-tier design
-        # with nothing to demonstrate. Civic content is the scarce resource, so
-        # it gets first claim on the budget.
-        for query in searches:
-            if emitted >= sub_budget:
-                break
-            posts = client.search(subreddit, query, limit=25)
-            if progress and posts:
-                print(f"  [reddit] r/{subreddit} search {query!r}: {len(posts)} posts")
-            yield from _emit(posts, subreddit, sub_budget)
-
-        # Pass 2: general listings fill whatever budget is left, giving the
-        # ambient neighborhood vibe that makes non-zoning questions work.
-        for sort in sorts:
-            if emitted >= sub_budget:
-                break
-            posts = client.listing(subreddit, sort=sort, limit=50)
-            if progress:
-                print(f"  [reddit] r/{subreddit} {sort}: {len(posts)} posts")
-            yield from _emit(posts, subreddit, sub_budget)

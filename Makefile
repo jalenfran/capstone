@@ -78,7 +78,7 @@ fetch:
 	$(CITE) fetch --sources legistar --since 2024-01-01 --limit 2700
 	$(CITE) fetch --sources coldata  --since 2024-01-01 --limit 800
 	$(CITE) fetch --sources permits  --since 2024-01-01 --limit 2000
-	$(CITE) fetch --sources reddit   --subreddits Columbus OSU --limit 160
+	$(CITE) fetch --sources reddit   --subreddits Columbus OSU --limit 800
 
 # The whole corpus compresses to ~4 MB, so the 2.5-hour fetch is a one-person
 # job: whoever runs it exports a snapshot and everyone else imports it.
@@ -128,7 +128,7 @@ corpus-import:
 	@echo "Next: make index"
 
 fetch-reddit:
-	$(CITE) fetch --sources reddit --subreddits Columbus OSU --limit 160
+	$(CITE) fetch --sources reddit --subreddits Columbus OSU --limit 800
 
 # Indexing is local and deterministic -- seconds, and no network at all. This is
 # what you re-run after changing chunking, the embedder, or the ES mapping.
