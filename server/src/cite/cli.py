@@ -37,7 +37,7 @@ from .esindex import (
 )
 from .llm import get_llm
 from .rag import answer_question
-from .sources import coldata, legistar, permits, reddit
+from .sources import coldata, entities, legistar, permits, reddit
 from .store import RawStore
 
 
@@ -62,7 +62,8 @@ def _document_stream(source: str, args: argparse.Namespace, known: set[str] | No
     """Yield SourceDocuments for one named source, straight from the network.
 
     `known` doc_ids are skipped by sources that can do so before fetching
-    (Legistar, where each document costs three requests).
+    (Legistar, where each document costs three requests; Reddit, where it
+    costs a comment request).
     """
     year = int(args.since[:4]) if args.since[:4].isdigit() else 2024
     if source == "legistar":
@@ -72,7 +73,20 @@ def _document_stream(source: str, args: argparse.Namespace, known: set[str] | No
     elif source == "permits":
         yield from permits.ingest(since_year=year, limit=args.limit)
     elif source == "reddit":
-        yield from reddit.ingest(subreddits=tuple(args.subreddits), limit=args.limit)
+        # Steer the fetch toward the places the official records describe.
+        # Empty until an official source has been fetched, which is fine:
+        # the topic searches still run.
+        official = RawStore(args.raw_dir).load_all(["legistar", "permits", "coldata"])
+        places = entities.place_searches(official)
+        if places:
+            print(f"  [reddit] {len(places)} place searches from the official records")
+        yield from reddit.ingest(
+            subreddits=tuple(args.subreddits),
+            limit=args.limit,
+            place_searches=places,
+            skip_ids=known,
+            since=args.since,
+        )
     else:
         raise ValueError(f"unknown source: {source}")
 
@@ -268,6 +282,13 @@ def cmd_eval_set(args: argparse.Namespace) -> int:
         return 1
 
     path = Path(args.out or DEFAULT_QUESTIONS_PATH)
+    if args.handwritten_only:
+        from .eval import refresh_handwritten
+
+        refresh_handwritten(es, args.index, path=path)
+        print(f"\nRe-resolved handwritten ground truth -> {path}")
+        return 0
+
     paraphrase = None
     if args.paraphrase_model:
         from .llm import OllamaLLM
@@ -576,6 +597,11 @@ def main(argv: list[str] | None = None) -> int:
         "--paraphrase-model", help="Ollama model that writes the paraphrase questions (optional)"
     )
     p_eval_set.add_argument("--paraphrase-per-stratum", type=int, default=4)
+    p_eval_set.add_argument(
+        "--handwritten-only", action="store_true",
+        help="only re-resolve the handwritten questions' ground truth (after a corpus "
+             "change), keeping the generated and paraphrase questions as they are",
+    )
     p_eval_set.set_defaults(func=cmd_eval_set)
 
     p_eval = sub.add_parser("eval", help="score retrieval: bm25 vs knn vs hybrid")
