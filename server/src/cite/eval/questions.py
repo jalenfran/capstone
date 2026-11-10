@@ -67,7 +67,11 @@ _FROM_TO_RE = re.compile(
 # made the metric lie: "what parking variances has council granted?" has
 # hundreds of correct answers, so retrieval returned a perfectly good parking
 # variance and scored it as a miss.
-BROAD_GROUND_TRUTH_CAP = 500
+#
+# 500 was itself too low once the liquor source landed: "liquor permit" matches
+# 584 documents, and the cap kept 500 liquor notices and dropped every Reddit
+# thread, so Voice@5 fell for a reason that had nothing to do with retrieval.
+BROAD_GROUND_TRUTH_CAP = 1000
 
 # (question, type, phrases -- a document matching any of them is relevant).
 # A phrase may itself be a list, meaning ALL of those phrases must match.
@@ -107,6 +111,24 @@ HANDWRITTEN: list[tuple[str, str, list[str | list[str]]]] = [
     ("What is it like living in Italian Village?", "community", ["Italian Village"]),
     ("What are people saying about Parsons Avenue?", "community", ["Parsons Ave", "Parsons Avenue"]),
     ("Is Milo-Grogan changing?", "community", ["Milo-Grogan"]),
+    # --- added with the liquor, food facility, and area commission sources.
+    # Some are worded the way residents talk, not the way the records do:
+    # "until 2:30 in the morning" for D-3A, "liquor license" for permit. ---
+    ("Which liquor permits has City Council objected to?", "liquor",
+     ["object to the renewal of liquor permit", "objection to the renewal of liquor permit"]),
+    ("Who applied for a liquor permit on North High Street?", "liquor",
+     [["Liquor permit application", "N High St"]]),
+    ("Which places applied to serve alcohol until 2:30 in the morning?", "liquor", ["D-3A"]),
+    ("Did Icon Jazz Lounge apply for a liquor license?", "liquor", ["Icon Jazz Lounge"]),
+    ("Where are the licensed food trucks based?", "food_facility", ["mobile food vendor"]),
+    ("Are any restaurants under enforcement by the health department?", "food_facility",
+     ["Under Enforcement"]),
+    ("Is Mama Mimi's on Henderson Road licensed by the health department?", "food_facility",
+     ["MAMA MIMI'S"]),
+    ("When does the University Area Commission meet?", "commission",
+     [["University Area Commission", "It meets"]]),
+    ("Who is the zoning chair for the Near East Area Commission?", "commission",
+     [["Near East Area Commission", "Zoning committee chair"]]),
 ]
 
 
