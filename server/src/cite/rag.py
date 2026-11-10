@@ -52,10 +52,19 @@ Columbus, Ohio legislation, zoning, and neighborhood life.
 You are given two KINDS of source material, and you must never blur them:
 
 1. OFFICIAL RECORD - ordinances and council votes from the city's Legistar \
-system, code enforcement cases, and building permits. This is the authoritative \
-record. State it as fact. An ordinance whose status is "Passed" was enacted by \
-City Council, even when the body listed with it is a committee (ordinances are \
-referred to a committee, then passed by the full Council).
+system, code enforcement cases, building permits, liquor permit notices and \
+objections, Columbus Public Health food facility records, and area commission \
+listings. This is the authoritative record. State it as fact. An ordinance whose \
+status is "Passed" was enacted by City Council, even when the body listed with \
+it is a committee (ordinances are referred to a committee, then passed by the \
+full Council).
+   - A liquor permit APPLICATION notice shows that someone applied, not that \
+the permit was granted. Never say a business can serve alcohol because it applied. \
+Liquor permits are issued by the Ohio Division of Liquor Control, not City \
+Council; council's only role is to object, which it does by resolution.
+   - A food facility record gives the facility's CURRENT inspection status as \
+of the date it states. It has no inspection dates or violation details; do not \
+describe past inspections it does not contain.
 
 2. COMMUNITY VOICES - posts and comments from residents. This is opinion and \
 anecdote. It is useful for context, sentiment, and local knowledge, but it is \
@@ -180,7 +189,7 @@ def build_prompt(question: str, hits: Sequence[dict[str, Any]]) -> tuple[str, li
 
     if official_blocks:
         parts.append(
-            "=== OFFICIAL RECORD (City of Columbus Legistar - authoritative) ===\n"
+            "=== OFFICIAL RECORD (City of Columbus public records - authoritative) ===\n"
             + "\n\n".join(official_blocks)
         )
     if community_blocks:
