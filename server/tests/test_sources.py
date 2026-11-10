@@ -299,3 +299,212 @@ def test_permit_without_an_address_is_skipped():
     from cite.sources.permits import permit_to_document
 
     assert permit_to_document(dict(PERMIT, SITE_ADDRESS="")) is None
+
+
+# A real (trimmed) clerk Communication: one matter, several permit notices.
+COMMUNICATION = {
+    "MatterId": 128866,
+    "MatterFile": "C0001-2024",
+    "MatterTypeName": "Communication",
+    "MatterIntroDate": "2024-01-03T00:00:00",
+    "MatterTitle": (
+        "THE FOLLOWING COMMUNICATIONS WERE RECEIVED BY THE CITY CLERK'S OFFICE AS OF "
+        "WEDNESDAY JANUARY 3, 2024 \r\n\r\n"
+        "New Type: D5\r\nTo: Andon Enterprises LLC\r\nDBA Andons Pub\r\n"
+        "5815 Karric Square Dr & Patio\r\nColumbus, OH 43016\r\nPermit #: 0197974\r\n\r\n"
+        "New Type: D-3A, D-3\r\nTo: INTERNATIONAL DELICIOUS KITCHEN LLC\r\n"
+        "International Delicious Kitchen LLC\r\n5763 Karl Rd\r\nColumbus, OH 43229\r\n"
+        "Permit: 04147913-2\r\n\r\n"
+        "Transfer Type: C2 C1\r\nTo: Akram Express Inc\r\n436 North Champion Ave\r\n"
+        "Columbus, OH 43203\r\nFrom: Wahbi Express Inc\r\n436 N Champion Ave\r\n"
+        "Columbus, OH 43203\r\nPermit: 100077761\r\n\r\n"
+        "New Type: D3\r\nTo: Justins Cajun Creole LLC\r\nDBA Da Levee\r\nUnit C & Patio Only\r\n"
+        "765 N High St\r\nColumbus, OH 43215\r\nPermit #: 4416950\r\n\r\n\r\n"
+        "Advertise Date: 1/13/2024\r\nAgenda Date:  1/08/2024\r\nReturn Date: 1/18/2024"
+    ),
+}
+
+
+def test_communication_splits_into_one_document_per_notice():
+    from cite.sources.liquor import communication_to_documents
+
+    docs = communication_to_documents(COMMUNICATION)
+    assert [d.file_number for d in docs] == ["0197974", "04147913-2", "100077761", "4416950"]
+    assert len({d.doc_id for d in docs}) == 4
+    assert all(d.tier == "official" and d.source == "liquor" for d in docs)
+    # The batch trailer is not part of the last notice.
+    assert "Advertise" not in docs[-1].text
+
+
+def test_liquor_notice_renders_holder_dba_and_classes():
+    from cite.sources.liquor import communication_to_documents
+
+    pub = communication_to_documents(COMMUNICATION)[0]
+    assert pub.title == "Liquor permit application (new D-5): Andons Pub, 5815 Karric Square Dr & Patio (43016)"
+    assert "Andon Enterprises LLC, doing business as Andons Pub," in pub.text
+    assert "D-5 (spirits, beer and wine" in pub.text
+    assert "January 3, 2024" in pub.text and "C0001-2024" in pub.text
+    assert pub.attributes == {"liquor_action": "application", "application_type": "new", "zip": "43016"}
+    assert "128866" in pub.url
+
+
+def test_liquor_notice_never_reads_as_a_granted_permit():
+    """An application is not a decision; the text must not let the model say otherwise."""
+    from cite.sources.liquor import communication_to_documents
+
+    for doc in communication_to_documents(COMMUNICATION):
+        assert "not a record that the permit was granted" in doc.text
+
+
+def test_liquor_notice_edge_formats():
+    from cite.sources.liquor import communication_to_documents
+
+    _, kitchen, transfer, levee = communication_to_documents(COMMUNICATION)
+    # "D-3A, D-3" normalizes; a repeated name line in another case is dropped.
+    assert "(new D-3A D-3)" in kitchen.title
+    assert "INTERNATIONAL DELICIOUS KITCHEN LLC at 5763 Karl Rd" in kitchen.text
+    # "From:" becomes the previous holder, not part of the new one's address.
+    assert "Transferred from Wahbi Express Inc at 436 N Champion Ave." in transfer.text
+    assert transfer.extra["address"] == "436 North Champion Ave"
+    # A unit line belongs to the premises, not the business name.
+    assert levee.extra["address"] == "Unit C & Patio Only, 765 N High St"
+
+
+def test_permit_classes_normalize():
+    from cite.sources.liquor import normalize_classes
+
+    assert normalize_classes("D1 D2 D3 D3A D6") == ["D-1", "D-2", "D-3", "D-3A", "D-6"]
+    assert normalize_classes("D-2, D-2X, D-3") == ["D-2", "D-2X", "D-3"]
+    assert normalize_classes("C2 C1 C2") == ["C-2", "C-1"]
+
+
+def test_objection_resolution_is_titled_by_business_and_tagged():
+    from cite.sources.liquor import objection_to_document
+
+    matter = {
+        "MatterId": 132274,
+        "MatterFile": "0277X-2024",
+        "MatterName": "Liquor Objection",
+        "MatterTitle": (
+            "To object to the renewal of liquor permit number 1551069 held by Club Priority "
+            "Group LLC, doing business as Avalon, located at 205 N. Fifth St, Columbus, Ohio "
+            "43215 and to declare an emergency."
+        ),
+        "MatterBodyName": "Public Safety & Criminal Justice Committee",
+        "MatterIntroDate": "2024-12-02T00:00:00",
+    }
+    doc = objection_to_document(matter, "", [])
+    assert doc is not None
+    assert doc.source == "liquor"
+    assert doc.title == "Liquor permit objection: Avalon, 205 N. Fifth St"
+    assert doc.attributes["liquor_action"] == "objection"
+    assert doc.attributes["zip"] == "43215"
+
+    withdrawn = objection_to_document(
+        dict(matter, MatterTitle="To withdraw the objection " + matter["MatterTitle"][3:]), "", []
+    )
+    assert withdrawn.attributes["liquor_action"] == "objection_withdrawn"
+    assert withdrawn.title.startswith("Liquor permit objection withdrawn: Avalon")
+
+
+FACILITY = {
+    "RECORD_ID": "PR0000014",
+    "PERMIT_ID": "PT0000014",
+    "FACILITY_NAME": "MAMA MIMI'S TAKE-N-BAKE PIZZA",
+    "SITE_ADDRESS": "2092 W HENDERSON RD ",
+    "ZIP": "43220",
+    "BUS_TYPE_DESCR": "RESTAURANT",
+    "RISK_LEVEL": "COMMERCIAL RISK LEVEL 3 < 25,000 SQ. FT.",
+    "PERMIT_TO_DATE": 1803877200000,
+    "STATUS_DESCRIP": "Standards Met",
+    "WEB_LINK": "http://www.decadeonline.com/insp.phtml?agency=COL&record_id=PR0000014",
+}
+
+
+def test_food_facility_renders_status_as_of_the_fetch():
+    from cite.sources.inspections import facility_to_document
+
+    doc = facility_to_document(FACILITY, as_of="2026-11-08")
+    assert doc is not None
+    assert doc.tier == "official" and doc.source == "inspections"
+    assert doc.title == "Food facility: MAMA MIMI'S TAKE-N-BAKE PIZZA, 2092 W HENDERSON RD (43220)"
+    assert "Inspection status as of 2026-11-08: Standards Met" in doc.text
+    assert "risk level 3" in doc.text
+    assert "valid through 2027-03-01" in doc.text
+    assert doc.attributes == {"business_type": "restaurant", "zip": "43220"}
+    # A standing license, not an event: it must not match "what happened in March?".
+    assert doc.date is None
+
+
+def test_food_facility_links_to_the_current_report_host():
+    from cite.sources.inspections import facility_to_document
+
+    doc = facility_to_document(FACILITY, as_of="2026-11-08")
+    assert doc.url == "https://pressagent.envisionconnect.com/insp.phtml?agency=COL&record_id=PR0000014"
+
+
+def test_food_facility_never_requests_licensee_or_phone():
+    from cite.sources.inspections import OUT_FIELDS
+
+    assert "BUSINESS_NAME" not in OUT_FIELDS and "PHONE" not in OUT_FIELDS
+
+
+def test_food_truck_is_based_at_not_located_at():
+    from cite.sources.inspections import facility_to_document
+
+    doc = facility_to_document(dict(FACILITY, BUS_TYPE_DESCR="MOBILE"), as_of="2026-11-08")
+    assert "mobile food vendor (food truck or cart) based at 2092 W HENDERSON RD" in doc.text
+
+
+def test_unknown_status_is_stated_without_a_made_up_meaning():
+    from cite.sources.inspections import facility_to_document
+
+    doc = facility_to_document(dict(FACILITY, STATUS_DESCRIP="Under Enforcement"), as_of="2026-11-08")
+    assert "Inspection status as of 2026-11-08: Under Enforcement." in doc.text
+    assert "green sign" not in doc.text
+
+
+COMMISSION = {
+    "OBJECTID": 11,
+    "AREA_NAME": "University Area Commission",
+    "MTG_TIME": "6:30 pm, 3rd Wednesday of each month",
+    "MTG_PLACE": "Northwood & High Building",
+    "MTG_LSN": "2231 N High St",
+    "MTG_CSZ": "Columbus, OH 43201",
+    "LIAISON_NAME": "A City Employee",
+    "LIAISON_EMAIL": "liaison@columbus.gov",
+    "LIAISON_PHONE": "614-555-0100",
+    "ACC_NAME": "A Volunteer Chair",
+    "ACC_EMAIL": "volunteer@gmail.com",
+    "ACC_PHONE": "614-555-0199",
+    "ACZC_NAME": "A Zoning Chair",
+    "LAST_EDIT_DATE": 1715212800000,
+}
+
+
+def test_area_commission_renders_meeting_and_officers():
+    from cite.sources.commissions import commission_to_document
+
+    doc = commission_to_document(COMMISSION)
+    assert doc is not None
+    assert doc.title == "Area commission: University Area Commission"
+    assert "meets 6:30 pm, 3rd Wednesday of each month at Northwood & High Building, 2231 N High St" in doc.text
+    assert "Zoning committee chair: A Zoning Chair." in doc.text
+    assert "liaison@columbus.gov" in doc.text
+    assert doc.date is None
+
+
+def test_area_commission_never_indexes_volunteer_contacts():
+    from cite.sources.commissions import OUT_FIELDS, commission_to_document
+
+    assert not {"ACC_EMAIL", "ACC_PHONE", "ACZC_EMAIL", "ACZC_PHONE"} & set(OUT_FIELDS)
+    # Even if a row carried them, they would not be rendered.
+    text = str(commission_to_document(COMMISSION).to_dict())
+    assert "gmail" not in text and "555-0199" not in text
+
+
+def test_food_facility_not_meeting_standards_says_so_in_the_title():
+    from cite.sources.inspections import facility_to_document
+
+    doc = facility_to_document(dict(FACILITY, STATUS_DESCRIP="Under Enforcement"), as_of="2026-11-08")
+    assert doc.title.startswith("Food facility under enforcement: MAMA MIMI'S")
