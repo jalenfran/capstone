@@ -119,6 +119,7 @@ class LegistarClient:
         since: str = "2024-01-01",
         body_name: str | None = None,
         limit: int = 200,
+        extra_filter: str | None = None,
     ) -> list[dict[str, Any]]:
         """List matters introduced on/after `since`, newest first.
 
@@ -126,12 +127,18 @@ class LegistarClient:
         caps a page at 1000 rows, so larger limits are paged with `$skip`.
         Newest first means a capped fetch keeps the most recent legislation
         rather than whatever the API happens to return first (oldest MatterId).
+
+        `extra_filter` is a fixed OData clause ANDed on, e.g.
+        "MatterTypeName eq 'Communication'". Callers pass constants only --
+        user input never reaches it.
         """
         filters = [f"MatterIntroDate gt datetime'{since}'"]
         if body_name:
             # Escape single quotes per OData rules ('' is a literal quote).
             safe = body_name.replace("'", "''")
             filters.append(f"MatterBodyName eq '{safe}'")
+        if extra_filter:
+            filters.append(extra_filter)
 
         matters: list[dict[str, Any]] = []
         while len(matters) < limit:

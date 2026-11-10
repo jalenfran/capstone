@@ -78,6 +78,9 @@ fetch:
 	$(CITE) fetch --sources legistar --since 2024-01-01 --limit 2700
 	$(CITE) fetch --sources coldata  --since 2024-01-01 --limit 800
 	$(CITE) fetch --sources permits  --since 2024-01-01 --limit 2000
+	$(CITE) fetch --sources liquor   --since 2024-01-01 --limit 2000
+	$(CITE) fetch --sources inspections --limit 5000
+	$(CITE) fetch --sources commissions
 	$(CITE) fetch --sources reddit   --subreddits Columbus OSU --limit 800
 
 # The whole corpus compresses to ~4 MB, so the 2.5-hour fetch is a one-person
