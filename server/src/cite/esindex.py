@@ -50,6 +50,7 @@ from .chunking import Chunk
 from .config import settings
 from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
 from .query import (
+    address_candidates,
     date_range_has_documents,
     exact_address_matches,
     exact_identifier_matches,
@@ -71,6 +72,14 @@ DEFAULT_INDEX = settings.index
 RRF_K = 60
 
 TIERS = ("official", "community")
+
+# Sources whose every record is about one premises and nothing else: a food
+# facility, a liquor permit, an area commission listing. When a question names
+# a street address, these are only relevant AT that address. Two sentences of
+# "<name> at 819 MOHAWK ST" sit very close to "what's going on at 910 mohawk
+# street?" in embedding space, so without this they took up to five of the
+# top-5 slots on address questions about other records.
+PREMISES_SOURCES = frozenset({"inspections", "liquor", "commissions"})
 
 # Fraction of the k result slots reserved for community posts. At the default
 # k=6 this is 2 community and 4 official.
@@ -519,6 +528,10 @@ def _fused_ranking(
     if pin_identifiers:
         exact = exact_identifier_matches(es, index, query, filters)
         exact += exact_address_matches(es, index, query, filters)
+        if address_candidates(query):
+            # The pin is the only way a premises record answers an address
+            # question; a fused hit from one is at some other address.
+            results = [h for h in results if h["_source"].get("source") not in PREMISES_SOURCES]
         if exact:
             # Several records can share an address (an annexation, its
             # acceptance, the rezoning). Pinning decides they go first; the
