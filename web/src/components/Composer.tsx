@@ -40,7 +40,7 @@ export function Composer({
       className={cn(
         "flex items-end gap-2 rounded-lg border bg-surface p-2",
         "border-line transition-colors duration-100",
-        "focus-within:border-line-strong",
+        "focus-within:border-accent",
         disabled && "opacity-50",
       )}
     >
@@ -61,8 +61,7 @@ export function Composer({
         aria-label="Your question"
         className={cn(
           "min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5",
-          "text-sm leading-relaxed text-text placeholder:text-subtle",
-          "outline-none",
+          "text-base leading-relaxed text-text placeholder:text-subtle",
         )}
       />
 
