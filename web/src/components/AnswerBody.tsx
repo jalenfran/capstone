@@ -44,14 +44,17 @@ function Inline({ text, onCite }: { text: string; onCite?: () => void }) {
                 // first, then scroll once it has become visible.
                 onCite?.();
                 requestAnimationFrame(() =>
-                  document
-                    .getElementById(`citation-${n}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                  document.getElementById(`citation-${n}`)?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "auto"
+                    : "smooth",
+                  block: "center",
+                }),
                 );
               }}
               className={cn(
-                "tabular mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center",
-                "rounded-[3px] bg-accent-dim px-1 align-baseline text-[10px] font-medium",
+                "tabular mx-0.5 inline-flex h-6 min-w-6 items-center justify-center",
+                "rounded-[3px] bg-accent-dim px-1 align-middle text-[13px] font-medium",
                 "text-accent transition-colors hover:bg-accent hover:text-bg",
               )}
               aria-label={`Jump to source ${n}`}
@@ -77,7 +80,7 @@ export function AnswerBody({ text, streaming, onCite }: AnswerBodyProps) {
   const blocks = useMemo(() => text.split(/\n{2,}/).filter((b) => b.trim()), [text]);
 
   return (
-    <div className="space-y-4 text-[14px] leading-[1.7] text-muted">
+    <div className="reading max-w-[66ch] space-y-4">
       {blocks.map((block, blockIndex) => {
         const lines = block.split("\n");
         const isList = lines.every((l) => /^\s*[-*]\s+/.test(l));
@@ -88,7 +91,7 @@ export function AnswerBody({ text, streaming, onCite }: AnswerBodyProps) {
             <ul key={blockIndex} className="space-y-2">
               {lines.map((line, i) => (
                 <li key={i} className="flex gap-2.5">
-                  <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-line-strong" />
+                  <span aria-hidden className="mt-[0.65em] h-1.5 w-1.5 shrink-0 rounded-full bg-muted" />
                   <span>
                     <Inline text={line.replace(/^\s*[-*]\s+/, "")} onCite={onCite} />
                   </span>

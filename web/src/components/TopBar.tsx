@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { IndexStatus } from "@/types";
 
 const ICON_BUTTON = cn(
-  "relative flex h-9 w-9 items-center justify-center rounded-md text-muted",
+  "relative flex h-11 w-11 items-center justify-center rounded-md text-muted",
   "transition-colors hover:bg-raised hover:text-text",
 );
 
@@ -30,10 +30,10 @@ export function TopBar({ status, loading, onOpenFilters, onOpenSources, sourceCo
           <SlidersHorizontal className="h-4 w-4" />
         </button>
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-text">
+          <span className="truncate font-serif text-[17px] font-medium tracking-[-0.01em] text-text">
             Cite Columbus
           </span>
-          <span className="label-micro hidden text-subtle sm:inline">Civic search</span>
+          <span className="hidden text-[13px] text-muted sm:inline">Civic search</span>
         </div>
       </div>
 
@@ -48,7 +48,7 @@ export function TopBar({ status, loading, onOpenFilters, onOpenSources, sourceCo
         >
           <BookOpen className="h-4 w-4" />
           {sourceCount > 0 && (
-            <span className="tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium text-bg">
+            <span className="tabular absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-medium text-bg">
               {sourceCount}
             </span>
           )}
