@@ -214,3 +214,29 @@ def test_wants_recency(query, expected):
     from cite.query import wants_recency
 
     assert wants_recency(query) is expected
+
+
+# ----------------------------------------------------------------------
+# Addresses: filler words are not street names
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        # "the 1000 block of Parsons Avenue" is how residents talk about a
+        # stretch of street. Parsed as an address it became "1000 block of
+        # parsons", and -- because hybrid_search drops premises sources
+        # whenever a question names an address -- it took every liquor permit,
+        # food facility and area commission out of the results with it.
+        ("What happened to the 1000 block of Parsons Avenue?", []),
+        ("Any code violations in the 800 block of mohawk st?", []),
+        # Real addresses are unaffected, including the awkward shapes.
+        ("did the city approve something at 2405 mccutcheon road?", ["2405 mccutcheon"]),
+        ("1479 N High St and 66 thurman ave", ["1479 high", "66 thurman"]),
+        ("permits at 1234 e main street", ["1234 main"]),
+    ],
+)
+def test_address_candidates_ignores_filler_words(query, expected):
+    from cite.query import address_candidates
+
+    assert address_candidates(query) == expected
