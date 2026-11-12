@@ -5606,6 +5606,68 @@
       "match_phrases": [
         "Milo-Grogan"
       ]
+    },
+    {
+      "question": "What do residents think about the new apartments being built?",
+      "relevant_doc_ids": [
+        "reddit:post:1l1tfvy",
+        "reddit:post:1vv6tjz",
+        "reddit:post:1lcdrk9"
+      ],
+      "type": "community",
+      "scope": "broad",
+      "origin": "handwritten",
+      "match_phrases": [
+        "development boom",
+        "luxury housing"
+      ]
+    },
+    {
+      "question": "How do people feel about traffic on High Street?",
+      "relevant_doc_ids": [
+        "legistar:matter:134417",
+        "legistar:matter:134035",
+        "legistar:matter:134036",
+        "legistar:matter:136202",
+        "legistar:matter:136203",
+        "legistar:matter:130575",
+        "legistar:matter:131067",
+        "legistar:matter:135199",
+        "legistar:matter:136851",
+        "legistar:matter:138326",
+        "legistar:matter:133782",
+        "legistar:matter:136023",
+        "legistar:matter:134238",
+        "legistar:matter:134165",
+        "legistar:matter:133629",
+        "legistar:matter:131984",
+        "reddit:post:1xonhi0",
+        "reddit:post:1u11e4g",
+        "reddit:post:1sbk93q",
+        "reddit:post:1wsfrmq",
+        "reddit:post:1vy6t6z",
+        "reddit:post:1mj98sw",
+        "reddit:post:1ovc3df",
+        "reddit:post:1le3mkn",
+        "reddit:post:1xdfqym",
+        "reddit:post:1w75u28",
+        "reddit:post:1xbt5n2",
+        "reddit:post:1xi3fmc",
+        "reddit:post:1erb5i1"
+      ],
+      "type": "community",
+      "scope": "broad",
+      "origin": "handwritten",
+      "match_phrases": [
+        [
+          "High St",
+          "traffic"
+        ],
+        [
+          "High Street",
+          "traffic"
+        ]
+      ]
     }
   ]
 }

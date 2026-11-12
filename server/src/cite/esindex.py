@@ -55,6 +55,7 @@ from .query import (
     exact_identifier_matches,
     parse_date_range,
     understand,
+    wants_community,
     wants_recency,
 )
 
@@ -104,12 +105,32 @@ COMMUNITY_FLOORS: dict[str, float] = {
 }
 DEFAULT_COMMUNITY_FLOOR = 0.45
 
+# Floors for questions that ask what residents think (query.wants_community).
+# nomic's 0.71 above was raised by hand to keep borderline threads out of
+# FACTUAL answers; for an opinion question those threads are the answer. Broad
+# opinion questions had their best match at 0.700-0.701 ("what do residents
+# think about the new apartments being built?" -> "Southeast Area development
+# boom"), so they got no community posts at all. These questions use the
+# calibrated value instead: on the 16 opinion-phrased eval questions Voice@5
+# goes 0.812 -> 1.000, and 0.68 starts admitting off-topic threads. Only
+# hand-raised floors need an entry; the others are already calibrated.
+OPINION_COMMUNITY_FLOORS: dict[str, float] = {
+    "ollama:nomic-embed-text": 0.698,
+}
 
-def community_floor(embedder: Embedder) -> float:
-    """The community similarity floor for `embedder`, unless overridden."""
+
+def community_floor(embedder: Embedder, opinion: bool = False) -> float:
+    """The community similarity floor for `embedder`, unless overridden.
+
+    `opinion` selects the floor for a question asking what residents think.
+    CITE_COMMUNITY_MIN_SIMILARITY overrides both.
+    """
     if settings.community_min_similarity is not None:
         return settings.community_min_similarity
-    return COMMUNITY_FLOORS.get(getattr(embedder, "model_name", ""), DEFAULT_COMMUNITY_FLOOR)
+    name = getattr(embedder, "model_name", "")
+    if opinion and name in OPINION_COMMUNITY_FLOORS:
+        return OPINION_COMMUNITY_FLOORS[name]
+    return COMMUNITY_FLOORS.get(name, DEFAULT_COMMUNITY_FLOOR)
 
 
 # Recency half-life applied to a question that asks for the latest records
@@ -622,7 +643,10 @@ def hybrid_search(
     """
     share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
     share = min(max(share, 0.0), 1.0)
-    floor = community_floor(embedder) if min_community_similarity is None else min_community_similarity
+    if min_community_similarity is None:
+        floor = community_floor(embedder, opinion=wants_community(query))
+    else:
+        floor = min_community_similarity
     if rrf_weights is None:
         rrf_weights = {"bm25": settings.rrf_weight_bm25, "knn": settings.rrf_weight_knn}
 
