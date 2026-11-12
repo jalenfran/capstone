@@ -129,6 +129,13 @@ HANDWRITTEN: list[tuple[str, str, list[str | list[str]]]] = [
      [["University Area Commission", "It meets"]]),
     ("Who is the zoning chair for the Near East Area Commission?", "commission",
      [["Near East Area Commission", "Zoning committee chair"]]),
+    # --- broad opinion questions: no named topic or place, the way most residents
+    # ask. Every row above names one, so none of them caught that the 0.71 floor
+    # left these with zero community posts (best matches at 0.700-0.701) ---
+    ("What do residents think about the new apartments being built?", "community",
+     ["development boom", "luxury housing"]),
+    ("How do people feel about traffic on High Street?", "community",
+     [["High St", "traffic"], ["High Street", "traffic"]]),
 ]
 
 
