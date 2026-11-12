@@ -1,7 +1,8 @@
 # 🏛️ Cite Columbus
 
 Ask a plain-English question about the City of Columbus, Ohio — zoning, city
-council decisions, code enforcement, or what the neighborhood thinks — and get a
+council decisions, code enforcement, liquor permits, restaurant inspections, or
+what the neighborhood thinks — and get a
 plain-English answer with a citation to the actual public record.
 
 > **"What parking variances has council granted?"**
@@ -25,8 +26,8 @@ Built for **CSE 5914 Knowledge Based Systems**.
    record *and* what residents say, and never lets the second quietly contradict
    the first. See [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
 3. **Retrieval quality is measured, not asserted.** `make eval` scores it on
-   135 questions, including ones paraphrased the way residents ask them:
-   Recall@5 of **0.926**, versus 0.852 keyword-only, and a relevant resident
+   144 questions, including ones paraphrased the way residents ask them:
+   Recall@5 of **0.924**, versus 0.854 keyword-only, and a relevant resident
    thread in the top 5 for **90%** of "what do people think" questions. `make eval-leak` measures
    how often the language model states a rumor as fact.
 4. **Sources appear before the answer does.** Retrieval takes ~70ms; local
@@ -136,9 +137,12 @@ and no-Ollama setups, rebuild with `make reindex`.
 | **Legistar** — ordinances from five council committees | `official` | None | Full ordinance text, status, dates, and the action history: who moved it, how the vote went, when the mayor signed |
 | **Columbus Open Data** — code enforcement | `official` | None | Complaints and inspections by street address |
 | **Columbus Open Data** — building permits | `official` | None | New apartment and commercial buildings and demolitions: units, square feet, value, contractor |
+| **Legistar** — liquor permits | `official` | None | Every new, transferred, or re-owned liquor permit application the state notified council of, one record per application, and council's objections to permit renewals with the vote |
+| **Columbus Public Health** — food facilities | `official` | None | ~3,900 restaurants, bars, groceries, carryouts, and food trucks: type, risk level, and current inspection status (not inspection history; see [§16](docs/DESIGN.md#16-restaurants-liquor-permits-and-area-commissions)) |
+| **Columbus Open Data** — area commissions | `official` | None | When each of the 21 area commissions meets, where, and who chairs it and its zoning committee |
 | **r/Columbus + r/OSU** | `community` | None | What residents and students actually say |
 
-Roughly **30,000 passages** from 5,200 documents covering 2024–2026 after a full ingest.
+Roughly **38,000 passages** from 10,600 documents covering 2024–2026 after a full ingest.
 
 ### Replicating this on another machine
 
@@ -318,7 +322,7 @@ either half.
 ## Quality
 
 ```bash
-make test    # 114 tests
+make test    # 267 tests
 make lint    # ruff + tsc + oxlint (warnings fail)
 make eval    # retrieval metrics
 ```
@@ -341,19 +345,21 @@ the tool rather than living as loose scripts.
 
 | mode | Recall@5 | MRR | BroadP@5 |
 |---|---|---|---|
-| bm25 only | 0.852 | 0.767 | 0.627 |
-| knn only | 0.904 | 0.776 | 0.769 |
-| **hybrid** | **0.926** | **0.829** | **0.785** |
+| bm25 only | 0.854 | 0.775 | 0.590 |
+| knn only | 0.917 | 0.792 | 0.744 |
+| **hybrid** | **0.924** | **0.830** | **0.748** |
 
-*(135 questions over 33,307 chunks.)* `Voice@5`, the share of community
+*(144 questions over 38,030 chunks.)* `Voice@5`, the share of community
 questions with a relevant Reddit thread in the top 5, is 0.905; it was 0.550
 before the Reddit corpus was steered toward the places the records name
 ([§15](docs/DESIGN.md#15-steering-reddit-toward-the-official-records)). The old 53-question set had every category
 at 1.000, which meant it could no longer tell the modes apart. The current set
 adds addresses typed the way residents type them, building-permit lookups,
 questions paraphrased by a local LLM that is forbidden from reusing the record's
-wording, and date questions ("what was rezoned in March 2025?"). Paraphrases
-are the weakest category (0.625) and the honest next target. See
+wording, and date questions ("what was rezoned in March 2025?"). Liquor permit,
+food facility, and area commission questions score 1.000 recall
+([§16](docs/DESIGN.md#16-restaurants-liquor-permits-and-area-commissions)).
+Paraphrases are the weakest category (0.583) and the honest next target. See
 [docs/DESIGN.md §2g–2h](docs/DESIGN.md).
 
 `cite eval --no-filters`, `--no-pin` and `--no-recency` switch individual

@@ -1,5 +1,12 @@
 export type Tier = "official" | "community";
-export type SourceId = "legistar" | "coldata" | "permits" | "reddit";
+export type SourceId =
+  | "legistar"
+  | "coldata"
+  | "permits"
+  | "liquor"
+  | "inspections"
+  | "commissions"
+  | "reddit";
 
 export interface Citation {
   number: number;

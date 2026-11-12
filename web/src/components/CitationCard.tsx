@@ -7,6 +7,9 @@ const SOURCE_LINK_LABEL: Record<string, string> = {
   legistar: "View on Legistar",
   coldata: "View the case",
   permits: "View the permit",
+  liquor: "View on Legistar",
+  inspections: "View inspections",
+  commissions: "View the listing",
   reddit: "Read the thread",
 };
 
@@ -14,6 +17,9 @@ const SOURCE_NAME: Record<string, string> = {
   legistar: "Columbus City Council",
   coldata: "Columbus Open Data",
   permits: "Building permits",
+  liquor: "Liquor permits",
+  inspections: "Columbus Public Health",
+  commissions: "Area commissions",
   reddit: "Reddit",
 };
 

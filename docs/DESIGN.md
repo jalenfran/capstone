@@ -1199,6 +1199,125 @@ leading-variant leak in §3b came almost entirely from one warehouse case, and
 none of the new leading questions triggered the same premise adoption; six
 cases is too few to call that a change in the model rather than in the cases.
 
+## 16. Restaurants, liquor permits, and area commissions
+
+**What residents ask that the corpus could not answer.** "Did that bar on High
+apply for a liquor license?", "is that taqueria licensed?", "who do I talk to
+about a rezoning on my street?". Three sources, all `official`:
+
+| source | records | from |
+|---|---|---|
+| `liquor` | 541 permit notices + 37 objection resolutions | Legistar |
+| `inspections` | 3,925 food facilities | Columbus Public Health, ArcGIS `Health/MapServer/3` |
+| `commissions` | 21 area commissions | ArcGIS `Development/MapServer/12` |
+
+**Liquor permits were already in Legistar, in a form nobody fetched.** The Ohio
+Division of Liquor Control notifies council of every new, transferred, or
+re-owned permit in the city, and the clerk logs each batch as one
+*Communication* matter (87 since 2024). The objection resolutions ("To object
+to the renewal of liquor permit number 1551069 held by ..., doing business as
+Avalon") sit in the Public Safety committee, which §14 excluded because the
+rest of its docket is contracts. `sources/liquor.py` fetches both by type and
+title, and splits each Communication into one document per notice: as one
+3,000-character matter, a question about one bar retrieved fifteen. The
+Legistar title is often just "Liquor Objection Withdrawal", so objection titles
+are rebuilt from the long title's "doing business as X, located at Y".
+
+A notice is an *application*. Its text says so, the prompt says so, and the
+prompt also says who decides: the first end-to-end answer told a resident to
+look for the council ordinance that approved the permit, and there is none
+(the Division issues permits; council can only object).
+
+**The inspection data is a facility list, not an inspection history.** One row
+per facility, no dates, no violations, and 5,175 of 5,181 statuses read
+"Standards Met". The history is on the inspection vendor's site
+(pressagent.envisionconnect.com, formerly decadeonline.com), one page per
+facility; it returned Cloudflare 522 throughout, and scraping 5,000 vendor
+pages is its own decision. So each record states its status *as of the fetch
+date* and claims nothing about past inspections, and school, day-care,
+hospital and office-micromarket kitchens (~1,100) are left out. The status only
+changes on `cite fetch --sources inspections --refetch`.
+
+**Privacy, as with permits (§14).** The facility layer's licensee name (sometimes
+a person) and phone, and area commissioners' personal emails and phones, are
+never requested (`OUT_FIELDS`), and tests pin that.
+
+**Not added, and why.**
+
+- *The state permit list* (apps2.com.ohio.gov/liqr) would cover every permit,
+  not just 2024-on notices. It reset the connection on every request.
+- *Food trucks* have no open dataset. The 20 mobile vendors in the health data,
+  council's food truck legislation, and ~30 Reddit threads cover the topic.
+- *Zoning code text* is the largest gap: the corpus cites "Section 3312.49"
+  and cannot say what it requires. Title 34 is a single PDF, but both titles are
+  published through Municode, whose robots.txt disallows AI crawlers. Left for
+  a deliberate decision rather than a scraper.
+- *Base zoning districts* (18,886 polygons) are geometry. They answer "what is
+  this address zoned?" only as a spatial lookup at query time, not as passages.
+
+**4,500 short documents did cost something, in one place.** The first eval
+after indexing read 0.904 against the README's 0.926. Most of that turned out
+to be build variance (below), but counting new-source hits in each question's
+top 5 found a real cost too: address questions. "what's going on
+at 910 mohawk street?" returned BROWN BAG at 898 Mohawk and MOHAWK GRILL at
+819 Mohawk -- two sentences of "<name> at <number> MOHAWK ST" sit very close to
+the question in embedding space. Twelve top-5 slots across six address
+questions. No semantic question had a new-source hit at all.
+
+The fix uses the address pin from §15: when a question names a street address,
+`PREMISES_SOURCES` (inspections, liquor, commissions) only appear through the
+pin. A facility at the named address is still found; one at another number on
+the same street is not. That took the intrusions from 12 slots to 1.
+
+**Two of the "misses" were stale labels, and one was a cap.** "Which bars are
+in trouble over their liquor permits?" defines its ground truth as every
+document containing "liquor permit"; the objection resolutions are the best
+answers to it and were not in the frozen labels. `--handwritten-only` fixes
+that, but then Voice@5 *fell*, because "liquor permit" now matches 584
+documents and `BROAD_GROUND_TRUTH_CAP` (500) kept 500 notices and dropped every
+Reddit thread. The cap is now 1,000.
+
+**Evaluate after a force-merge.** The first post-index eval scored semantic
+recall 0.750; the same command minutes later scored 0.875. Elasticsearch was
+still merging segments, and kNN results moved with them. Every number below is
+after `_forcemerge`, and repeats exactly on the same index.
+
+**The baseline was one draw from a distribution.** The 0.926 above was
+measured on an index built incrementally over several sprints. Rebuilding the
+*same* 6,124 documents from scratch and scoring them on main's *exact*
+`eval/questions.json` gave 0.904 / 0.813 instead of 0.926 / 0.829. BM25 reproduced
+to the third decimal (0.852 / 0.767 / 0.627); all of the gap is kNN, which
+differs between builds (embeddings are not bit-identical across Ollama runs, and
+the HNSW graph depends on insertion and merge order). So a single index build
+moves hybrid Recall@5 by ~0.02, which is as large as the "regression" being
+investigated. The comparison that means something is two indexes built the same
+way, scored on the same labels:
+
+| hybrid, @5 | old sources, fresh build | all sources (original 135) | all sources (all 144) |
+|---|---|---|---|
+| Recall@5 | 0.904 | 0.919 | 0.924 |
+| MRR | 0.813 | 0.819 | 0.830 |
+| BroadP@5 | 0.792 | 0.792 | 0.748 |
+| Voice@5 | 0.905 | 0.905 | 0.905 |
+| liquor / food_facility / commission recall | -- | -- | 1.000 / 1.000 / 1.000 |
+
+(Both columns on the original 135 use the refreshed, cap-1,000 labels.) No
+measurable cost. BM25-only scores on the original questions are identical with
+and without the new sources, so term statistics did not move anything either.
+
+Nine handwritten questions cover the new sources, some in residents' words
+("serve alcohol until 2:30 in the morning" for D-3A). Their precision is low by
+construction where only one to three records are relevant.
+
+Two lessons for future corpus changes: compare against a fresh build of the old
+corpus, not against the number in the README; and treat a Recall@5 change
+under ~0.02 from one build as unproven.
+
+The five facilities *not* meeting standards carry their status in the title
+("Food facility under enforcement: ..."), because "are any restaurants under
+enforcement?" otherwise returned four facilities that met standards: the word
+"enforcement" is swamped by the code enforcement source.
+
 ## 12. Repository layout
 
 **Decision:** `server/` and `web/`, each self-contained, driven by a root
