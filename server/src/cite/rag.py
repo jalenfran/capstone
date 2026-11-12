@@ -39,7 +39,7 @@ from typing import Any
 from elasticsearch import Elasticsearch
 
 from .embeddings import Embedder
-from .esindex import DEFAULT_INDEX, hybrid_search
+from .esindex import DEFAULT_INDEX, EmbedderError, hybrid_search
 from .llm import LLM
 from .security import SanitizedQuery, contains_injection, sanitize_query
 
@@ -237,6 +237,15 @@ def answer_question(
             tiers=tiers,
             community_share=community_share,
         )
+    except EmbedderError as exc:
+        log.warning("retrieval failed: %s", exc)
+        return Answer(
+            text=str(exc),
+            query=clean.text,
+            sanitized=clean,
+            llm_name=getattr(llm, "name", "?"),
+            warnings=warnings + ["embedder unavailable"],
+        )
     except Exception as exc:
         log.exception("retrieval failed")
         return Answer(
@@ -305,6 +314,8 @@ class RetrievalResult:
     sanitized: SanitizedQuery
     warnings: list[str]
     error: str | None = None
+    error_message: str | None = None
+    """A specific, user-facing explanation that replaces the generic one."""
 
 
 def retrieve(
@@ -329,6 +340,12 @@ def retrieve(
         hits = hybrid_search(
             es, clean.text, embedder, index=index, k=k,
             tiers=tiers, community_share=community_share,
+        )
+    except EmbedderError as exc:
+        # Not an Elasticsearch outage, so don't say "is Elasticsearch running?"
+        log.warning("retrieval failed: %s", exc)
+        return RetrievalResult(
+            [], "", clean, warnings, error="embedder_unavailable", error_message=str(exc)
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -377,7 +394,7 @@ def answer_question_stream(
                 "a file number like 1601-2025, or a committee name."
             ),
         }
-        message = messages.get(
+        message = result.error_message or messages.get(
             result.error,
             "Search is unavailable right now. Is Elasticsearch running?",
         )

@@ -32,7 +32,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import settings
-from .esindex import DEFAULT_COMMUNITY_SHARE, hybrid_search, make_client, resolve_embedder
+from .esindex import (
+    DEFAULT_COMMUNITY_SHARE,
+    EmbedderError,
+    hybrid_search,
+    make_client,
+    resolve_embedder,
+)
 from .llm import get_llm
 from .rag import answer_question_stream
 from .security import sanitize_query
@@ -247,10 +253,13 @@ def search(request: SearchRequest) -> dict[str, Any]:
     if clean.is_empty:
         return {"query": "", "results": [], "warnings": clean.notes}
 
-    hits = hybrid_search(
-        es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers,
-        community_share=request.community_weight,
-    )
+    try:
+        hits = hybrid_search(
+            es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers,
+            community_share=request.community_weight,
+        )
+    except EmbedderError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {
         "query": clean.text,
         "warnings": clean.notes,
