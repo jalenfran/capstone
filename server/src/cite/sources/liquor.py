@@ -137,6 +137,13 @@ def _party(lines: list[str]) -> dict[str, str]:
             dba.append(line)
         else:
             name.append(line)
+    # "DBA 2049 Morse Rd" is the address, written on the DBA line. _PREMISES_RE
+    # is tested against the raw line above, which still carries the "DBA"
+    # prefix, so it never matches and the address lands in `dba`. The notice
+    # then has no premises at all and notice_to_document drops it silently.
+    if not premises and dba and _PREMISES_RE.match(dba[0]):
+        premises = [dba.pop(0)]
+
     # A premises with no street number ("Exposition Center N of 17th Av") was
     # read as name continuation; the last name line is usually that location.
     if not premises and len(name) > 1:

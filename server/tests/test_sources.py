@@ -508,3 +508,34 @@ def test_food_facility_not_meeting_standards_says_so_in_the_title():
 
     doc = facility_to_document(dict(FACILITY, STATUS_DESCRIP="Under Enforcement"), as_of="2026-11-08")
     assert doc.title.startswith("Food facility under enforcement: MAMA MIMI'S")
+
+
+def test_liquor_notice_with_the_address_on_the_dba_line():
+    """Three real 2025 notices write the address as "DBA 2049 Morse Rd".
+
+    _PREMISES_RE is tested against the raw line, which still carries the "DBA"
+    prefix, so the address was filed as the business name, the notice ended up
+    with no premises, and notice_to_document dropped it with no log line.
+    """
+    from cite.sources.liquor import communication_to_documents
+
+    matter = dict(COMMUNICATION, MatterTitle=(
+        "THE FOLLOWING COMMUNICATIONS WERE RECEIVED BY THE CITY CLERK'S OFFICE AS OF "
+        "WEDNESDAY JANUARY 3, 2024 \r\n\r\n"
+        "New Type: C1, C2\r\nTo: AAALE Grocery LLC\r\nDBA 2049 Morse Rd\r\n"
+        "Columbus, OH 43229\r\nPermit #: 10005574-1\r\n\r\n"
+        "Agenda Date:  1/08/2024"
+    ))
+    docs = communication_to_documents(matter)
+
+    assert [d.file_number for d in docs] == ["10005574-1"]
+    assert docs[0].extra["address"] == "2049 Morse Rd"
+
+
+def test_permit_with_one_unit_is_not_pluralized():
+    """161 of the 1,710 stored permits are single-unit, and this text is prose
+    the model quotes back into answers."""
+    from cite.sources.permits import permit_to_document
+
+    assert "1 dwelling unit;" in permit_to_document(dict(PERMIT, UNITS=1)).text
+    assert "2 dwelling units" in permit_to_document(dict(PERMIT, UNITS=2)).text

@@ -147,7 +147,9 @@ def permit_to_document(permit: dict[str, Any]) -> SourceDocument | None:
         details.append(str(permit["VALUE_DESC"]).strip())
     units = permit.get("UNITS") or 0
     if units:
-        details.append(f"{int(units)} dwelling units")
+        # 161 of the 1,710 stored permits are single-unit; the index held
+        # "1 dwelling units", and this text is prose the model quotes back.
+        details.append(f"{int(units)} dwelling unit" + ("s" if int(units) != 1 else ""))
     if permit.get("SQFT"):
         details.append(f"{int(permit['SQFT']):,} square feet")
     if permit.get("G3_VALUE_TTL"):
