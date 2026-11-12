@@ -60,6 +60,25 @@ _MONTH_YEAR_RE = re.compile(
 _YEAR_RE = re.compile(r"\b(?:in|during)\s+(20\d{2})\b", re.I)
 _RECENT_RE = re.compile(r"\b(?:most recent(?:ly)?|recent(?:ly)?|latest|lately)\b", re.I)
 
+# A question that asks what residents think. Kept to phrasings that name the
+# people or the opinion outright: on the 137-question eval set this matches 16
+# of the 23 community questions and none of the 114 official-record ones.
+_WHO = r"(?:residents?|people|neighbors?|students?|locals?|columbusites?|folks|commenters?|redditors?)"
+_OPINION_RE = re.compile(
+    rf"""\b(?:
+        what\s+(?:do|are|did)\s+{_WHO}\b
+      | (?:residents?|people|neighbors?|students?|locals?)\s+
+            (?:say|saying|think|feel|complain|worried|upset|angry|react)
+      | how\s+do\s+(?:people|residents?|neighbors?|students?|locals?)\s+feel
+      | what(?:['’]s|\s+is)\s+the\s+(?:sentiment|reaction|opinion|vibe)
+      | opinions?\s+(?:on|about|of)
+      | thoughts\s+on
+      | (?:is|has)\s+anyone
+      | are\s+(?:people|students|residents|neighbors)\s
+    )""",
+    re.I | re.X,
+)
+
 # Words that follow "to"/"from" and are emphatically not district codes.
 _STOPWORDS = {"A", "AN", "THE", "BE", "ALLOW", "IT", "US", "ME", "MY", "NEW"}
 
@@ -153,6 +172,17 @@ def wants_recency(query: str) -> bool:
     asks for the latest records is the one case where age IS relevance.
     """
     return bool(_RECENT_RE.search(query or ""))
+
+
+def wants_community(query: str) -> bool:
+    """True for "what do residents think about...?" and the like.
+
+    Used to pick the community similarity floor (esindex.community_floor): a
+    question that asks for residents' opinions should not have its borderline
+    but relevant threads cut by a floor raised to keep Reddit out of factual
+    answers.
+    """
+    return bool(_OPINION_RE.search(query or ""))
 
 
 def date_range_has_documents(es, index: str, date_range: tuple[str, str]) -> bool:

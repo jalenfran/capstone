@@ -30,7 +30,9 @@ class Settings:
     top_k: int = int(os.getenv("CITE_TOP_K", "6"))
     # Cosine similarity a community passage needs to be cited at all. Unset
     # means "use the calibrated floor for whichever embedder the index was
-    # built with" (esindex.COMMUNITY_FLOORS); set it to force one value.
+    # built with" (esindex.COMMUNITY_FLOORS, or OPINION_COMMUNITY_FLOORS for a
+    # question asking what residents think); set it to force one value for
+    # every question.
     community_min_similarity: float | None = _optional_float("CITE_COMMUNITY_MIN_SIMILARITY")
     ingest_since: str = os.getenv("CITE_INGEST_SINCE", "2024-01-01")
     # Recency half-life in days: a document this old counts half as much as one

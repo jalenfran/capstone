@@ -90,6 +90,24 @@ jargon on first use (e.g. "CPD, Commercial Planned Development").
 """
 
 
+# Shown instead of "nothing matches" when only community posts could have been
+# returned. At 100% community weight a question whose Reddit threads all fall
+# below the similarity floor gets no results at all (official records get no
+# slots), and "nothing in the indexed records matches" is then simply untrue.
+NO_COMMUNITY_MESSAGE = (
+    "No resident posts matched this question closely enough to cite. Try "
+    "rephrasing, or include official records by lowering the community weight "
+    "or setting the scope to All."
+)
+
+
+def _community_only(tiers: Sequence[str] | None, community_share: float | None) -> bool:
+    """True when the search could return community posts and nothing else."""
+    if tiers:
+        return set(tiers) == {"community"}
+    return community_share is not None and community_share >= 1.0
+
+
 @dataclass
 class Citation:
     number: int
@@ -268,7 +286,8 @@ def answer_question(
 
     if not hits:
         return Answer(
-            text="I could not find anything in the indexed records matching that. "
+            text=NO_COMMUNITY_MESSAGE if _community_only(tiers, community_share) else
+            "I could not find anything in the indexed records matching that. "
             "The index only covers what has been ingested so far — try a street "
             "name, a file number like `1601-2025`, or a committee name.",
             query=clean.text,
@@ -361,6 +380,11 @@ def retrieve(
         return RetrievalResult([], "", clean, warnings, error=f"search_unavailable:{type(exc).__name__}")
 
     if not hits:
+        if _community_only(tiers, community_share):
+            return RetrievalResult(
+                [], "", clean, warnings,
+                error="no_community_results", error_message=NO_COMMUNITY_MESSAGE,
+            )
         return RetrievalResult([], "", clean, warnings, error="no_results")
 
     if any(contains_injection(h.get("_source", {}).get("text", "")) for h in hits):
