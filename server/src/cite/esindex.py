@@ -674,11 +674,19 @@ def hybrid_search(
         date_range = parse_date_range(query)
         if date_range and not date_range_has_documents(es, index, date_range):
             date_range = None
-        if recency_half_life_days is None and not settings.recency_half_life_days \
-                and wants_recency(query):
-            recency_half_life_days = RECENT_QUERY_HALF_LIFE_DAYS
         if attributes or date_range:
             log.debug("query understood as %s, dates %s", attributes, date_range)
+
+    # Deliberately OUTSIDE the block above. Passing `attributes` is how the
+    # harness ablates structured filtering (`cite eval --no-filters`), and while
+    # this lived inside, that one flag also silenced the per-query recency boost
+    # -- so the temporal questions' share of the "structured filters" number was
+    # really recency's, and `--no-recency` was not the only recency switch its
+    # docstring says it is. Two ablations have to move independently or neither
+    # measures what it claims.
+    if recency_half_life_days is None and not settings.recency_half_life_days \
+            and wants_recency(query):
+        recency_half_life_days = RECENT_QUERY_HALF_LIFE_DAYS
     if recency_half_life_days is None:
         recency_half_life_days = settings.recency_half_life_days
 
