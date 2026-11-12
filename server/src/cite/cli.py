@@ -252,10 +252,14 @@ def cmd_search(args: argparse.Namespace) -> int:
         return 1
     tiers = [args.tier] if args.tier else None
 
-    hits = hybrid_search(
-        es, args.query, embedder, index=args.index, k=args.k, tiers=tiers,
-        community_share=args.community_share,
-    )
+    try:
+        hits = hybrid_search(
+            es, args.query, embedder, index=args.index, k=args.k, tiers=tiers,
+            community_share=args.community_share,
+        )
+    except EmbedderError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not hits:
         print("No results.")
         return 0
