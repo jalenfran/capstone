@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface SliderProps {
@@ -9,6 +10,7 @@ interface SliderProps {
   onChange: (value: number) => void;
   format?: (value: number) => string;
   hint?: string;
+  disabled?: boolean;
 }
 
 export function Slider({
@@ -20,26 +22,31 @@ export function Slider({
   onChange,
   format = (v) => String(v),
   hint,
+  disabled = false,
 }: SliderProps) {
+  const id = useId();
   const pct = ((value - min) / (max - min)) * 100;
 
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="label-micro text-subtle">{label}</label>
-        <span className="tabular text-[12px] text-text">{format(value)}</span>
+        <label htmlFor={id} className="label-section text-subtle">
+          {label}
+        </label>
+        <span className="tabular text-[13px] text-text">{format(value)}</span>
       </div>
 
       <input
+        id={id}
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
-        aria-label={label}
         className={cn(
-          "h-9 w-full cursor-pointer appearance-none bg-transparent",
+          "h-11 w-full cursor-pointer appearance-none bg-transparent",
           // Track
           "[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full",
           "[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-line",
@@ -65,7 +72,7 @@ export function Slider({
         }}
       />
 
-      {hint && <p className="text-[11px] leading-snug text-subtle">{hint}</p>}
+      {hint && <p className="text-[13px] leading-relaxed text-muted">{hint}</p>}
     </div>
   );
 }

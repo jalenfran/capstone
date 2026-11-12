@@ -22,10 +22,10 @@ export function SourcesPanel({ open, onClose, citations, loading, hasAsked }: So
       className="w-[380px] bg-bg"
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
-        <h2 className="label-micro text-subtle">Sources</h2>
+        <h2 className="text-sm font-semibold text-text">Sources</h2>
         <div className="flex items-center gap-3">
           {citations.length > 0 && (
-            <span className="tabular text-[11px] text-subtle">{citations.length}</span>
+            <span className="tabular text-[13px] text-muted">{citations.length}</span>
           )}
           <SidePanelClose inlineAt="xl" onClose={onClose} />
         </div>
@@ -41,7 +41,7 @@ export function SourcesPanel({ open, onClose, citations, loading, hasAsked }: So
         )}
 
         {!loading && citations.length === 0 && (
-          <p className="px-5 py-6 text-[12px] leading-relaxed text-subtle">
+          <p className="px-5 py-6 text-sm leading-relaxed text-muted">
             {hasAsked
               ? "No records matched. Try a street name, a file number like 0263-2025, or a committee."
               : "Sources appear here the moment they are retrieved — before the answer finishes writing."}

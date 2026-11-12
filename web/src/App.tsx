@@ -17,23 +17,25 @@ import { useStatus } from "@/hooks/useStatus";
 /** Backend is unreachable or unusable — say what is wrong and what to run. */
 function BackendDown({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-8">
-      <div className="max-w-md">
-        <p className="label-micro text-alert">Backend unavailable</p>
-        <h1 className="mt-3 text-[17px] font-semibold text-text">
-          Nothing is answering on the API
-        </h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted">{message}</p>
-        <div className="mt-5 space-y-2 rounded-md border border-line bg-surface p-4">
-          <p className="label-micro text-subtle">Start the stack</p>
-          <pre className="tabular text-[12px] leading-relaxed text-muted">
-            make up{"\n"}make api{"\n"}make ingest
-          </pre>
+    <div className="flex min-h-0 flex-1 overflow-y-auto">
+      <div className="m-auto flex max-w-md gap-3 p-8">
+        <AlertCircle className="mt-1 h-5 w-5 shrink-0 text-alert" aria-hidden />
+        <div>
+          <h1 className="font-serif text-[1.75rem] font-medium leading-tight text-balance text-text">
+            Nothing is answering on the API
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-muted">{message}</p>
+          <div className="mt-5 space-y-2 rounded-md border border-line bg-surface p-4">
+            <p className="label-section text-subtle">Start the stack</p>
+            <pre className="tabular mt-2 text-[13px] leading-relaxed text-muted">
+              make up{"\n"}make api{"\n"}make ingest
+            </pre>
+          </div>
+          <Button variant="secondary" className="mt-5" onClick={onRetry}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </Button>
         </div>
-        <Button variant="secondary" className="mt-5" onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" />
-          Retry
-        </Button>
       </div>
     </div>
   );
@@ -42,13 +44,14 @@ function BackendDown({ message, onRetry }: { message: string; onRetry: () => voi
 function NoIndex() {
   return (
     <div className="max-w-md">
-      <p className="label-micro text-alert">Empty index</p>
-      <h1 className="mt-3 text-[17px] font-semibold text-text">No records indexed yet</h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+      <h1 className="font-serif text-[1.75rem] font-medium leading-tight text-balance text-text">
+        No records indexed yet
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-muted">
         The search backend is running but holds no documents, so there is nothing to
         answer from.
       </p>
-      <pre className="tabular mt-4 rounded-md border border-line bg-surface p-4 text-[12px] leading-relaxed text-muted">
+      <pre className="tabular mt-4 rounded-md border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
         make ingest{"\n"}make ingest-reddit
       </pre>
     </div>
@@ -103,6 +106,12 @@ export default function App() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:text-text"
+      >
+        Skip to the question
+      </a>
       <TopBar
         status={status}
         loading={statusLoading}
@@ -133,26 +142,23 @@ export default function App() {
           <>
             {/* Main column. max-w keeps the measure readable; it is left-aligned
                 inside a wider column rather than centred in the viewport. */}
-            <main className="flex min-w-0 flex-1 flex-col">
+            <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
               <div ref={answerRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
-                <div className="max-w-[680px]">
+                <div className="max-w-[42rem]">
                   {!indexReady && !statusLoading ? (
                     <NoIndex />
                   ) : state.status === "idle" ? (
                     <EmptyState onPick={pickExample} />
                   ) : (
                     <article className="space-y-5">
-                      <div>
-                        <h2 className="label-micro text-subtle">Question</h2>
-                        <p className="mt-2 text-[15px] font-medium leading-snug text-text">
-                          {state.question}
-                        </p>
-                      </div>
+                      <h1 className="font-serif text-[1.35rem] font-medium leading-snug text-balance text-text">
+                        {state.question}
+                      </h1>
 
                       {state.status === "error" ? (
                         <div className="flex gap-3 rounded-md border border-alert/30 bg-alert-dim px-4 py-3">
                           <AlertCircle className="mt-px h-4 w-4 shrink-0 text-alert" />
-                          <p className="text-[13px] leading-relaxed text-muted">{state.error}</p>
+                          <p className="text-sm leading-relaxed text-muted">{state.error}</p>
                         </div>
                       ) : (
                         <>
@@ -176,7 +182,7 @@ export default function App() {
                       {state.warnings.length > 0 && (
                         <ul className="space-y-1 border-t border-line pt-4">
                           {state.warnings.map((warning) => (
-                            <li key={warning} className="text-[11px] leading-snug text-subtle">
+                            <li key={warning} className="text-[13px] leading-snug text-muted">
                               {warning}
                             </li>
                           ))}
@@ -194,7 +200,7 @@ export default function App() {
               </div>
 
               <div className="shrink-0 border-t border-line bg-bg px-4 py-3 sm:px-8 sm:py-4">
-                <div className="max-w-[680px]">
+                <div className="max-w-[42rem]">
                   <Composer
                     value={draft}
                     onChange={setDraft}

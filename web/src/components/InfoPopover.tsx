@@ -18,7 +18,7 @@ const SOURCE_NAMES: Record<string, string> = {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="label-micro text-subtle">{title}</h2>
+      <h2 className="label-section text-subtle">{title}</h2>
       {children}
     </section>
   );
@@ -38,19 +38,19 @@ function CorpusBreakdown({ status }: { status: IndexStatus }) {
       <div className="flex h-1.5 overflow-hidden rounded-full bg-line" role="img"
            aria-label={`${official} official and ${community} community passages`}>
         <div className="bg-accent" style={{ width: `${(official / total) * 100}%` }} />
-        <div className="bg-alert" style={{ width: `${(community / total) * 100}%` }} />
+        <div className="bg-muted" style={{ width: `${(community / total) * 100}%` }} />
       </div>
 
       <dl className="space-y-1.5">
         {Object.entries(sources).map(([id, count]) => (
           <div key={id} className="flex items-baseline justify-between gap-3">
-            <dt className="truncate text-[12px] text-muted">{SOURCE_NAMES[id] ?? id}</dt>
-            <dd className="tabular text-[12px] text-subtle">{count.toLocaleString()}</dd>
+            <dt className="truncate text-[13px] text-muted">{SOURCE_NAMES[id] ?? id}</dt>
+            <dd className="tabular text-[13px] text-text">{count.toLocaleString()}</dd>
           </div>
         ))}
         <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
-          <dt className="text-[12px] font-medium text-text">Total passages</dt>
-          <dd className="tabular text-[12px] text-text">{chunks.toLocaleString()}</dd>
+          <dt className="text-[13px] font-medium text-text">Total passages</dt>
+          <dd className="tabular text-[13px] text-text">{chunks.toLocaleString()}</dd>
         </div>
       </dl>
     </div>
@@ -92,7 +92,7 @@ export function InfoPopover({ status, loading }: InfoPopoverProps) {
         aria-expanded={open}
         aria-haspopup="dialog"
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-md text-muted",
+          "flex h-11 w-11 items-center justify-center rounded-md text-muted",
           "transition-colors hover:bg-raised hover:text-text",
           open && "bg-raised text-text",
         )}
@@ -106,7 +106,7 @@ export function InfoPopover({ status, loading }: InfoPopoverProps) {
           aria-label="About the data and models"
           className={cn(
             "absolute right-0 top-full z-50 mt-2 w-[300px] max-w-[calc(100vw-32px)]",
-            "space-y-6 rounded-lg border border-line-strong bg-surface p-5 shadow-2xl",
+            "space-y-6 rounded-lg border border-line-strong bg-surface p-5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.65)]",
           )}
         >
           <Section title="Corpus">
@@ -120,9 +120,9 @@ export function InfoPopover({ status, loading }: InfoPopoverProps) {
             ) : status?.index.exists ? (
               <CorpusBreakdown status={status} />
             ) : (
-              <p className="text-[12px] leading-snug text-subtle">
+              <p className="text-[13px] leading-relaxed text-muted">
                 No index yet. Run{" "}
-                <code className="tabular text-[11px] text-muted">make ingest</code>.
+                <code className="tabular text-[13px] text-text">make ingest</code>.
               </p>
             )}
           </Section>
@@ -131,16 +131,16 @@ export function InfoPopover({ status, loading }: InfoPopoverProps) {
             <Section title="Models">
               <dl className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-[12px] text-muted">Answers</dt>
-                  <dd className="tabular truncate text-[11px] text-subtle" title={status.llm}>
+                  <dt className="text-[13px] text-muted">Answers</dt>
+                  <dd className="tabular truncate text-[12px] text-muted" title={status.llm}>
                     {status.llm}
                   </dd>
                 </div>
                 {status.embedder && (
                   <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-[12px] text-muted">Retrieval</dt>
+                    <dt className="text-[13px] text-muted">Retrieval</dt>
                     <dd
-                      className="tabular truncate text-[11px] text-subtle"
+                      className="tabular truncate text-[12px] text-muted"
                       title={`${status.embedder.name} (${status.embedder.dimensions}d)`}
                     >
                       {status.embedder.name.replace(/^ollama:/, "")}

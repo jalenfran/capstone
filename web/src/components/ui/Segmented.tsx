@@ -5,6 +5,7 @@ interface SegmentedProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   label: string;
+  disabled?: boolean;
 }
 
 /**
@@ -17,6 +18,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   label,
+  disabled = false,
 }: SegmentedProps<T>) {
   return (
     <div role="radiogroup" aria-label={label} className="flex gap-0.5 rounded-md bg-raised p-0.5">
@@ -27,13 +29,14 @@ export function Segmented<T extends string>({
             key={option.value}
             role="radio"
             aria-checked={active}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex-1 rounded-[4px] px-2 py-2 text-[12px] font-medium",
-              "min-h-9 transition-colors duration-100",
+              "flex-1 rounded-[4px] px-1.5 py-2 text-center text-[13px] font-medium leading-tight",
+              "min-h-11 transition-colors duration-100 disabled:cursor-not-allowed",
               active
                 ? "bg-overlay text-text shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
-                : "text-subtle hover:text-muted",
+                : "text-muted hover:text-text",
             )}
           >
             {option.label}
