@@ -37,7 +37,7 @@ from .esindex import (
 )
 from .llm import get_llm
 from .rag import answer_question
-from .sources import coldata, entities, legistar, permits, reddit
+from .sources import coldata, commissions, entities, inspections, legistar, liquor, permits, reddit
 from .store import RawStore
 
 
@@ -57,6 +57,11 @@ def _index_embedder(es, index: str):
         return None
 
 
+SOURCE_NAMES = [
+    "legistar", "coldata", "permits", "liquor", "inspections", "commissions", "reddit",
+]
+
+
 # ----------------------------------------------------------------------
 def _document_stream(source: str, args: argparse.Namespace, known: set[str] | None = None):
     """Yield SourceDocuments for one named source, straight from the network.
@@ -72,6 +77,12 @@ def _document_stream(source: str, args: argparse.Namespace, known: set[str] | No
         yield from coldata.ingest(since_year=year, limit=args.limit)
     elif source == "permits":
         yield from permits.ingest(since_year=year, limit=args.limit)
+    elif source == "liquor":
+        yield from liquor.ingest(since=args.since, limit=args.limit, skip_ids=known)
+    elif source == "inspections":
+        yield from inspections.ingest(limit=args.limit)
+    elif source == "commissions":
+        yield from commissions.ingest()
     elif source == "reddit":
         # Steer the fetch toward the places the official records describe.
         # Empty until an official source has been fetched, which is fine:
@@ -537,7 +548,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def add_source_args(parser: argparse.ArgumentParser, *, with_fetch: bool) -> None:
         parser.add_argument(
-            "--sources", nargs="+", choices=["legistar", "coldata", "permits", "reddit"],
+            "--sources", nargs="+", choices=SOURCE_NAMES,
             default=None, help="which sources to act on",
         )
         parser.add_argument("--raw-dir", default="data/raw", help="raw document store")
