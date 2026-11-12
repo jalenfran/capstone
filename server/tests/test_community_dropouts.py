@@ -92,6 +92,37 @@ def test_community_only_scope_ignores_the_district_filter(recorded):
 
 
 # ----------------------------------------------------------------------
+# 1b. Date ranges apply to the official tier only, for the same reason
+# ----------------------------------------------------------------------
+
+class DateAwareES:
+    """A client that reports the index as non-empty for any date range."""
+
+    def search(self, **kwargs):
+        return {"aggregations": {"districts": {"buckets": []}}, "hits": {"hits": []}}
+
+    def count(self, **kwargs):
+        return {"count": 1}
+
+
+def _has_date_range(filters: list[dict]) -> bool:
+    return any("range" in c and "date" in c["range"] for c in filters)
+
+
+def test_date_range_applies_to_official_only(recorded):
+    """Residents discuss a March decision in April. Restricting the community
+    tier to the month named in the question drops exactly the posts that
+    answer "what did people think about it?"."""
+    hybrid_search(
+        DateAwareES(), "What do people think about what was rezoned in March 2025?",
+        FakeEmbedder(), k=6, community_share=0.5,
+    )
+    by_tier = {_tier_of(f): f for f in recorded}
+    assert _has_date_range(by_tier["official"]), "the official tier still gets the range"
+    assert not _has_date_range(by_tier["community"])
+
+
+# ----------------------------------------------------------------------
 # 2. A failed query embedding is an error, not a silent downgrade
 # ----------------------------------------------------------------------
 
