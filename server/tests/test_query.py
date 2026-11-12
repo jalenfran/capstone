@@ -240,3 +240,25 @@ def test_address_candidates_ignores_filler_words(query, expected):
     from cite.query import address_candidates
 
     assert address_candidates(query) == expected
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        # Numbered streets are ordinary in Columbus, and the street name group
+        # required a letter first, so none of these produced a candidate at
+        # all -- no address pin, on four questions of the committed eval set.
+        ("anything happening at 898 3rd street", ["898 3rd"]),
+        ("What did Columbus City Council decide about 2700 E. 6Th Ave?", ["2700 6th"]),
+        # Broadway carries no Ave/St/Rd for the pattern to anchor on.
+        ("did the city approve something at 201 north broadway?", ["201 broadway"]),
+        # ...without letting a bare number plus a street type through.
+        ("what was rezoned on the street?", []),
+        ("2025 rezonings", []),
+        ("What happened to the 40 apartments on Main?", []),
+    ],
+)
+def test_address_candidates_handles_numbered_streets_and_broadway(query, expected):
+    from cite.query import address_candidates
+
+    assert address_candidates(query) == expected
