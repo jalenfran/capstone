@@ -5,9 +5,9 @@ import type { Tier } from "@/types";
  * The most important two millimetres of the interface.
  *
  * Note what does the work: a monospaced uppercase label plus the weight of the
- * left rule. Colour is a reinforcement, not the signal — so the distinction
- * survives greyscale, colour-blindness, and a bad projector, and we never spend
- * a second brand colour on it.
+ * mark. Official is a 3px accent bar; community is a 1px muted bar. Colour
+ * reinforces that, so the distinction survives greyscale and colour-blindness.
+ * Amber is reserved for alerts and is not a community colour.
  */
 export function TierBadge({ tier, className }: { tier: Tier; className?: string }) {
   const official = tier === "official";
@@ -15,15 +15,15 @@ export function TierBadge({ tier, className }: { tier: Tier; className?: string 
     <span
       className={cn(
         "label-micro inline-flex items-center gap-1.5",
-        official ? "text-accent" : "text-alert",
+        official ? "text-accent" : "text-muted",
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "inline-block h-2.5 w-[3px] rounded-full",
-          official ? "bg-accent" : "bg-alert",
+          "inline-block h-2.5 rounded-full",
+          official ? "w-[3px] bg-accent" : "w-px bg-muted",
         )}
       />
       {official ? "Official record" : "Community opinion"}

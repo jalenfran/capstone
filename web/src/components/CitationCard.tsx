@@ -31,32 +31,32 @@ export function CitationCard({ citation }: { citation: Citation }) {
     <article
       id={`citation-${citation.number}`}
       className={cn(
-        "group relative border-l-2 bg-surface transition-colors duration-100",
+        "group relative scroll-mt-4 bg-surface transition-colors duration-100",
         "hover:bg-raised",
-        // The rule weight is the tier signal. Official gets the accent; community
-        // gets a muted line that reads as "secondary" even in greyscale.
-        official ? "border-l-accent" : "border-l-alert",
+        // Rule weight is the tier signal. Official is a 2px accent rule;
+        // community is a 1px muted rule, readable without the colour.
+        official ? "border-l-2 border-l-accent" : "border-l border-l-muted",
       )}
     >
       <div className="p-4">
         <div className="flex items-center justify-between gap-2">
           <TierBadge tier={citation.tier} />
-          <span className="tabular text-[11px] text-subtle">[{citation.number}]</span>
+          <span className="tabular text-[12px] text-muted">[{citation.number}]</span>
         </div>
 
-        <h3 className="mt-2.5 text-[13px] font-medium leading-snug text-text">
+        <h3 className="mt-2.5 text-sm font-medium leading-snug text-pretty text-text">
           {citation.title}
         </h3>
 
-        <p className="mt-1 text-[11px] text-subtle">
+        <p className="mt-1 text-[13px] text-muted">
           {SOURCE_NAME[citation.source] ?? citation.source}
         </p>
 
         {meta.length > 0 && (
-          <p className="tabular mt-2 text-[11px] text-muted">{meta.join(" · ")}</p>
+          <p className="tabular mt-2 text-[12px] text-muted">{meta.join(" · ")}</p>
         )}
 
-        <p className="mt-2.5 line-clamp-3 text-[12px] leading-relaxed text-subtle">
+        <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-muted">
           {citation.snippet}
         </p>
 
@@ -66,8 +66,9 @@ export function CitationCard({ citation }: { citation: Citation }) {
             target="_blank"
             rel="noreferrer noopener"
             className={cn(
-              "mt-3 inline-flex min-h-11 items-center gap-1 text-[12px] font-medium",
-              "text-muted transition-colors hover:text-accent",
+              "mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium",
+              "text-muted underline decoration-line-strong underline-offset-4",
+              "transition-colors hover:text-accent hover:decoration-accent",
             )}
           >
             {SOURCE_LINK_LABEL[citation.source] ?? "View the record"}

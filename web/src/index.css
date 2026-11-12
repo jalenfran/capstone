@@ -6,28 +6,26 @@
    Foundation: zinc. One accent, a single institutional blue, used for
    interactive affordances and for marking the official record.
 
-   The official/community distinction is deliberately NOT carried by a second
-   brand colour. It is carried by a monospaced uppercase label and the weight of
-   a left rule, so the hierarchy survives greyscale printing, colour-blindness,
-   and a projector with bad gamma. Amber appears exactly once in the entire
-   application, as a genuine alert state, never as decoration.
+   Type is one family, split by job. Source Sans 3 is the interface. Source
+   Serif 4 is the question and the answer, one step heavier than a book face
+   because the type is light-on-dark. Source Code Pro is only for file numbers,
+   counts, model ids, and the official/community token.
 
-   Contrast is verified, not assumed. Every text token is checked against the
-   DARKEST surface it can land on (--raised #141418), not just against --bg,
-   because a token that passes on the page background can still fail inside a
-   card. Measured, worst case:
+   The official/community distinction is not a second brand colour. Official
+   gets the accent and a 2px rule; community gets the muted tone and a 1px
+   rule. Weight survives greyscale, colour-blindness, and a bad projector.
+   Amber is only a genuine alert (a community-only answer, a down backend).
+
+   Contrast is checked against the DARKEST surface text can land on
+   (--raised #141418), not just against --bg. Worst case:
 
      --text     #fafafa  on raised  17.6:1   AAA
+     --prose    #e4e4e7  on raised  14.5:1   AAA
      --muted    #a1a1aa  on raised   7.2:1   AAA
-     --subtle   #85858e  on raised   5.0:1   AA
+     --subtle   #85858e  on raised   5.0:1   AA   metadata only, never body copy
      --accent   #4c8dff  on bg       6.2:1   AA
      --alert    #d99a2b  on bg       8.2:1   AAA
-     accent on --accent-dim (citation chip, 10px)  5.1:1   AA
-
-   The first version of this file used #71717a for --subtle, which measures
-   3.8:1 on --raised. That is below AA for normal text, and --subtle carries
-   11-12px prose (snippets, hints), which is exactly where the 4.5 threshold
-   applies rather than the 3.0 large-text one. Lightened to #85858e.
+     accent on --accent-dim (citation chip)  5.1:1   AA
 --------------------------------------------------------------------------- */
 @theme {
   --color-bg: #09090b;
@@ -39,6 +37,7 @@
   --color-line-strong: #2f2f38;
 
   --color-text: #fafafa;
+  --color-prose: #e4e4e7;
   --color-muted: #a1a1aa;
   --color-subtle: #85858e;
 
@@ -49,11 +48,13 @@
   --color-alert: #d99a2b;
   --color-alert-dim: #33270f;
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
+  --font-mono: "Source Code Pro", ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* 8px grid */
-  --spacing: 0.5rem;
+  /* 4px unit, so the class names mean what they say: h-11 is 44px.
+     Even steps sit on an 8px rhythm (p-2 = 8px, p-4 = 16px). */
+  --spacing: 0.25rem;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -73,9 +74,20 @@
     background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-wrap: pretty;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  .font-serif,
+  .reading {
+    font-optical-sizing: auto;
   }
 
   /* One focus treatment everywhere. Visible, never removed. */
@@ -108,16 +120,38 @@
 }
 
 @layer utilities {
-  /* Micro-label: the workhorse of the type scale. Used for every section
-     heading and tier badge, so the eye learns one shape for "this labels
-     something" and stops reading them as content. */
+  /* Section label, in the UI face. Not a kicker above a heading: it is the
+     heading of a small group (Scope, Retrieval, Try one). */
+  .label-section {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Tier token and other measured labels. Mono because the letters are data,
+     not because the product is a terminal. */
   .label-micro {
     font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1;
+    font-size: 0.6875rem;
+    line-height: 1.35;
     font-weight: 500;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  /* The answer. Serif, 17px, weight 500: long municipal prose on a dark
+     surface, held to roughly 66 characters by the caller. */
+  .reading {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    color: var(--color-prose);
+    text-wrap: pretty;
   }
 
   .tabular {
@@ -166,6 +200,13 @@
   @media (prefers-reduced-motion: reduce) {
     .skeleton::after { animation: none; }
     .caret::after { animation: none; opacity: 1; }
-    * { transition-duration: 0.01ms !important; }
+    /* End states stay. Motion drops out; colour and focus do not. */
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

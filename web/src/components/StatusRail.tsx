@@ -19,7 +19,7 @@ interface StatusRailProps {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="label-micro text-subtle">{title}</h2>
+      <h2 className="label-section text-subtle">{title}</h2>
       {children}
     </section>
   );
@@ -46,14 +46,13 @@ export function StatusRail({
       className="w-[264px] bg-surface"
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5 lg:hidden">
-        <h2 className="label-micro text-subtle">Filters</h2>
+        <h2 className="text-sm font-semibold text-text">Filters</h2>
         <SidePanelClose inlineAt="lg" onClose={onClose} />
       </div>
 
       <div
         className={cn(
           "flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
-          disabled && "pointer-events-none opacity-50",
         )}
       >
         <Section title="Scope">
@@ -62,8 +61,9 @@ export function StatusRail({
             value={scope}
             onChange={onScopeChange}
             options={SCOPE_OPTIONS}
+            disabled={disabled}
           />
-          <p className="text-[11px] leading-snug text-subtle">
+          <p className="text-[13px] leading-relaxed text-muted">
             Official records are the city&rsquo;s binding decisions. Community posts are
             residents&rsquo; opinions.
           </p>
@@ -78,6 +78,7 @@ export function StatusRail({
             step={1}
             onChange={onTopKChange}
             format={(v) => String(v)}
+            disabled={disabled}
           />
           <Slider
             label="Community weight"
@@ -88,10 +89,11 @@ export function StatusRail({
             onChange={onCommunityWeightChange}
             format={(v) => `${Math.round(v * 100)}%`}
             hint={`Share of sources from resident posts: ${Math.round(topK * communityWeight)} of ${topK}. Unused slots go to the other kind only if it has relevant matches; 0% means no community posts.`}
+            disabled={disabled}
           />
         </Section>
 
-        <p className="mt-auto border-t border-line pt-4 text-[11px] leading-snug text-subtle">
+        <p className="mt-auto border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
           Summarizes public records. Not legal advice — confirm against the linked
           original before acting.
         </p>

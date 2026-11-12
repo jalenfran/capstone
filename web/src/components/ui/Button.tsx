@@ -24,7 +24,7 @@ const VARIANTS: Record<Variant, string> = {
 
 // min-h-11 == 44px, the minimum comfortable tap target.
 const SIZES: Record<Size, string> = {
-  sm: "h-9 min-h-9 px-3 text-[13px] gap-1.5",
+  sm: "h-11 min-h-11 px-3 text-sm gap-1.5",
   md: "h-11 min-h-11 px-4 text-sm gap-2",
 };
 
