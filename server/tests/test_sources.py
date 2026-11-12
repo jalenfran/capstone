@@ -539,3 +539,75 @@ def test_permit_with_one_unit_is_not_pluralized():
 
     assert "1 dwelling unit;" in permit_to_document(dict(PERMIT, UNITS=1)).text
     assert "2 dwelling units" in permit_to_document(dict(PERMIT, UNITS=2)).text
+
+
+def test_objection_without_a_dba_clause_still_carries_its_address():
+    """Two of the real objections are written "held by Speedway LLC, located
+    at ...", with no "doing business as". The clause was mandatory in the
+    regex, so those records kept a generic title and -- the part that matters
+    -- never got extra["address"] at all, which is how a premises record is
+    found."""
+    from cite.sources.liquor import objection_to_document
+
+    matter = {
+        "MatterId": 140001,
+        "MatterFile": "0179X-2026",
+        "MatterName": "Liquor Objection Withdrawal",
+        "MatterTitle": (
+            "To withdraw the objection to the renewal of liquor permit number 08418994-88 "
+            "held by Speedway LLC, located at 2875 Stelzer Rd., Columbus, OH 43219, and to "
+            "declare an emergency."
+        ),
+        "MatterBodyName": "Public Safety & Criminal Justice Committee",
+        "MatterIntroDate": "2026-02-02T00:00:00",
+    }
+    doc = objection_to_document(matter, "", [])
+
+    assert doc.extra["address"] == "2875 Stelzer Rd"
+    assert doc.title == "Liquor permit objection withdrawn: Speedway LLC, 2875 Stelzer Rd"
+    assert doc.attributes["zip"] == "43219"
+
+
+class FakeLiquorClient:
+    """Enough of LegistarClient for ingest(): notices first, objections second."""
+
+    def __init__(self, communications, objections):
+        self.communications = communications
+        self.objections = objections
+
+    def fetch_matters(self, since, limit, extra_filter=None, body_name=None):
+        return (self.objections if body_name else self.communications)[:limit]
+
+    def fetch_matter_text(self, matter_id):
+        return ""
+
+    def fetch_matter_history(self, matter_id):
+        return []
+
+
+def test_regression_liquor_limit_is_shared_between_notices_and_objections(monkeypatch):
+    """REGRESSION: one counter for both record kinds. ~540 notices are listed
+    first, so any limit below that returned before the objections were ever
+    fetched -- and the CLI defaults to --limit 400. Objections are the half
+    carrying the police reason and the council vote."""
+    from cite.sources import liquor
+
+    objection = dict(
+        MatterId=99001, MatterFile="0277X-2024", MatterName="Liquor Objection",
+        MatterTitle=(
+            "To object to the renewal of liquor permit number 1551069 held by Club Priority "
+            "Group LLC, doing business as Avalon, located at 205 N. Fifth St, Columbus, Ohio "
+            "43215 and to declare an emergency."
+        ),
+        MatterBodyName="Public Safety & Criminal Justice Committee",
+        MatterIntroDate="2024-12-02T00:00:00",
+    )
+    fake = FakeLiquorClient([COMMUNICATION] * 30, [objection] * 5)
+    monkeypatch.setattr(liquor, "LegistarClient", lambda: fake)
+
+    docs = list(liquor.ingest(limit=20, progress=False))
+
+    actions = [d.attributes.get("liquor_action") for d in docs]
+    assert "objection" in actions, "objections never reached: notices ate the whole budget"
+    assert actions.count("application") >= 1
+    assert len(docs) <= 20
