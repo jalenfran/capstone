@@ -1136,6 +1136,37 @@ precision fell to 0.650. A sweep:
 0.71 is the lowest floor at which no official-record category is worse than
 before the expansion, and it keeps most of the voice gain.
 
+**Opinion questions get the calibrated floor.** 0.71 was raised to keep
+borderline threads out of *factual* answers, but it applied to every question.
+Broad opinion questions with no named topic, which is how most residents ask,
+had their best thread just under it: "what do residents think about the new
+apartments being built?" (best match "Southeast Area development boom", 0.700)
+and "how do people feel about traffic on High Street?" (0.701) got no community
+posts at all. Every community question in the set named a topic or place, so
+none caught it; those two are now in the set.
+
+A question that asks what residents think (`query.wants_community`: "what do
+residents/people/students...", "how do people feel", "thoughts on") now uses
+the calibrated 0.698 (`esindex.OPINION_COMMUNITY_FLOORS`); every other question
+keeps 0.71. The detection matches 16 of the 23 community questions and none of
+the 114 official-record ones (a test enforces the latter), so official-record
+precision cannot move. On the 16 opinion questions 0.698 and 0.68 both reach
+full voice, but 0.68 starts admitting off-topic threads ("random groups of
+people on high st"), so the calibrated value it is.
+
+| hybrid, @5, 137 questions | 0.71 for every question | opinion-aware |
+|---|---|---|
+| Recall@5 / MRR | 0.912 / 0.819 | 0.920 / 0.820 |
+| **Voice@5** (23 community qs) | 0.826 | **0.957** |
+| community precision | 0.609 | 0.626 |
+| semantic / temporal / district precision | 0.725 / 0.825 / 1.000 | 0.725 / 0.825 / 1.000 |
+| BroadP@5 | 0.767 | 0.774 |
+
+The seven community questions without opinion phrasing ("Are the new bike lanes
+popular?", "Is Milo-Grogan changing?") keep 0.71. At 100% community weight a
+question whose threads all fall below the floor now says no resident posts
+matched, instead of "nothing in the indexed records matches".
+
 **Every embedder, re-measured.** Rather than rebuild each bake-off index from
 scratch (~80 min), the new threads were added to each existing per-model index
 with `cite --index columbus_docs__<model> index --sources reddit` (~6 min for
