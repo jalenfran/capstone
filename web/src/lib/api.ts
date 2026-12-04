@@ -50,7 +50,6 @@ export async function* streamAsk(
       body: JSON.stringify({
         question: options.question,
         k: options.k,
-        tiers: options.tiers,
         community_weight: options.communityWeight,
       }),
     });
