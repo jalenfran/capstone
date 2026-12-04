@@ -11,6 +11,9 @@ interface SliderProps {
   format?: (value: number) => string;
   hint?: string;
   disabled?: boolean;
+  /** Track colours, as CSS values: the filled part and the rest. */
+  fill?: string;
+  rest?: string;
 }
 
 export function Slider({
@@ -23,6 +26,8 @@ export function Slider({
   format = (v) => String(v),
   hint,
   disabled = false,
+  fill = "var(--color-accent)",
+  rest = "var(--color-line)",
 }: SliderProps) {
   const id = useId();
   const pct = ((value - min) / (max - min)) * 100;
@@ -62,10 +67,10 @@ export function Slider({
           "[&::-moz-range-thumb]:border-bg [&::-moz-range-thumb]:bg-text [&::-moz-range-thumb]:rounded-full",
         )}
         style={{
-          // Filled portion of the track, drawn with the accent.
+          // Filled portion of the track, then the rest.
           background: `linear-gradient(to right,
-            var(--color-accent) 0%, var(--color-accent) ${pct}%,
-            var(--color-line) ${pct}%, var(--color-line) 100%)`,
+            ${fill} 0%, ${fill} ${pct}%,
+            ${rest} ${pct}%, ${rest} 100%)`,
           backgroundSize: "100% 4px",
           backgroundPosition: "0 center",
           backgroundRepeat: "no-repeat",
