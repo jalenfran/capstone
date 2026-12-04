@@ -111,6 +111,17 @@ def _window(text: str, target: int = TARGET_CHARS, overlap: int = OVERLAP_CHARS)
         if end >= len(text):
             break
         start = max(end - overlap, start + 1)
+        # Start the next window at a clean break too, inside the overlap. A raw
+        # offset began chunks mid-word ("q ft; bicycle parking required."): the
+        # parking table's restaurant row was split across two chunks, retrieval
+        # picked the one holding only its tail, and the model answered with the
+        # Retail rows that followed.
+        lead = text[start:end]
+        for sep in ("\n\n", "\n", ". ", "; "):
+            idx = lead.find(sep)
+            if idx != -1:
+                start += idx + len(sep)
+                break
 
 
 def chunk_document(doc: SourceDocument) -> list[Chunk]:

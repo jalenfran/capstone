@@ -5,7 +5,9 @@ export type SourceId =
   | "permits"
   | "liquor"
   | "inspections"
+  | "violations"
   | "commissions"
+  | "zoning_code"
   | "reddit";
 
 export interface Citation {

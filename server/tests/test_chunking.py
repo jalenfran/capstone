@@ -85,3 +85,19 @@ def test_regression_short_title_preamble_is_not_dropped():
 
 def test_empty_document_produces_no_chunks():
     assert chunk_document(make_doc("")) == []
+
+
+def test_windows_start_at_a_line_or_sentence_break():
+    """REGRESSION: the next window began a fixed 200 characters back from the
+    previous end, mid-word. 3312.49's restaurant row ended up split, and the
+    chunk retrieval picked held only "q ft; bicycle parking required." of it."""
+    rows = "\n".join(
+        f"Use number {i} (Retail): minimum 1 space per {i * 25} sq ft; maximum no maximum; bicycle parking required."
+        for i in range(60)
+    )
+    doc = make_doc("..Body\n\n" + rows)
+    chunks = chunk_document(doc)
+    assert len(chunks) > 2
+    for chunk in chunks:
+        body = chunk.text.split("\n\n", 1)[1]  # drop the title prefix
+        assert body.startswith("Use number "), body[:40]

@@ -29,6 +29,10 @@ log = logging.getLogger(__name__)
 # Anything with a digit, 6+ characters, made of the characters identifiers use.
 # Like districts, a candidate only counts once the index confirms it exists.
 _IDENTIFIER_RE = re.compile(r"\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]{4,18}[A-Za-z0-9]\b")
+# Zoning code sections, Title 33 (3312.49) and Title 34 (E.20.080): the dots
+# keep them out of the pattern above, and their shapes are narrow enough to
+# need no 6-char floor.
+_CODE_SECTION_RE = re.compile(r"\b(?:33\d\d\.\d{2,4}[A-Za-z]?|[A-Ha-h]\.\d{2}\.\d{3})\b")
 
 # A street address as a resident types it: "2405 mccutcheon road",
 # "106 W. Castle Rd". The street type is required -- it is what separates an
@@ -83,17 +87,27 @@ _RECENT_RE = re.compile(r"\b(?:most recent(?:ly)?|recent(?:ly)?|latest|lately)\b
 # people or the opinion outright: on the 137-question eval set this matches 16
 # of the 23 community questions and none of the 114 official-record ones.
 _WHO = r"(?:residents?|people|neighbors?|students?|locals?|columbusites?|folks|commenters?|redditors?)"
+# Every branch that names the people also needs an opinion word after them:
+# "what do residents need for a permit?", "are people allowed to park...?" and
+# "has anyone been cited...?" are factual questions that merely mention people.
+_FEEL = (
+    r"(?:think|thinking|thought|say|saying|said|feel|feeling|felt|complain|complaining|complained"
+    r"|want|like|hate|dislike|love|make\s+of|talk|talking|discuss|discussing|react|reacting|post|posting)"
+)
+_MOOD = (
+    r"(?:upset|angry|mad|happy|excited|worried|concerned|frustrated|annoyed|unhappy|pleased|opposed"
+    r"|supportive|for|against|okay|ok|fine|complaining|saying|talking|having\s+(?:problems|trouble|issues))"
+)
 _OPINION_RE = re.compile(
     rf"""\b(?:
-        what\s+(?:do|are|did)\s+{_WHO}\b
-      | (?:residents?|people|neighbors?|students?|locals?)\s+
-            (?:say|saying|think|feel|complain|worried|upset|angry|react)
-      | how\s+do\s+(?:people|residents?|neighbors?|students?|locals?)\s+feel
-      | what(?:['’]s|\s+is)\s+the\s+(?:sentiment|reaction|opinion|vibe)
-      | opinions?\s+(?:on|about|of)
-      | thoughts\s+on
-      | (?:is|has)\s+anyone
-      | are\s+(?:people|students|residents|neighbors)\s
+        what\s+(?:do|did|are|were)\s+{_WHO}\s+(?:really\s+)?{_FEEL}\b
+      | {_WHO}\s+(?:{_FEEL}|(?:are|were|seem|seemed|get|got)\s+{_MOOD})\b
+      | how\s+(?:do|did)\s+{_WHO}\s+(?:feel|react)\b
+      | what(?:['’]s|\s+is)\s+the\s+(?:sentiment|reaction|opinion|vibe|consensus)\b
+      | opinions?\s+(?:on|about|of)\b
+      | thoughts\s+on\b
+      | (?:is|has|does|did)\s+anyone\s+(?:else\s+)?(?:{_FEEL}|been\s+(?:talking|complaining|saying|posting))\b
+      | are\s+{_WHO}\s+{_MOOD}\b
     )""",
     re.I | re.X,
 )
@@ -184,6 +198,26 @@ def parse_date_range(query: str) -> tuple[str, str] | None:
     return None
 
 
+# A question about health records says so. Without this, inspection records
+# answered any question naming a kind of place: "How far does a bar have to be
+# from a school?" (a zoning separation rule) got four "Health violations at a
+# bar" records after the one section that answers it.
+_HEALTH_RE = re.compile(
+    r"\b(?:health|inspect\w*|violat\w*|cited|citations?|critical|sanitar\w*|sanitation|clean\w*|dirty"
+    r"|filthy|gross|pests?|roach\w*|cockroach\w*|rodents?|rats?|mice|mouse|droppings|flies|food[- ]safety"
+    r"|food\s+poisoning|sick|temperatures?|hygien\w*|hand\s*wash\w*|hairnets?|gloves?|unsafe|unsanitary"
+    r"|shut\s+down|closed\s+down|enforcement)\b",
+    re.I,
+)
+# Inspection records allowed in a result list when the question is not about them.
+UNASKED_HEALTH_RECORDS = 2
+
+
+def wants_health_records(query: str) -> bool:
+    """Does the question ask about inspections, violations, or cleanliness?"""
+    return bool(_HEALTH_RE.search(query or ""))
+
+
 def wants_recency(query: str) -> bool:
     """True for "what are the most recent rezonings?" and the like.
 
@@ -219,7 +253,9 @@ def date_range_has_documents(es, index: str, date_range: tuple[str, str]) -> boo
 
 def identifier_candidates(query: str) -> list[str]:
     """Tokens in `query` shaped like a record identifier, uppercased, deduplicated."""
-    return list(dict.fromkeys(m.group(0).upper() for m in _IDENTIFIER_RE.finditer(query or "")))
+    found = [m.group(0).upper() for m in _CODE_SECTION_RE.finditer(query or "")]
+    found += [m.group(0).upper() for m in _IDENTIFIER_RE.finditer(query or "")]
+    return list(dict.fromkeys(found))
 
 
 def exact_identifier_matches(
@@ -266,6 +302,31 @@ def address_candidates(query: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# Sources with many dated records per premises: one health inspection per
+# visit, ~4 per facility and up to 30. Without a cap, three inspections of
+# MILO'S DELI were the whole top 3 for "Is Milo-Grogan changing?". Two keeps a
+# trend (this inspection and the one before) without letting one facility
+# crowd out everything else.
+PER_PREMISES_SOURCES = frozenset({"violations"})
+MAX_PER_PREMISES = 2
+
+
+def cap_per_premises(hits: list[dict[str, Any]], cap: int = MAX_PER_PREMISES) -> list[dict[str, Any]]:
+    """Keep at most `cap` records per premises (source + facility id) from a
+    PER_PREMISES_SOURCES source, preserving order. Other hits pass through."""
+    seen: dict[tuple[str, str], int] = {}
+    kept = []
+    for hit in hits:
+        src = hit["_source"]
+        if src.get("source") in PER_PREMISES_SOURCES:
+            key = (src["source"], src.get("file_number") or src.get("doc_id"))
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] > cap:
+                continue
+        kept.append(hit)
+    return kept
+
+
 def exact_address_matches(
     es, index: str, query: str, filters: list[dict[str, Any]] | None = None, size: int = 5
 ) -> list[dict[str, Any]]:
@@ -289,20 +350,23 @@ def exact_address_matches(
     try:
         resp = es.search(
             index=index,
-            size=size,
+            # Over-fetch: an address with a restaurant has one record per
+            # inspection, and those must not fill every slot ahead of the
+            # rezoning at the same address. Capped below, newest first.
+            size=size * 6,
             query={"bool": {
                 "should": [{"match_phrase": {"title": {"query": c, "slop": 1}}} for c in candidates],
                 "minimum_should_match": 1,
                 "filter": [{"term": {"tier": "official"}}, *(filters or [])],
             }},
-            sort=[{"chunk_index": "asc"}],
+            sort=[{"chunk_index": "asc"}, {"date": {"order": "desc", "missing": "_last"}}],
             collapse={"field": "doc_id"},
             _source={"excludes": ["embedding"]},
         )
     except Exception as exc:
         log.debug("address lookup failed: %s", exc)
         return []
-    return list(resp["hits"]["hits"])
+    return cap_per_premises(list(resp["hits"]["hits"]))[:size]
 
 
 def understand(es, index: str, query: str) -> dict[str, Any]:

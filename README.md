@@ -35,10 +35,11 @@ Built for **CSE 5914 Knowledge Based Systems**.
    it 14 rumors written to contradict real records; the default model states
    **0 of 14** as fact. See
    [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
-3. **Measured, not asserted.** `make eval` scores retrieval on 144 questions,
+3. **Measured, not asserted.** `make eval` scores retrieval on 164 questions,
    including ones paraphrased the way residents ask them: Recall@5 of
-   **0.924**, versus 0.854 keyword-only, and a relevant resident thread in the
-   top 5 for **90.5%** of "what do people think" questions.
+   **0.933**, versus 0.787 keyword-only, and a relevant resident thread in the
+   top 5 for **91%** of "what do people think" questions. For answers that are
+   one line of a long table, that line reaches the model 92% of the time.
 4. **Sources appear before the answer does.** Retrieval takes ~70ms; local
    generation takes 8–25s. The UI streams, so the sources are on screen while
    the model is still writing.
@@ -73,7 +74,7 @@ There are two paths. Almost everyone wants the first one.
 ### A. Use the shared corpus (the normal case)
 
 The fetched corpus lives on Google Drive, not in git — it is data, and it would
-bloat the repo for no reason. It is about **4 MB** compressed.
+bloat the repo for no reason. It is about **10 MB** compressed.
 
 ```bash
 git clone https://github.com/jalenfran/capstone.git
@@ -82,7 +83,7 @@ cd capstone
 make setup             # venv, Python package, npm install
 make up                # start Elasticsearch (first run pulls a 1.35 GB image)
 make corpus-download   # fetch + unpack the shared corpus
-make index             # build the search index from disk  (~95s)
+make index             # build the search index from disk  (~15 min)
 make dev               # API on :8000, UI on http://localhost:5173
 ```
 
@@ -107,7 +108,7 @@ Nothing needs unzipping by hand. If you want to anyway,
 ```bash
 make setup && make up
 make fetch            # download every source to data/raw/  (~2.5 h)
-make index            # ~95s
+make index            # ~15 min
 make corpus-export    # -> cite-columbus-corpus.tar.gz, upload it and update CORPUS_URL
 make dev
 ```
@@ -162,25 +163,27 @@ and no-Ollama setups, rebuild with `make reindex`.
 | **Columbus Open Data** — code enforcement | `official` | None | Complaints and inspections by street address |
 | **Columbus Open Data** — building permits | `official` | None | New apartment and commercial buildings and demolitions: units, square feet, value, contractor |
 | **Legistar** — liquor permits | `official` | None | Every new, transferred, or re-owned liquor permit application the state notified council of, one record per application, and council's objections to permit renewals with the vote |
-| **Columbus Public Health** — food facilities | `official` | None | ~3,900 restaurants, bars, groceries, carryouts, and food trucks: type, risk level, and current inspection status (not inspection history; see [§16](docs/DESIGN.md#16-restaurants-liquor-permits-and-area-commissions)) |
+| **Columbus Public Health** — food facilities | `official` | None | ~3,900 restaurants, bars, groceries, carryouts, and food trucks: type, risk level, and current inspection status |
+| **Columbus Public Health** — inspection history | `official` | None | 16,000 dated inspections since Dec 2023 that found violations: each violation, whether it was critical, and the inspector's notes (slow, rate-limited pull; see [§17](docs/DESIGN.md#17-inspection-history-the-zoning-code-and-exact-vector-search)) |
+| **Columbus City Code** — zoning, Titles 33 and 34 | `official` | None | One passage per code section, read from locally saved PDFs. Title 34's use table and district standards (setbacks, heights, parking) are rebuilt from the PDF layout |
 | **Columbus Open Data** — area commissions | `official` | None | When each of the 21 area commissions meets, where, and who chairs it and its zoning committee |
 | **r/Columbus + r/OSU** | `community` | None | What residents and students actually say |
 
-Roughly **38,000 passages** from 10,600 documents covering 2024–2026 after a full ingest.
+Roughly **60,000 passages** from 28,000 documents covering 2024–2026 after a full ingest.
 
 ### Replicating this on another machine
 
 Only one person needs to run the slow fetch. **The whole corpus compresses to
-about 4 MB**, so everyone else works from a snapshot.
+about 10 MB**, so everyone else works from a snapshot.
 
 ```bash
 # whoever fetched it:
-make corpus-export          # -> cite-columbus-corpus.tar.gz (~4 MB)
+make corpus-export          # -> cite-columbus-corpus.tar.gz (~10 MB)
 
 # everyone else:
 make setup && make up
 make corpus-import
-make index                  # ~90s with Ollama, ~4s without
+make index                  # ~15 min with Ollama, seconds without
 make dev
 ```
 
@@ -188,7 +191,7 @@ What replication actually costs:
 
 | | size | notes |
 |---|---|---|
-| the corpus | **4 MB** | a tarball, not a 2.5-hour download |
+| the corpus | **10 MB** | a tarball, not a 5-hour download |
 | Elasticsearch image | 1.35 GB | one `docker pull` |
 | Python venv + node_modules | ~650 MB | `make setup` |
 | `nomic-embed-text` | 274 MB | optional |
@@ -369,12 +372,12 @@ the tool rather than living as loose scripts.
 
 | mode | Recall@5 | MRR | BroadP@5 |
 |---|---|---|---|
-| bm25 only | 0.854 | 0.775 | 0.590 |
-| knn only | 0.917 | 0.792 | 0.744 |
-| **hybrid** | **0.924** | **0.830** | **0.748** |
+| bm25 only | 0.787 | 0.705 | 0.383 |
+| knn only | 0.927 | 0.807 | 0.652 |
+| **hybrid** | **0.933** | **0.824** | **0.669** |
 
-*(144 questions over 38,030 chunks.)* `Voice@5`, the share of community
-questions with a relevant Reddit thread in the top 5, is 0.905; it was 0.550
+*(164 questions over 60,416 chunks.)* `Voice@5`, the share of community
+questions with a relevant Reddit thread in the top 5, is 0.913; it was 0.550
 before the Reddit corpus was steered toward the places the records name
 ([§15](docs/DESIGN.md#15-steering-reddit-toward-the-official-records)). The old 53-question set had every category
 at 1.000, which meant it could no longer tell the modes apart. The current set
@@ -382,8 +385,10 @@ adds addresses typed the way residents type them, building-permit lookups,
 questions paraphrased by a local LLM that is forbidden from reusing the record's
 wording, and date questions ("what was rezoned in March 2025?"). Liquor permit,
 food facility, and area commission questions score 1.000 recall
-([§16](docs/DESIGN.md#16-restaurants-liquor-permits-and-area-commissions)).
-Paraphrases are the weakest category (0.583) and the honest next target. See
+([§16](docs/DESIGN.md#16-restaurants-liquor-permits-and-area-commissions));
+health violation and zoning code questions 1.000
+([§17](docs/DESIGN.md#17-inspection-history-the-zoning-code-and-exact-vector-search)).
+Paraphrases are the weakest category (0.625) and the honest next target. See
 [docs/DESIGN.md §2g–2h](docs/DESIGN.md).
 
 `cite eval --no-filters`, `--no-pin` and `--no-recency` switch individual
@@ -405,7 +410,10 @@ make eval-embedders   # one index per embedding model, each with a calibrated fl
 make eval-leak        # rumor-as-fact rate per local LLM, neutral and leading questions
 ```
 
-Results from the last run are committed in `eval/results/`.
+Results from the last run are committed in `eval/results/`. The embedder
+comparison predates the health violations and zoning code sources: its
+per-model indexes have not been rebuilt with them, so treat it as a comparison
+on the older corpus ([§2h](docs/DESIGN.md#2h-tuning-measured-fusion-weights-community-floors-embedders)).
 
 ---
 
