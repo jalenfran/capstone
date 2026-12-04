@@ -46,8 +46,24 @@ export function takeHandoffQuestion(): string | null {
   return question;
 }
 
+/**
+ * True in the GitHub Pages build: a static showcase with no backend behind it.
+ * Nothing there can answer, so every "ask" opens the run-it-locally panel.
+ */
+export const SHOWCASE = import.meta.env.VITE_SHOWCASE === "1";
+export const RUN_LOCALLY_EVENT = "cite:run-locally";
+
+/** Open the app, optionally with a question to run. */
+export function openApp(question?: string) {
+  const q = question?.trim() ?? "";
+  if (SHOWCASE) {
+    window.dispatchEvent(new CustomEvent<string>(RUN_LOCALLY_EVENT, { detail: q }));
+    return;
+  }
+  navigate(ASK_PATH, q ? { question: q } : {});
+}
+
 /** Send a question to the app. Empty questions just stay put. */
 export function askQuestion(question: string) {
-  const q = question.trim();
-  if (q) navigate(ASK_PATH, { question: q });
+  if (question.trim()) openApp(question);
 }

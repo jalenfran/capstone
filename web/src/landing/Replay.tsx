@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { AnswerBody } from "@/components/AnswerBody";
 import { EXAMPLE_ANSWER, EXAMPLE_CITATIONS, EXAMPLE_QUESTION } from "./example";
-import { ASK_PATH, navigate } from "@/lib/router";
+import { openApp } from "@/lib/router";
 import { sourceSwatch } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 import type { SourceId, Tier } from "@/types";
@@ -334,7 +334,7 @@ export function Replay() {
               <button
                 type="button"
                 tabIndex={done ? 0 : -1}
-                onClick={() => navigate(ASK_PATH)}
+                onClick={() => openApp()}
                 className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-bg transition-colors hover:bg-accent-hover"
               >
                 Ask your own

@@ -2,12 +2,13 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { fetchStatus } from "@/lib/api";
-import { ASK_PATH, navigate } from "@/lib/router";
+import { SHOWCASE, openApp } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { AskBox } from "./AskBox";
 import { CORPUS_FALLBACK } from "./content";
 import { Corpus } from "./Corpus";
 import { ParticleField } from "./ParticleField";
+import { RunLocally } from "./RunLocally";
 import { Proof } from "./Proof";
 import { Replay } from "./Replay";
 import { Street } from "./Street";
@@ -43,7 +44,7 @@ function Nav() {
             : "border-transparent bg-transparent",
         )}
       >
-        <a href="/" className="flex min-h-11 items-center gap-2.5 font-serif text-[17px] font-medium tracking-[-0.01em] text-text">
+        <a href={import.meta.env.BASE_URL} className="flex min-h-11 items-center gap-2.5 font-serif text-[17px] font-medium tracking-[-0.01em] text-text">
           <Mark />
           Cite Columbus
         </a>
@@ -56,7 +57,7 @@ function Nav() {
           </a>
           <button
             type="button"
-            onClick={() => navigate(ASK_PATH)}
+            onClick={() => openApp()}
             className="flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-medium text-bg transition-colors hover:bg-accent-hover"
           >
             Ask a question
@@ -125,7 +126,7 @@ function Close({ counts }: { counts: Record<string, number> }) {
         <AskBox className="mt-10 max-w-[44rem]" />
         <button
           type="button"
-          onClick={() => navigate(ASK_PATH)}
+          onClick={() => openApp()}
           className="group mt-8 inline-flex min-h-11 items-center gap-2 text-sm text-muted transition-colors hover:text-text"
         >
           Or open the full app, with filters and sources
@@ -146,7 +147,14 @@ function Footer() {
         </span>
         <p className="max-w-[60ch]">
           Summarizes public records. Not legal advice; confirm against the linked original before
-          acting. Built for CSE 5914 Knowledge Based Systems.
+          acting. Built for CSE 5914 Knowledge Based Systems.{" "}
+          <a
+            href="https://github.com/jalenfran/capstone"
+            className="text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-text hover:decoration-accent"
+          >
+            Source on GitHub
+          </a>
+          .
         </p>
       </div>
     </footer>
@@ -158,6 +166,8 @@ export default function Landing() {
   const [live, setLive] = useState(false);
 
   useEffect(() => {
+    // The showcase build has no API; it shows the counts from the last index.
+    if (SHOWCASE) return;
     const controller = new AbortController();
     fetchStatus(controller.signal)
       .then((status) => {
@@ -194,6 +204,7 @@ export default function Landing() {
         <Close counts={counts} />
       </main>
       <Footer />
+      <RunLocally />
     </div>
   );
 }

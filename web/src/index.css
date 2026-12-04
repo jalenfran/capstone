@@ -355,3 +355,16 @@
     .close-field { display: none; }
   }
 }
+
+@layer utilities {
+  /* The run-it-locally sheet rises in over a dimmed page. */
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  }
+  .run-sheet[open] {
+    animation: sheet-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .run-sheet::backdrop {
+    backdrop-filter: blur(3px);
+  }
+}

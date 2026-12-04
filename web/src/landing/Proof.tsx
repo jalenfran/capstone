@@ -144,7 +144,7 @@ export function Proof() {
                       />
                     ))}
                   </span>
-                  <span className="tabular text-lg text-text">{Math.round(EVAL.voice * 100)}%</span>
+                  <span className="tabular text-lg text-text">{(EVAL.voice * 100).toFixed(1)}%</span>
                 </dd>
               </div>
               <div>

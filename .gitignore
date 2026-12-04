@@ -20,6 +20,7 @@ columbus-corpus.tar.gz
 # Web front-end
 web/node_modules/
 web/dist/
+web/dist-pages/
 web/.vite/
 *.local
 *.log
