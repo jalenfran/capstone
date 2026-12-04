@@ -72,11 +72,14 @@
   --color-alert-dim: oklch(0.29 0.05 78);
 
   /* Fixed order; see SOURCE_ORDER in lib/sources.ts. */
+  --color-src-zoning_code: oklch(0.6 0.11 180);
   --color-src-legistar: oklch(0.64 0.16 258);
   --color-src-inspections: oklch(0.665 0.14 110);
   --color-src-commissions: oklch(0.6 0.17 300);
   --color-src-permits: oklch(0.66 0.15 150);
   --color-src-liquor: oklch(0.6 0.17 350);
+  /* A darker step of the inspections hue: the same health department. */
+  --color-src-violations: oklch(0.56 0.12 125);
   --color-src-coldata: oklch(0.67 0.11 205);
   --color-src-reddit: oklch(0.66 0.14 32);
 

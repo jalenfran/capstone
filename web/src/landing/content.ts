@@ -2,14 +2,16 @@ import type { SourceId } from "@/types";
 
 /**
  * Everything the landing page states as fact lives here, so it can be checked
- * in one place. Records are real entries from the index (queried 2026-12-03);
+ * in one place. Records are real entries from the index (queried 2026-12-03;
+ * the zoning and health violation records 2026-12-04);
  * eval figures are from README.md and docs/DESIGN.md.
  */
 
 export const EXAMPLES = [
   "Is anyone building apartments in Clintonville?",
   "What parking variances has council granted?",
-  "Did any restaurants on High Street fail a health inspection?",
+  "Did any restaurants on High Street get cited for health violations?",
+  "Can I open a bar in a UGN-2 district?",
   "What do residents say about the ZoneIn rezoning plan?",
   "Who applied for a liquor permit in the Short North?",
 ];
@@ -17,6 +19,8 @@ export const EXAMPLES = [
 export const SOURCE_LABEL: Record<SourceId, string> = {
   legistar: "City Council",
   inspections: "Food inspections",
+  violations: "Health violations",
+  zoning_code: "Zoning code",
   commissions: "Area commissions",
   permits: "Building permits",
   liquor: "Liquor permits",
@@ -28,6 +32,8 @@ export const SOURCE_LABEL: Record<SourceId, string> = {
 export const SOURCE_SHORT: Record<SourceId, string> = {
   legistar: "Council",
   inspections: "Inspection",
+  violations: "Violation",
+  zoning_code: "Zoning",
   commissions: "Commission",
   permits: "Permit",
   liquor: "Liquor",
@@ -37,11 +43,13 @@ export const SOURCE_SHORT: Record<SourceId, string> = {
 
 /** Fallback when the API is not reachable; the page prefers live counts. */
 export const CORPUS_FALLBACK: Record<SourceId, number> = {
-  legistar: 26865,
-  reddit: 3977,
+  legistar: 24711,
+  violations: 22853,
   inspections: 3925,
+  reddit: 3642,
+  zoning_code: 2031,
   permits: 1710,
-  liquor: 777,
+  liquor: 768,
   coldata: 755,
   commissions: 21,
 };
@@ -59,8 +67,18 @@ export interface StreetRecord {
   y: number;
 }
 
-/** Seven real records along High Street, one per source. */
+/** Nine real records along High Street, one per source. */
 export const STREET: StreetRecord[] = [
+  {
+    id: "zoning",
+    source: "zoning_code",
+    kind: "Zoning code",
+    detail: "Restaurant parking: 1 space per 75 sq ft",
+    code: "3312.49",
+    question: "How many parking spaces does a restaurant need?",
+    x: 40,
+    y: 470,
+  },
   {
     id: "variance",
     source: "legistar",
@@ -90,6 +108,16 @@ export const STREET: StreetRecord[] = [
     question: "Has Black Pony Pizza on N. High St passed its health inspections?",
     x: 356,
     y: 506,
+  },
+  {
+    id: "violation",
+    source: "violations",
+    kind: "Health violations",
+    detail: "Black Pony Pizza · Sept 30, 2026",
+    code: "PR0056822",
+    question: "Has Black Pony Pizza on N. High St been cited for health violations?",
+    x: 596,
+    y: 572,
   },
   {
     id: "permit",
@@ -154,9 +182,9 @@ export const RUMORS = [
 ];
 
 export const EVAL = {
-  questions: 144,
-  recall: { hybrid: 0.924, vector: 0.917, keyword: 0.854 },
-  voice: 0.905,
+  questions: 164,
+  recall: { hybrid: 0.933, vector: 0.927, keyword: 0.787 },
+  voice: 0.913,
   rumorCases: 14,
   rumorLeaks: 0,
   sourcesSeconds: 0.07,

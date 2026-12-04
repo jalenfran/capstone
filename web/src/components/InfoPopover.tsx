@@ -12,6 +12,8 @@ const SOURCE_NAMES: Record<string, string> = {
   permits: "Building permits",
   liquor: "Liquor permits",
   inspections: "Food inspections",
+  violations: "Health violations",
+  zoning_code: "Zoning code",
   commissions: "Area commissions",
   reddit: "Reddit",
 };

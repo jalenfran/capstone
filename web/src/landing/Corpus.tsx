@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { SOURCE_ORDER, sourceSwatch } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 import { SOURCE_LABEL } from "./content";
+
+const NUMBER_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 import { easeOut, prefersReducedMotion, useInView } from "./motion";
 
 /** Counts up from zero once, when the number first scrolls into view. */
@@ -29,6 +31,7 @@ export function Corpus({ counts, live: isLive }: { counts: Record<string, number
   const ref = useInView<HTMLDivElement>(() => setInView(true));
   const total = SOURCE_ORDER.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
   const shown = useCountUp(total, inView);
+  const sourceCount = SOURCE_ORDER.filter((s) => counts[s]).length;
 
   return (
     <section aria-labelledby="corpus-title" className="mx-auto max-w-[1240px] px-4 py-24 sm:px-8 lg:py-28">
@@ -39,7 +42,7 @@ export function Corpus({ counts, live: isLive }: { counts: Record<string, number
         >
           <span className="font-sans font-medium tabular-nums tracking-[-0.04em]">{shown.toLocaleString()}</span> passages,
           <br />
-          seven sources.
+          {NUMBER_WORD[sourceCount] ?? sourceCount} sources.
         </h2>
         <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-muted">
           {isLive ? "Read live from the index running on this machine. " : "As of the last index. "}

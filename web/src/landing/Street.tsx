@@ -18,6 +18,7 @@ const VB = { x: 0, y: 360, w: 1440, h: 520 };
 
 // Which group each record's label belongs to, so it appears once it is drawn.
 const LABEL_GROUP: Record<string, number> = {
+  zoning: 1,
   variance: 1,
   code: 2,
   inspection: 3,
@@ -25,6 +26,9 @@ const LABEL_GROUP: Record<string, number> = {
   liquor: 6,
   commission: 7,
   reddit: 8,
+  // With the restaurant, not with its facade opening: on phones the street has
+  // panned past the restaurant by the time the facade opens.
+  violation: 3,
 };
 const GROUPS = 9;
 
@@ -219,6 +223,22 @@ function Drawing({ facadeRef }: { facadeRef: RefObject<SVGGElement | null> }) {
         </g>
       </G>
 
+      {/* The zoning code: one rule for the whole street, so it points at the sidewalk. */}
+      <G i={1}>
+        <g style={{ opacity: "var(--l-zoning, 1)" }}>
+        <path d="M40 484H24V840" stroke="var(--color-muted)" fill="none" />
+        <circle cx="24" cy="840" r="3" fill="var(--color-src-zoning_code)" />
+        </g>
+      </G>
+
+      {/* The restaurant's dated inspections; the leader points at its sign. */}
+      <G i={3}>
+        <g style={{ opacity: "var(--l-violation, 1)" }}>
+        <path d="M612 600L568 790" stroke="var(--color-muted)" />
+        <circle cx="566" cy="790" r="3" fill="var(--color-src-violations)" />
+        </g>
+      </G>
+
       {/* Corner house and its billboard: the resident post. */}
       <G i={8}>
         <g {...ink}>
@@ -305,7 +325,7 @@ export function Street() {
             Every building on High Street has a paper trail.
           </h2>
           <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-muted">
-            Seven real records from the index, one from each source. Tap any of them to ask about
+            Nine real records from the index, one from each source. Tap any of them to ask about
             it.
           </p>
         </div>
