@@ -3,50 +3,82 @@
 /* ---------------------------------------------------------------------------
    Design tokens.
 
-   Foundation: zinc. One accent, a single institutional blue, used for
-   interactive affordances and for marking the official record.
+   Foundation: ink. The neutrals carry a little of the accent's blue (hue 265,
+   chroma under 0.025), so the dark reads as evening rather than as dead zinc.
+   Values are OKLCH so lightness steps stay even as the hue shifts.
+
+   Colour has jobs, and each hue has exactly one:
+
+     accent      civic blue   official records, actions, focus, selection
+     community   coral        resident posts: tier badge, citation chip, rule
+     alert       amber        genuine alerts only (community-only answer,
+                              backend down). Never a tier colour.
+     src-*       categorical  one swatch per data source, in the corpus bar
+                              and beside each citation's source name
+
+   The official/community split still does not depend on hue. Official is a
+   2px rule and a labelled badge; community is a 1px rule and its own label.
+   Blue against coral is the most colour-blind-robust pair there is, but the
+   weight and the words would survive greyscale and a bad projector anyway.
 
    Type is one family, split by job. Source Sans 3 is the interface. Source
    Serif 4 is the question and the answer, one step heavier than a book face
    because the type is light-on-dark. Source Code Pro is only for file numbers,
    counts, model ids, and the official/community token.
 
-   The official/community distinction is not a second brand colour. Official
-   gets the accent and a 2px rule; community gets the muted tone and a 1px
-   rule. Weight survives greyscale, colour-blindness, and a bad projector.
-   Amber is only a genuine alert (a community-only answer, a down backend).
+   Contrast is checked against the LIGHTEST surface text can land on (--raised),
+   where every ratio is at its worst, not just against --bg:
 
-   Contrast is checked against the DARKEST surface text can land on
-   (--raised #141418), not just against --bg. Worst case:
+     --text       on raised        15.9:1  AAA
+     --prose      on raised        13.5:1  AAA
+     --muted      on raised         8.0:1  AAA
+     --subtle     on raised         5.7:1  AA   metadata only, never body copy
+     --subtle     on overlay        5.2:1  AA
+     --accent     on raised         6.9:1  AA
+     --community  on raised         7.6:1  AAA
+     --alert      on raised         9.0:1  AAA
+     accent on --accent-dim (citation chip)          5.7:1  AA
+     community on --community-dim (citation chip)    6.4:1  AA
+     --bg on --accent (filled button, chip hover)    7.7:1  AAA
 
-     --text     #fafafa  on raised  17.6:1   AAA
-     --prose    #e4e4e7  on raised  14.5:1   AAA
-     --muted    #a1a1aa  on raised   7.2:1   AAA
-     --subtle   #85858e  on raised   5.0:1   AA   metadata only, never body copy
-     --accent   #4c8dff  on bg       6.2:1   AA
-     --alert    #d99a2b  on bg       8.2:1   AAA
-     accent on --accent-dim (citation chip)  5.1:1   AA
+   The src-* swatches are marks, not text. They sit in the dark-mode chart band
+   (L 0.60-0.67), clear 3:1 against --surface, and are ordered so neighbours in
+   the corpus bar stay apart under deuteranopia (worst adjacent dE 7.0, so the
+   bar always ships with a text legend and 2px gaps).
 --------------------------------------------------------------------------- */
 @theme {
-  --color-bg: #09090b;
-  --color-surface: #0e0e11;
-  --color-raised: #141418;
-  --color-overlay: #1a1a1f;
+  --color-bg: oklch(0.165 0.016 265);
+  --color-surface: oklch(0.19 0.018 265);
+  --color-raised: oklch(0.225 0.02 265);
+  --color-overlay: oklch(0.26 0.022 265);
 
-  --color-line: #23232a;
-  --color-line-strong: #2f2f38;
+  --color-line: oklch(0.29 0.022 265);
+  --color-line-strong: oklch(0.36 0.024 265);
 
-  --color-text: #fafafa;
-  --color-prose: #e4e4e7;
-  --color-muted: #a1a1aa;
-  --color-subtle: #85858e;
+  --color-text: oklch(0.975 0.004 265);
+  --color-prose: oklch(0.92 0.01 265);
+  --color-muted: oklch(0.76 0.018 265);
+  --color-subtle: oklch(0.67 0.02 265);
 
-  --color-accent: #4c8dff;
-  --color-accent-hover: #6da2ff;
-  --color-accent-dim: #141f38;
+  --color-accent: oklch(0.72 0.145 256);
+  --color-accent-hover: oklch(0.785 0.1 256);
+  --color-accent-dim: oklch(0.29 0.065 258);
 
-  --color-alert: #d99a2b;
-  --color-alert-dim: #33270f;
+  --color-community: oklch(0.76 0.115 32);
+  --color-community-hover: oklch(0.82 0.09 32);
+  --color-community-dim: oklch(0.29 0.055 30);
+
+  --color-alert: oklch(0.8 0.14 78);
+  --color-alert-dim: oklch(0.29 0.05 78);
+
+  /* Fixed order; see SOURCE_ORDER in lib/sources.ts. */
+  --color-src-legistar: oklch(0.64 0.16 258);
+  --color-src-inspections: oklch(0.665 0.14 110);
+  --color-src-commissions: oklch(0.6 0.17 300);
+  --color-src-permits: oklch(0.66 0.15 150);
+  --color-src-liquor: oklch(0.6 0.17 350);
+  --color-src-coldata: oklch(0.67 0.11 205);
+  --color-src-reddit: oklch(0.66 0.14 32);
 
   --font-sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
@@ -75,6 +107,7 @@
     color: var(--color-text);
     font-family: var(--font-sans);
     text-wrap: pretty;
+    caret-color: var(--color-accent);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -154,6 +187,17 @@
     text-wrap: pretty;
   }
 
+  /* The one atmospheric use of colour: a faint wash of the accent in the top
+     corner of the reading column, so the page has a light source. */
+  .wash {
+    background-image: radial-gradient(
+      56rem 30rem at 0% 0%,
+      color-mix(in oklch, var(--color-accent) 11%, transparent),
+      transparent 70%
+    );
+    background-attachment: local;
+  }
+
   .tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
@@ -176,7 +220,7 @@
     background: linear-gradient(
       90deg,
       transparent,
-      color-mix(in srgb, var(--color-line-strong) 60%, transparent),
+      color-mix(in oklch, var(--color-accent) 12%, transparent),
       transparent
     );
     animation: shimmer 1.6s infinite;
@@ -208,5 +252,106 @@
       transition: none !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Landing page motion. One entrance (the hero rises in), one scroll grammar
+   (strokes draw and facades open as you scroll). Every element's resting
+   state is its finished state, so reduced motion, which switches animation
+   off above, shows the whole page drawn.
+--------------------------------------------------------------------------- */
+@layer utilities {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+      filter: blur(6px);
+    }
+  }
+  .rise {
+    animation: rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes scroll-cue {
+    0% { transform: scaleY(0); transform-origin: top; }
+    45% { transform: scaleY(1); transform-origin: top; }
+    55% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+  .scroll-cue {
+    background: linear-gradient(var(--color-accent), transparent);
+    animation: scroll-cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  /* The particle field yields to the headline: faint behind the copy, full
+     strength to the right of it. */
+  .hero-field {
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 75%, transparent 100%);
+  }
+  @media (min-width: 64rem) {
+    .hero-field {
+      mask-image:
+        linear-gradient(to right, rgb(0 0 0 / 0.22) 0%, rgb(0 0 0 / 0.35) 38%, #000 62%),
+        linear-gradient(to bottom, #000 80%, transparent 100%);
+      mask-composite: intersect;
+    }
+  }
+
+  .close-glow {
+    background:
+      radial-gradient(48rem 26rem at 12% 100%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 70%),
+      radial-gradient(36rem 22rem at 88% 0%, color-mix(in oklch, var(--color-community) 9%, transparent), transparent 70%);
+  }
+
+  /* Street drawing: each stroke has pathLength 1, so --d (0..1) is simply how
+     much of it is drawn. Fills arrive with the strokes. */
+  .draw {
+    fill-opacity: var(--d);
+  }
+  .draw :is(path, rect, circle) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--d));
+  }
+  .draw text {
+    opacity: var(--d);
+  }
+
+  /* The restaurant facade swings out on its right-hand hinge. */
+  .facade {
+    transform-box: fill-box;
+    transform-origin: right center;
+    transform: scaleX(calc(1 - 1.31 * var(--open, 0))) skewY(calc(var(--open, 0) * 10deg));
+  }
+}
+
+@layer utilities {
+  /* Citation connectors in the replay: each draws itself in once. */
+  @keyframes link-draw {
+    from { stroke-dashoffset: 1; }
+  }
+  .link-draw {
+    stroke-width: 1.25;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    opacity: 0.75;
+    animation: link-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* A new example question in the hero box rises into place. */
+  @keyframes example-swap {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  .example-swap {
+    animation: example-swap 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* The field returns at the close, to the right of the final question. */
+  .close-field {
+    mask-image: linear-gradient(to right, transparent 0%, transparent 45%, #000 75%);
+    opacity: 0.8;
+  }
+  @media (max-width: 63.99rem) {
+    .close-field { display: none; }
   }
 }

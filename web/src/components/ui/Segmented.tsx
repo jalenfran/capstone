@@ -1,7 +1,19 @@
 import { cn } from "@/lib/utils";
 
+export type SegmentTone = "neutral" | "accent" | "community";
+
+// The selected segment takes its option's colour, so the control doubles as
+// a key to the tier colours used everywhere else.
+const ACTIVE: Record<SegmentTone, string> = {
+  neutral: "bg-overlay text-text shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+  accent:
+    "bg-accent-dim text-accent shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--color-accent)_45%,transparent)]",
+  community:
+    "bg-community-dim text-community shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--color-community)_45%,transparent)]",
+};
+
 interface SegmentedProps<T extends string> {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; tone?: SegmentTone }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
@@ -34,9 +46,7 @@ export function Segmented<T extends string>({
             className={cn(
               "flex-1 rounded-[4px] px-1.5 py-2 text-center text-[13px] font-medium leading-tight",
               "min-h-11 transition-colors duration-100 disabled:cursor-not-allowed",
-              active
-                ? "bg-overlay text-text shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
-                : "text-muted hover:text-text",
+              active ? ACTIVE[option.tone ?? "neutral"] : "text-muted hover:text-text",
             )}
           >
             {option.label}

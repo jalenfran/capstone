@@ -2,6 +2,7 @@ import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
+import { bySourceOrder, sourceSwatch } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 import type { IndexStatus } from "@/types";
 
@@ -28,23 +29,36 @@ function CorpusBreakdown({ status }: { status: IndexStatus }) {
   const { tiers, sources, chunks } = status.index;
   const official = tiers.official ?? 0;
   const community = tiers.community ?? 0;
-  const total = official + community || 1;
+  const entries = Object.entries(sources).sort(([a], [b]) => bySourceOrder(a, b));
+  const total = entries.reduce((sum, [, count]) => sum + count, 0) || 1;
 
   return (
     <div className="space-y-3">
-      {/* A single proportional bar reads faster than two numbers, and it makes
-          the corpus imbalance — far more official text than community text —
-          impossible to miss. That imbalance is a real caveat about the answers. */}
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-line" role="img"
+      {/* A single proportional bar reads faster than a column of numbers, and it
+          makes the corpus imbalance — far more official text than community
+          text, with Reddit as the last segment — impossible to miss. That
+          imbalance is a real caveat about the answers. The legend below names
+          every colour, so identity never rests on hue alone. */}
+      <div className="flex h-2 gap-0.5" role="img"
            aria-label={`${official} official and ${community} community passages`}>
-        <div className="bg-accent" style={{ width: `${(official / total) * 100}%` }} />
-        <div className="bg-muted" style={{ width: `${(community / total) * 100}%` }} />
+        {entries.map(([id, count]) =>
+          count > 0 ? (
+            <div
+              key={id}
+              className={cn("min-w-[3px] rounded-[2px]", sourceSwatch(id))}
+              style={{ flexGrow: count / total }}
+            />
+          ) : null,
+        )}
       </div>
 
       <dl className="space-y-1.5">
-        {Object.entries(sources).map(([id, count]) => (
+        {entries.map(([id, count]) => (
           <div key={id} className="flex items-baseline justify-between gap-3">
-            <dt className="truncate text-[13px] text-muted">{SOURCE_NAMES[id] ?? id}</dt>
+            <dt className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+              <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", sourceSwatch(id))} />
+              <span className="truncate">{SOURCE_NAMES[id] ?? id}</span>
+            </dt>
             <dd className="tabular text-[13px] text-text">{count.toLocaleString()}</dd>
           </div>
         ))}

@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { TierBadge } from "@/components/ui/TierBadge";
+import { sourceSwatch } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 import type { Citation } from "@/types";
 
@@ -33,9 +34,9 @@ export function CitationCard({ citation }: { citation: Citation }) {
       className={cn(
         "group relative scroll-mt-4 bg-surface transition-colors duration-100",
         "hover:bg-raised",
-        // Rule weight is the tier signal. Official is a 2px accent rule;
-        // community is a 1px muted rule, readable without the colour.
-        official ? "border-l-2 border-l-accent" : "border-l border-l-muted",
+        // Rule weight is the tier signal. Official is a 2px blue rule;
+        // community is a 1px coral rule, readable without the colour.
+        official ? "border-l-2 border-l-accent" : "border-l border-l-community",
       )}
     >
       <div className="p-4">
@@ -48,7 +49,8 @@ export function CitationCard({ citation }: { citation: Citation }) {
           {citation.title}
         </h3>
 
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="mt-1 flex items-center gap-2 text-[13px] text-muted">
+          <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", sourceSwatch(citation.source))} />
           {SOURCE_NAME[citation.source] ?? citation.source}
         </p>
 
@@ -68,7 +70,10 @@ export function CitationCard({ citation }: { citation: Citation }) {
             className={cn(
               "mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium",
               "text-muted underline decoration-line-strong underline-offset-4",
-              "transition-colors hover:text-accent hover:decoration-accent",
+              official
+                ? "hover:text-accent hover:decoration-accent"
+                : "hover:text-community hover:decoration-community",
+              "transition-colors",
             )}
           >
             {SOURCE_LINK_LABEL[citation.source] ?? "View the record"}

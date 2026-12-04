@@ -61,7 +61,7 @@ export function Composer({
         aria-label="Your question"
         className={cn(
           "min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5",
-          "text-base leading-relaxed text-text placeholder:text-subtle",
+          "text-base leading-relaxed text-text caret-accent placeholder:text-subtle",
         )}
       />
 
