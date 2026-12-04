@@ -1,5 +1,5 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AnswerBody } from "@/components/AnswerBody";
 import { Composer } from "@/components/Composer";
@@ -12,6 +12,7 @@ import { TopBar } from "@/components/TopBar";
 import { AnswerSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { useAsk } from "@/hooks/useAsk";
+import { takeHandoffQuestion } from "@/lib/router";
 import { useStatus } from "@/hooks/useStatus";
 
 /** Backend is unreachable or unusable — say what is wrong and what to run. */
@@ -72,6 +73,10 @@ export default function App() {
   const closeSources = useCallback(() => setSourcesOpen(false), []);
 
   const answerRef = useRef<HTMLDivElement>(null);
+  const citationTiers = useMemo(
+    () => Object.fromEntries(state.citations.map((c) => [c.number, c.tier])),
+    [state.citations],
+  );
 
   // Follow the stream, but only while the reader is already at the bottom —
   // yanking the viewport away from someone who scrolled up to read a citation
@@ -82,6 +87,14 @@ export default function App() {
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
     if (nearBottom) el.scrollTop = el.scrollHeight;
   }, [state.answer, state.status]);
+
+  // A question asked on the landing page arrives in history state; run it once.
+  useEffect(() => {
+    const question = takeHandoffQuestion();
+    if (question) void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+    // Mount only: the handoff is a one-time event, not a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const busy = state.status === "retrieving" || state.status === "streaming";
   const indexReady = Boolean(status?.index.exists);
@@ -143,7 +156,7 @@ export default function App() {
             {/* Main column. max-w keeps the measure readable; it is left-aligned
                 inside a wider column rather than centred in the viewport. */}
             <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
-              <div ref={answerRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+              <div ref={answerRef} className="wash flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
                 <div className="max-w-[42rem]">
                   {!indexReady && !statusLoading ? (
                     <NoIndex />
@@ -173,6 +186,7 @@ export default function App() {
                             <AnswerBody
                               text={state.answer}
                               streaming={state.status === "streaming"}
+                              tiers={citationTiers}
                               onCite={openSourcesForCitation}
                             />
                           )}

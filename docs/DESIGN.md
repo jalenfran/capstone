@@ -945,14 +945,37 @@ rather than using `EventSource`, because `EventSource` cannot issue a POST and
 the question does not belong in a URL where proxy and server access logs will
 keep it.
 
-**Design constraints we held ourselves to.** Zinc foundation, exactly one accent
-colour, an 8px rhythm, real empty/loading/error states, and 44px minimum tap
-targets. The interesting constraint was the tier distinction: the obvious move
-is a second brand colour, but that would mean two accents. Instead the
-official/community split is carried by a **monospaced uppercase label and the
-weight of a left rule**, so it survives greyscale, colour-blindness, and a
-badly-calibrated projector. Colour reinforces the signal; it is never the only
-one. Amber appears in exactly two places, both genuine alert states.
+**Design constraints we held ourselves to.** An 8px rhythm, real
+empty/loading/error states, and 44px minimum tap targets. The interesting
+constraint was the tier distinction. The official/community split is carried
+by a **monospaced uppercase label and the weight of a left rule**, so it
+survives greyscale, colour-blindness, and a badly-calibrated projector. Colour
+reinforces the signal; it is never the only one.
+
+The first version also held to a zinc foundation and exactly one accent, which
+made the tier split readable but left the interface grey. The second pass gave
+colour jobs instead of adding decoration. The neutrals are tinted toward the
+accent's blue (an ink foundation in OKLCH). Community got its own hue, a coral
+that is the most colour-blind-robust partner to blue, and it now marks every
+community reference: the tier badge, the left rule, the scope control, and,
+most usefully, the inline `[n]` citation chip, so a reader can see which
+sentences lean on resident posts without opening the sources. Each data source
+has a categorical swatch, shown on its citation card and in the corpus bar; the
+palette was run through a colour-vision validator and ordered so neighbouring
+bar segments stay apart, and the bar always has a text legend. Amber is still
+reserved for genuine alerts and appears in exactly two places.
+
+**The landing page replays a real answer instead of describing one.** `/` is
+now a landing page and the app lives at `/ask`. The page's job is to show the
+latency profile above rather than claim it: a pinned, scroll-scrubbed scene
+types a real question, collapses a particle field (coloured by source, sized by
+live corpus counts) into the six sources that answer it, then writes the
+captured answer as the reader scrolls, chip by chip. Nothing in it is staged:
+the answer is stored verbatim in `web/src/landing/example.ts`, the High Street
+records are real index entries, and the rumor cases are the leak eval's own.
+A question typed on the landing page reaches `/ask` in `history.state`, never
+in the URL, for the same access-log reason `/api/ask` is a POST. With reduced
+motion every scene renders in its finished state, unpinned.
 
 **An accessibility claim we had to retract.** The first version of the token
 file asserted WCAG AA and listed the ratios. Actually measuring them showed

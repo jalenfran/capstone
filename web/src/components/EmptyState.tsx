@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 const EXAMPLES = [
@@ -27,8 +28,12 @@ export function EmptyState({ onPick }: { onPick: (q: string) => void }) {
             <Button
               variant="ghost"
               onClick={() => onPick(example)}
-              className="h-auto min-h-11 w-full justify-start px-3 py-2.5 text-left text-sm font-normal leading-snug"
+              className="group h-auto min-h-11 w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal leading-snug hover:bg-accent-dim"
             >
+              <ArrowRight
+                aria-hidden
+                className="h-3.5 w-3.5 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5"
+              />
               {example}
             </Button>
           </li>

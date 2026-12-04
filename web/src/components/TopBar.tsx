@@ -1,6 +1,7 @@
 import { BookOpen, SlidersHorizontal } from "lucide-react";
 
 import { InfoPopover } from "@/components/InfoPopover";
+import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import type { IndexStatus } from "@/types";
 
@@ -29,12 +30,26 @@ export function TopBar({ status, loading, onOpenFilters, onOpenSources, sourceCo
         >
           <SlidersHorizontal className="h-4 w-4" />
         </button>
-        <div className="flex min-w-0 items-baseline gap-2.5">
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            navigate("/");
+          }}
+          className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md"
+        >
+          {/* The mark is the favicon: three records of falling weight, the
+              tallest official, the shortest community. */}
+          <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0">
+            <rect x="2" y="2" width="2.5" height="12" rx="1.25" fill="var(--color-accent)" />
+            <rect x="6.75" y="5" width="2.5" height="9" rx="1.25" fill="var(--color-src-coldata)" />
+            <rect x="11.5" y="8" width="2.5" height="6" rx="1.25" fill="var(--color-community)" />
+          </svg>
           <span className="truncate font-serif text-[17px] font-medium tracking-[-0.01em] text-text">
             Cite Columbus
           </span>
           <span className="hidden text-[13px] text-muted sm:inline">Civic search</span>
-        </div>
+        </a>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">

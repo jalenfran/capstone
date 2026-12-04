@@ -64,7 +64,9 @@ export function StatusRail({
             disabled={disabled}
           />
           <p className="text-[13px] leading-relaxed text-muted">
-            Official records are the city&rsquo;s binding decisions. Community posts are
+            <span className="font-medium text-accent">Official records</span> are the
+            city&rsquo;s binding decisions.{" "}
+            <span className="font-medium text-community">Community posts</span> are
             residents&rsquo; opinions.
           </p>
         </Section>
@@ -88,6 +90,10 @@ export function StatusRail({
             step={0.05}
             onChange={onCommunityWeightChange}
             format={(v) => `${Math.round(v * 100)}%`}
+            // The track is the split itself: coral for the community share,
+            // a quieter blue for the official remainder.
+            fill="var(--color-community)"
+            rest="color-mix(in oklch, var(--color-accent) 40%, var(--color-line))"
             hint={`Share of sources from resident posts: ${Math.round(topK * communityWeight)} of ${topK}. Unused slots go to the other kind only if it has relevant matches; 0% means no community posts.`}
             disabled={disabled}
           />
