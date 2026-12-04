@@ -6,7 +6,6 @@ import { Composer } from "@/components/Composer";
 import { EmptyState } from "@/components/EmptyState";
 import { ProvenanceBanner } from "@/components/ProvenanceBanner";
 import { StatusRail } from "@/components/StatusRail";
-import { SCOPE_TO_TIERS, type Scope } from "@/lib/scope";
 import { SourcesPanel } from "@/components/SourcesPanel";
 import { TopBar } from "@/components/TopBar";
 import { AnswerSkeleton } from "@/components/ui/Skeleton";
@@ -29,7 +28,7 @@ function BackendDown({ message, onRetry }: { message: string; onRetry: () => voi
           <div className="mt-5 space-y-2 rounded-md border border-line bg-surface p-4">
             <p className="label-section text-subtle">Start the stack</p>
             <pre className="tabular mt-2 text-[13px] leading-relaxed text-muted">
-              make up{"\n"}make api{"\n"}make ingest
+              make up{"\n"}make api
             </pre>
           </div>
           <Button variant="secondary" className="mt-5" onClick={onRetry}>
@@ -53,7 +52,7 @@ function NoIndex() {
         answer from.
       </p>
       <pre className="tabular mt-4 rounded-md border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
-        make ingest{"\n"}make ingest-reddit
+        make corpus-download{"\n"}make index
       </pre>
     </div>
   );
@@ -64,7 +63,6 @@ export default function App() {
   const { state, ask, stop, reset } = useAsk();
 
   const [draft, setDraft] = useState("");
-  const [scope, setScope] = useState<Scope>("all");
   const [topK, setTopK] = useState(6);
   const [communityWeight, setCommunityWeight] = useState(0.35);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -91,10 +89,17 @@ export default function App() {
   // A question asked on the landing page arrives in history state; run it once.
   useEffect(() => {
     const question = takeHandoffQuestion();
-    if (question) void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+    if (question) void ask(question, topK, communityWeight);
     // Mount only: the handoff is a one-time event, not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A failed question is often the first sign that a backend went down after
+  // the page loaded (status is otherwise fetched once). Re-check, so the page
+  // can say "search is offline" instead of leaving a misleading error.
+  useEffect(() => {
+    if (state.status === "error") void refresh();
+  }, [state.status, refresh]);
 
   const busy = state.status === "retrieving" || state.status === "streaming";
   const indexReady = Boolean(status?.index.exists);
@@ -105,11 +110,11 @@ export default function App() {
     if (!question) return;
     // Clear the box once the question is sent; it is echoed above the answer.
     setDraft("");
-    void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+    void ask(question, topK, communityWeight);
   }
 
   function pickExample(question: string) {
-    void ask(question, topK, SCOPE_TO_TIERS[scope], communityWeight);
+    void ask(question, topK, communityWeight);
   }
 
   function openSourcesForCitation() {
@@ -137,8 +142,6 @@ export default function App() {
         <StatusRail
           open={filtersOpen}
           onClose={closeFilters}
-          scope={scope}
-          onScopeChange={setScope}
           topK={topK}
           onTopKChange={setTopK}
           communityWeight={communityWeight}
@@ -168,29 +171,40 @@ export default function App() {
                         {state.question}
                       </h1>
 
-                      {state.status === "error" ? (
-                        <div className="flex gap-3 rounded-md border border-alert/30 bg-alert-dim px-4 py-3">
-                          <AlertCircle className="mt-px h-4 w-4 shrink-0 text-alert" />
+                      {(state.status !== "error" || state.citations.length > 0) && (
+                        <ProvenanceBanner
+                          official={state.officialCount}
+                          community={state.communityCount}
+                        />
+                      )}
+
+                      {/* Whatever was written stays on screen, even if the
+                          model failed or the reader stopped it partway. */}
+                      {state.answer ? (
+                        <AnswerBody
+                          text={state.answer}
+                          streaming={state.status === "streaming"}
+                          tiers={citationTiers}
+                          onCite={openSourcesForCitation}
+                        />
+                      ) : (
+                        busy && <AnswerSkeleton />
+                      )}
+
+                      {state.stopped && (
+                        <p className="text-sm text-muted">
+                          {state.answer
+                            ? "Stopped. The answer above is incomplete."
+                            : "Stopped before the answer started."}
+                          {state.citations.length > 0 && " The sources found so far are still listed."}
+                        </p>
+                      )}
+
+                      {state.status === "error" && (
+                        <div role="alert" className="flex gap-3 rounded-md border border-alert/30 bg-alert-dim px-4 py-3">
+                          <AlertCircle className="mt-px h-4 w-4 shrink-0 text-alert" aria-hidden />
                           <p className="text-sm leading-relaxed text-muted">{state.error}</p>
                         </div>
-                      ) : (
-                        <>
-                          <ProvenanceBanner
-                            official={state.officialCount}
-                            community={state.communityCount}
-                          />
-
-                          {state.status === "retrieving" || !state.answer ? (
-                            <AnswerSkeleton />
-                          ) : (
-                            <AnswerBody
-                              text={state.answer}
-                              streaming={state.status === "streaming"}
-                              tiers={citationTiers}
-                              onCite={openSourcesForCitation}
-                            />
-                          )}
-                        </>
                       )}
 
                       {state.warnings.length > 0 && (
@@ -203,7 +217,7 @@ export default function App() {
                         </ul>
                       )}
 
-                      {state.status === "done" && (
+                      {(state.status === "done" || state.status === "error") && (
                         <Button variant="ghost" size="sm" onClick={reset} className="-ml-3">
                           Ask something else
                         </Button>
