@@ -52,6 +52,9 @@ class Settings:
     # literal lookups, because named identifiers are pinned.
     rrf_weight_bm25: float = float(os.getenv("CITE_RRF_WEIGHT_BM25", "1.0"))
     rrf_weight_knn: float = float(os.getenv("CITE_RRF_WEIGHT_KNN", "1.5"))
+    # Interactive API docs at /docs, /redoc and /openapi.json. Handy in
+    # development; set CITE_API_DOCS=0 on anything reachable by the public.
+    api_docs: bool = os.getenv("CITE_API_DOCS", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 settings = Settings()
