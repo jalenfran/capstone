@@ -26,3 +26,6 @@ web/.vite/
 
 # macOS
 .DS_Store
+
+# Design-tool working files (impeccable): briefs, sketches, review screenshots.
+.impeccable/
