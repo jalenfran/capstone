@@ -62,6 +62,16 @@ def test_opinion_questions_are_detected(question):
     "Did the city approve something at 2405 mccutcheon road?",
     "What are the most recent rezonings?",
     "",
+    # Factual questions that mention people without asking what they think.
+    "What do residents need to get a building permit?",
+    "What do residents have to pay for a variance?",
+    "Are people allowed to park on the sidewalk?",
+    "Are residents required to shovel sidewalks?",
+    "Has anyone applied for a liquor permit at 1200 N High St?",
+    "Is anyone allowed to build an ADU in R-3?",
+    "What are students required to register for parking?",
+    "What did residents vote on in the 2024 levy?",
+    "Has anyone been cited for code violations on Parsons Avenue?",
 ])
 def test_factual_questions_are_not(question):
     assert not wants_community(question)

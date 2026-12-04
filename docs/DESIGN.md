@@ -420,6 +420,17 @@ The kNN column runs without identifier pinning, so it is the embedder alone:
 *(Bake-off run at the pre-tuning fusion settings, identically for every model.
 The floors span 0.48 to 0.70, which is the whole argument for calibrating them.)*
 
+> **Out of date as of §17.** These per-model indexes (`columbus_docs__<model>`)
+> hold the 33,307-chunk corpus from before the health violations and zoning code
+> sources, and were built with HNSW search and the old window starts. They have
+> not been rebuilt, so the table compares embedders on the older corpus only, and
+> `cite eval-embedders` run on them today would score the 16 new questions as
+> misses. Rebuilding all five at 63k chunks is roughly 2-3 hours of embedding (the
+> times above, about doubled); it is deferred until an embedder change is on the
+> table. The calibrated floors in
+> `esindex.COMMUNITY_FLOORS` came from these indexes and still apply: the new
+> sources are official-tier and do not move the community floor.
+
 Two findings. **Bigger is not better here:** none of the three 1024-dimension
 models beats a 768-dimension one in the full pipeline, and they cost 1.5–3× the
 indexing time. And **embeddinggemma has the best embeddings but not the best
@@ -1371,6 +1382,216 @@ The five facilities *not* meeting standards carry their status in the title
 ("Food facility under enforcement: ..."), because "are any restaurants under
 enforcement?" otherwise returned four facilities that met standards: the word
 "enforcement" is swamped by the code enforcement source.
+
+## 17. Inspection history, the zoning code, and exact vector search
+
+Two sources closed the gaps §16 left open. `violations` is the health
+department's inspection history: one document per dated inspection that found
+violations, 16,362 of them from 3,639 facilities (December 2023 on), pulled
+slowly from the city's inspection portal. `zoning_code` is the text of Titles 33
+and 34 of the City Code, one document per section, read from PDFs saved by hand
+(Municode disallows crawlers, so the source never touches the network). Together
+they added 25,164 chunks to an index of 38,030.
+
+### 17a. Reading Title 34's tables from the layout, not the text
+
+Title 33 extracts cleanly. Title 34, the 2024 code, is a designed document, and
+its two most useful parts came out of `pdftotext` unreadable:
+
+- **The use table** (E.20.100.A: which uses each mixed-use district allows) marks
+  an allowed use with a drawn dot that has no text, and loses the column
+  positions. `Eating and Drinking Establishment (> 2,500 sf) | -- | --` cannot
+  say *which* two of seven districts forbid it, so "can I open a restaurant in
+  a CAC district?" had no answerable passage.
+- **The district standards** (E.20.040 - E.20.090: setbacks, heights, parking)
+  sit in side-by-side panels, interleaved with diagram labels, so a value lost
+  the row it belonged to.
+
+`pdftohtml -xml` (same poppler install) keeps every text box's position, font
+and weight, which is enough to rebuild both. A use-table cell is assigned to the
+nearest column header, and a blank cell is "allowed" (the key says so). Each
+row is written as a sentence naming every district: *"Eating and Drinking
+Establishment with Pickup Unit/Drive-Thru (Food and Beverage Establishments):
+allowed in CAC, RAC; not allowed in UGN-1, UGN-2, UCT, UCR, UCR-R."* A district
+panel starts at a white bold title bar ("C. Building Placement"). Bold lines
+are subheadings or column headers, and indented rows inherit their parent
+("Setback, Side, Abutting Residential Districts: 25' min."). Merged cells
+(`2' max. 2' max. 2' max. 2' max.`, a header `Side St. Side`) are split across
+the headers, and single bold capitals (diagram callouts) are dropped.
+
+Two checks back it up: every measurement token in each district's panels in
+the PDF appears in the output exactly as often (40-52 per district, no
+mismatches), and no measurement on those pages falls outside a panel. The
+parse also dropped "This page intentionally left blank" from 13 sections and
+the running section banner on even pages from 51 more.
+
+### 17b. What 16,000 near-identical records did to retrieval
+
+Following §16's lesson, the cost was measured on two indexes built the same
+way from the same vectors (an Elasticsearch `_reindex` of the live index, with
+and without the new sources, both force-merged), on the committed questions
+with their labels left as they were. Re-resolving the old handwritten labels
+by phrase would have made the new sources look like answers: "Parsons Avenue"
+matches 184 restaurant inspections. `cite eval-set --handwritten-only
+--new-handwritten` resolves only questions the file does not have yet.
+
+All five questions the new sources broke had inspection records in the slots.
+Three retrieval rules address the crowding directly:
+
+| problem | example | fix |
+|---|---|---|
+| one facility fills the top 3 | three inspections of MILO'S DELI for "Is Milo-Grogan changing?" | at most two records per facility (`MAX_PER_PREMISES`), in fused results and in the address pin |
+| the address pin fills with one restaurant | an address with a restaurant pinned five inspections and no rezoning | the pin over-fetches, caps per facility, newest first |
+| other addresses crowd kNN | inspections at other "3RD" addresses filled kNN's 30 candidates for "anything happening at 898 3rd street"; the variance there, BM25's #1, lost its kNN rank | `violations` joins `PREMISES_SOURCES`, and the address gate became a filter on retrieval itself instead of a filter after fusion |
+
+Measured one at a time, the rules alone recovered only the address question.
+Three of the other four ("Is Milo-Grogan changing?", "Which properties have
+open code enforcement cases?", "Who tore down the old building on Lockbourne
+Road?") came back only when vector search became exact (17c). With exact kNN,
+inspection records filled the candidate list on the 898 3rd St question again,
+and only moving the address gate before retrieval fixed it for good. The
+fifth is still open (17d).
+
+### 17c. Exact vector search
+
+One zoning question then failed for a reason unrelated to the new sources.
+"Can a restaurant with a drive-thru open in a CAC district?" ranked the use
+table #1 by kNN on the live index but not at all on the rebuilt copy. Brute-force
+cosine confirmed the use table is the true nearest chunk, and its int8 score
+(0.858) beat everything HNSW returned (0.854). The graph simply never reached
+it, even at `num_candidates=2000`.
+
+Measured over every eval question against exact cosine (share of the true top
+30 the search returns):
+
+| index | kNN recall@30, num_candidates 300 | worst question |
+|---|---|---|
+| live index, 18 segments | 0.913 | 0.20 |
+| same vectors, force-merged (int8_hnsw, m=16) | 0.859 | 0.00 |
+| int8_hnsw, m=32, ef_construction=200 | 0.945 | 0.50 |
+| float hnsw, m=32, num_candidates 1000 | 0.988 | 0.57 |
+| **exact (script_score)** | **1.000** | 1.00 |
+
+Exact search over all 63,194 vectors took **12 ms** per query, against 4-7 ms
+for HNSW. At this size there is nothing to trade, so `_knn_search` is exact up
+to `EXACT_KNN_MAX_CHUNKS` (250,000) and HNSW beyond it. Exact search is also
+deterministic. The live index and its force-merged copy now score identically
+on every question, which removes the kNN half of §16's ~0.02 build-to-build
+variance. Embeddings that are not bit-identical across Ollama runs remain.
+
+### 17d. Results
+
+Original 146 questions (labels unchanged), hybrid @5, both indexes built from
+the same vectors:
+
+| | old sources | all sources, before fixes | all sources, final |
+|---|---|---|---|
+| Recall@5 | 0.932 | 0.897 | 0.925 |
+| MRR | 0.832 | 0.793 | 0.826 |
+| BroadP@5 | 0.746 | 0.679 | 0.727 |
+| Voice@5 | 0.957 | 0.957 | 0.957 |
+
+The full set adds 16 handwritten questions, eight per source, worded the way
+residents ask ("Were any bakeries cited for not keeping cold food cold
+enough?", "How much of a storefront has to be windows in the RAC district?").
+On all 162: hybrid Recall@5 **0.926**, MRR **0.834**; violations 1.000,
+zoning code 0.875 (`eval/results/retrieval-health-zoning.json`). Four answers
+generated end to end were checked against the records: the CAC drive-thru,
+UCR's heights (12 stories, 16 with the bonus), UGN-1's rear setback (10', 5' on
+an alley), and Mama Mimi's two most recent inspections.
+
+### 17e. Testing past the eval set
+
+Sixteen questions per two sources is a thin sample, so thirty more, the way a
+restaurant owner or neighbour would ask them, were run through retrieval and
+read by hand, and a dozen answers generated end to end were checked against
+the records. That turned up five problems the eval could not see:
+
+| found | example | fix | eval effect |
+|---|---|---|---|
+| titles did not say which code, or what kind of place | "under Title 34" never reached a district's parking panel; "have any food trucks been cited?" returned food marts | titles carry it: `2024 Zoning Code (Title 34) E.20.080 - ...`, `Health violations at a food truck: ...` | neutral; the stress questions it targeted now land |
+| inspection records answered questions not about health | "How far does a bar have to be from a school?" got four "Health violations at a bar" records | `query.wants_health_records`: without health or inspection words, inspections get at most two slots | neutral; 4 inspection slots became 2 |
+| Title 33's parking table was text-layer | "How many parking spaces does a restaurant need?" missed 3312.49 | `parse_parking_tables` reads its four columns from the XML (all 155 numbers check out against the text layer) | Recall@5 0.926 -> 0.932 |
+| chunks started mid-word | the model answered the restaurant parking question with *Retail* ratios: the chunk retrieved held only "q ft; bicycle parking required." of the restaurant row | the next window starts at a line or sentence break inside the overlap (`chunking._window`) | Answer@5 0.700 -> 0.800 |
+| the use table's words are not residents' words | "Can I open a bar in UGN-2?" was answered "bars are not listed" | each use row carries the start of its B.40.020 definition ("Eating and Drinking Establishment ... (B.40.020: Means a restaurant, bar, tavern ...)") | see below |
+
+**Recall could not see the worst of these.** The parking question counted as a
+hit throughout: the right *document* came back, but a 6,000-character section
+is five chunks and the model reads one. `Answer@k` now checks that for the
+questions whose answer is one line of a long document
+(`questions.ANSWER_PHRASES`): is that line in a retrieved chunk?
+
+**The definitions, measured.** Cut at the first sentence, a definition loses
+the examples residents search with ("salon services (e.g. ... nail salons)");
+cut at a colon, Adult Entertainment Establishment read "An auditorium, bar, ...
+restaurant ... that recurrently features one or more of the following:" and
+the model concluded bars are adult entertainment. Definitions now keep a
+numbered list after a colon, and are cut on a sentence only if that keeps most
+of the room. Longer definitions spread the table over more chunks, so the
+length was swept with two vocabulary questions added to the set (164):
+
+| definition length | Recall@5 | MRR | Answer@5 (12) |
+|---|---|---|---|
+| none | 0.933 | 0.820 | 0.667 |
+| 220 characters | 0.933 | 0.824 | 0.750 |
+| **360 characters** | 0.933 | 0.821 | **0.833** |
+
+**Chunks follow the tables' own structure.** Even with definitions, a
+1,200-character window lands wherever it lands: the drive-thru row sat in a
+chunk apart from the restaurant rows, and "Can I open a bar?" retrieved a
+chunk of Trade School and Adult Entertainment rows. Each use-table category,
+district panel and parking table now opens with a `..Name` line, the
+convention `chunk_document` already splits Legistar's `..Title`/`..Body` on,
+so no chunk mixes two of them. Then one more step: for a code section, the
+second-best chunk of the same document, if it ranks in the top 10 chunks, is
+folded into the first hit's text (`esindex.MERGE_SOURCES`). For the bar
+question the answering chunk was #2 of all chunks and was being discarded by
+one-chunk-per-document. One citation, both passages.
+
+| step | Recall@5 | MRR | Answer@5 |
+|---|---|---|---|
+| before this round (162 q, 10 answer lines) | 0.926 | 0.834 | 0.700 |
+| + parking tables, window starts, definitions (164 q, 12 lines) | 0.933 | 0.821 | 0.750-0.833 |
+| + section markers, second-chunk merge (final) | **0.933** | **0.824** | **0.917** |
+
+**What the window fix cost, and how we know.** A full rebuild re-embeds every
+chunk, so the MRR dip after it (0.835 -> 0.821) could have been embedding
+noise. A twin index built from identical data and code scored within 0.003 MRR
+with the same misses; with exact kNN, rebuild noise is now negligible. So the
+dip is real: clean window starts moved a few first-relevant documents from rank
+1 to 2, and one community question lost its Reddit slot by 0.0004 cosine
+("Top 10 Food Trucks", 0.7047 against 0.7051). In exchange the model reads the
+answering line far more often. Answer quality is what users see, so the fix
+stays.
+
+**Tried and rejected: stripping question words from the BM25 query.** The
+`text.exact` field keeps every stopword, so "How tall can a fence be in my front
+yard?" ranked a one-sentence section first on "can", "a", "be", "my". Removing
+filler words helped BM25 alone (0.809 -> 0.815) but every variant, down to the
+33 standard stopwords, cost hybrid recall (0.926 -> 0.914-0.920) and a community
+question (Voice 0.957 -> 0.870-0.913). The fence question stays a miss.
+
+**What is still open.**
+
+- *"Are any restaurants under enforcement by the health department?"* is the one
+  original question the new sources still cost. BM25 ranks the five facilities
+  under enforcement 1-5, but kNN's top 29 are inspection records, and at kNN
+  weight 1.5 they outscore BM25's #1. Weighting `violations` down fixes it from
+  0.6 and below, but at 0.6 violations recall falls to 0.875 and precision from
+  0.75 to 0.58. That trades one question for another, so there is no weight.
+- Answer@5 misses one: "How much of a storefront has to be windows in the RAC
+  district?" retrieves RAC's intro chunk and three Title 33 overlay sections,
+  never RAC's facade panel (not in the top 12 chunks). The generated answer
+  says 60%, which is right, but cites the overlay sections for it: a correct
+  number from the wrong law, which no retrieval metric here would flag.
+- "Can I open a bar in UGN-2?" now gets both Eating and Drinking rows, and the
+  model still summarises "allowed in all districts", dropping the 2,500 sq ft
+  limit on the larger row. That is generation, not retrieval.
+- "How tall can a fence be in my front yard?" ranks 3321.19 Fences and walls
+  16th (see the rejected BM25 change above).
+- Title 34's other tables (frontage types, landscape requirements, block sizes)
+  are still read from the text layer. The panel parser handles their layout but
+  is applied only to the district sections, where it was checked.
 
 ## 12. Repository layout
 

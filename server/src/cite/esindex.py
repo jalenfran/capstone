@@ -40,6 +40,7 @@ is never cited just to fill a slot.
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Any
@@ -50,13 +51,16 @@ from .chunking import Chunk
 from .config import settings
 from .embeddings import Embedder, embedder_from_model_name, encode_query, get_embedder
 from .query import (
+    UNASKED_HEALTH_RECORDS,
     address_candidates,
+    cap_per_premises,
     date_range_has_documents,
     exact_address_matches,
     exact_identifier_matches,
     parse_date_range,
     understand,
     wants_community,
+    wants_health_records,
     wants_recency,
 )
 
@@ -80,7 +84,16 @@ TIERS = ("official", "community")
 # "<name> at 819 MOHAWK ST" sit very close to "what's going on at 910 mohawk
 # street?" in embedding space, so without this they took up to five of the
 # top-5 slots on address questions about other records.
-PREMISES_SOURCES = frozenset({"inspections", "liquor", "commissions"})
+PREMISES_SOURCES = frozenset({"inspections", "violations", "liquor", "commissions"})
+
+# Sources whose documents are long and structured -- a code section, a use
+# table -- where the second-best chunk of a document often holds the answer.
+# "Can I open a bar in UGN-2?" ranked the use table's Adult Entertainment chunk
+# (its definition lists "bar ... nightclub") first and the Eating and Drinking
+# chunk, the answer, second of ALL chunks; one-chunk-per-document dropped it.
+# A second chunk ranking within the top MERGE_WITHIN is folded into the first.
+MERGE_SOURCES = frozenset({"zoning_code"})
+MERGE_WITHIN = 10
 
 # Fraction of the k result slots reserved for community posts. At the default
 # k=6 this is 2 community and 4 official.
@@ -469,6 +482,21 @@ def _bm25_search(
     return list(resp["hits"]["hits"])
 
 
+# Exact vector search up to this many chunks, approximate (HNSW) beyond it.
+#
+# At 63k chunks the HNSW graph missed real neighbours: measured against exact
+# cosine over all 162 eval questions, a force-merged index returned 0.859 of
+# the true top 30 on average and NONE of it on some questions ("Can a
+# restaurant with a drive-thru open in a CAC district?" lost the use table,
+# the exact #1, even at num_candidates=2000). Thousands of near-identical
+# inspection records make the graph's neighbourhoods poorly connected. The
+# result also changed with segment layout, which is most of the ~0.02
+# build-to-build variance in DESIGN.md section 16. Exact search over all 63k
+# took 12 ms per query against 4-7 ms for HNSW, so below this size there is
+# nothing to trade. See docs/DESIGN.md section 17.
+EXACT_KNN_MAX_CHUNKS = 250_000
+
+
 def _knn_search(
     es: Elasticsearch,
     vector: Sequence[float],
@@ -476,6 +504,23 @@ def _knn_search(
     size: int,
     filters: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
+    """Nearest chunks by cosine. Each hit's `_similarity` is the plain cosine."""
+    if _chunk_count(es, index) <= EXACT_KNN_MAX_CHUNKS:
+        resp = es.search(
+            index=index,
+            size=size,
+            query={"script_score": {
+                "query": {"bool": {"filter": filters}} if filters else {"match_all": {}},
+                # script_score needs a non-negative score; cosine is in [-1, 1].
+                "script": {"source": "cosineSimilarity(params.v, 'embedding') + 1.0",
+                           "params": {"v": list(vector)}},
+            }},
+            _source={"excludes": ["embedding"]},
+        )
+        hits = list(resp["hits"]["hits"])
+        for hit in hits:
+            hit["_similarity"] = float(hit["_score"]) - 1.0
+        return hits
     knn: dict[str, Any] = {
         "field": "embedding",
         "query_vector": list(vector),
@@ -486,7 +531,29 @@ def _knn_search(
     if filters:
         knn["filter"] = {"bool": {"filter": filters}}
     resp = es.search(index=index, knn=knn, size=size, _source={"excludes": ["embedding"]})
-    return list(resp["hits"]["hits"])
+    hits = list(resp["hits"]["hits"])
+    for hit in hits:
+        # ES reports cosine kNN hits as (1 + cos) / 2.
+        hit["_similarity"] = 2.0 * float(hit["_score"]) - 1.0
+    return hits
+
+
+_CHUNK_COUNTS: dict[str, tuple[float, int]] = {}
+
+
+def _chunk_count(es: Elasticsearch, index: str, ttl: float = 300.0) -> int:
+    """Chunks in `index`, cached for a few minutes: it only decides exact vs
+    approximate search, and an index grows by whole sources at a time."""
+    now = time.monotonic()
+    cached = _CHUNK_COUNTS.get(index)
+    if cached and now - cached[0] < ttl:
+        return cached[1]
+    try:
+        count = int(es.count(index=index)["count"])
+    except Exception:
+        return 0  # unknown: exact search is always correct, only slower
+    _CHUNK_COUNTS[index] = (now, count)
+    return count
 
 
 def _fused_ranking(
@@ -508,17 +575,26 @@ def _fused_ranking(
     pinned ahead of the fused list (see query.exact_identifier_matches and
     query.exact_address_matches)."""
     weights = rrf_weights or {}
+    # On an address question a premises record only answers through the pin
+    # (below), so keep them out of retrieval itself. Removing them after
+    # fusion was too late: 16k inspection records at other "3RD" addresses
+    # filled kNN's candidate list, and the council variance at 898-900 S. 3RD
+    # ST., BM25's #1, lost its kNN rank and fell out of the top 5.
+    premises_gate = pin_identifiers and bool(address_candidates(query))
+    retrieval_filters = filters + (
+        [{"bool": {"must_not": [{"terms": {"source": sorted(PREMISES_SOURCES)}}]}}] if premises_gate else []
+    )
     lexical: list[dict[str, Any]] = []
     if "bm25" in retrievers:
         try:
-            lexical = _bm25_search(es, query, index, candidates, filters)
+            lexical = _bm25_search(es, query, index, candidates, retrieval_filters)
         except Exception as exc:  # a malformed query must not 500 the whole app
             log.warning("bm25 search failed: %s", exc)
 
     semantic: list[dict[str, Any]] = []
     if query_vector is not None:
         try:
-            semantic = _knn_search(es, query_vector, index, candidates, filters)
+            semantic = _knn_search(es, query_vector, index, candidates, retrieval_filters)
         except Exception as exc:
             log.warning("knn search failed: %s", exc)
 
@@ -532,9 +608,8 @@ def _fused_ranking(
             entry["ranks"][list_name] = rank
             entry["score"] += weights.get(list_name, 1.0) / (RRF_K + rank)
             if list_name == "knn":
-                # ES reports cosine kNN hits as (1 + cos) / 2; undo that so
-                # the floor is expressed as a plain cosine similarity.
-                entry["similarity"] = 2.0 * float(hit["_score"]) - 1.0
+                # A plain cosine, so the floor means the same in both modes.
+                entry["similarity"] = hit["_similarity"]
 
     results: list[dict[str, Any]] = []
     for entry in fused.values():
@@ -554,10 +629,6 @@ def _fused_ranking(
     if pin_identifiers:
         exact = exact_identifier_matches(es, index, query, filters)
         exact += exact_address_matches(es, index, query, filters)
-        if address_candidates(query):
-            # The pin is the only way a premises record answers an address
-            # question; a fused hit from one is at some other address.
-            results = [h for h in results if h["_source"].get("source") not in PREMISES_SOURCES]
         if exact:
             # Several records can share an address (an annexation, its
             # acceptance, the rezoning). Pinning decides they go first; the
@@ -575,16 +646,48 @@ def _fused_ranking(
             results = exact + results
 
     # Deduplicate by parent document so the LLM sees six *different* ordinances
-    # rather than six adjacent chunks of the same one.
-    seen_docs: set[str] = set()
+    # rather than six adjacent chunks of the same one. A code section is the
+    # exception: its second-best chunk, if it ranks near the top, is folded into
+    # the first one's text (one citation, both passages).
+    seen_docs: dict[str, dict[str, Any]] = {}
     deduped: list[dict[str, Any]] = []
-    for hit in results:
+    for position, hit in enumerate(results):
         doc_id = hit["_source"].get("doc_id")
-        if doc_id in seen_docs:
-            continue
-        seen_docs.add(doc_id)
-        deduped.append(hit)
-    return deduped
+        first = seen_docs.get(doc_id)
+        if first is None:
+            seen_docs[doc_id] = hit
+            deduped.append(hit)
+        elif (hit["_source"].get("source") in MERGE_SOURCES and position < MERGE_WITHIN
+              and not first.get("_merged")):
+            first["_source"] = {**first["_source"], "text": _merged_text(first, hit)}
+            first["_merged"] = True
+    return cap_per_premises(deduped)
+
+
+def _merged_text(first: dict[str, Any], second: dict[str, Any]) -> str:
+    """Two chunks of one document as one passage, in document order, with the
+    title prefix (chunking.chunk_document) kept once."""
+    title = first["_source"].get("title") or ""
+    parts = sorted((first, second), key=lambda h: h["_source"].get("chunk_index", 0))
+    bodies = []
+    for hit in parts:
+        text = hit["_source"].get("text") or ""
+        if title and text.startswith(title):
+            text = text[len(title):].lstrip()
+        bodies.append(text)
+    return f"{title}\n\n" + "\n\n[...]\n\n".join(bodies) if title else "\n\n[...]\n\n".join(bodies)
+
+
+def _cap_source(hits: list[dict[str, Any]], source: str, cap: int) -> list[dict[str, Any]]:
+    """Keep the first `cap` hits from `source`, and every hit from the others."""
+    kept, seen = [], 0
+    for hit in hits:
+        if hit["_source"].get("source") == source:
+            seen += 1
+            if seen > cap:
+                continue
+        kept.append(hit)
+    return kept
 
 
 def allocate_slots(k: int, shares: dict[str, float], available: dict[str, int]) -> dict[str, int]:
@@ -747,6 +850,8 @@ def hybrid_search(
         )
         if tier == "community" and "knn" in retrievers:
             hits = [h for h in hits if h["_similarity"] is not None and h["_similarity"] >= floor]
+        if tier == "official" and not wants_health_records(query):
+            hits = _cap_source(hits, "violations", UNASKED_HEALTH_RECORDS)
         ranked[tier] = hits
 
     slots = allocate_slots(k, shares, {tier: len(hits) for tier, hits in ranked.items()})
