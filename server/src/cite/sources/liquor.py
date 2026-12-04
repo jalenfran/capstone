@@ -56,8 +56,12 @@ _CLASS_RE = re.compile(r"\b([A-F])-?(\d{1,2})([A-Z]{0,2})\b", re.I)
 # unit / patio / building qualifier.
 _PREMISES_RE = re.compile(r"^(?:\d|#|unit\b|ste\b|suite\b|bldg\b|building\b|fl\b|floor\b|rear\b|patio\b)", re.I)
 # "...held by Club Priority Group LLC, doing business as Avalon, located at 205 N. Fifth St, Columbus..."
+# The "doing business as" clause is optional: "...held by Speedway LLC, located
+# at 2875 Stelzer Rd, Columbus..." is how two of the real objections are
+# written, and requiring it left those records with no address at all -- which
+# is the one thing a premises record is found by.
 _HELD_BY_RE = re.compile(
-    r"held by\s+(.+?),?\s+(?:doing business as|dba)\s+(.+?),?\s+(?:located\s+)?at\s+"
+    r"held by\s+(.+?),?\s+(?:(?:doing business as|dba)\s+(.+?),?\s+)?(?:located\s+)?at\s+"
     r"(.+?)(?:,?\s*Columbus\b|,?\s*Franklin County|\s+and to declare|;|$)",
     re.I,
 )
@@ -137,6 +141,13 @@ def _party(lines: list[str]) -> dict[str, str]:
             dba.append(line)
         else:
             name.append(line)
+    # "DBA 2049 Morse Rd" is the address, written on the DBA line. _PREMISES_RE
+    # is tested against the raw line above, which still carries the "DBA"
+    # prefix, so it never matches and the address lands in `dba`. The notice
+    # then has no premises at all and notice_to_document drops it silently.
+    if not premises and dba and _PREMISES_RE.match(dba[0]):
+        premises = [dba.pop(0)]
+
     # A premises with no street number ("Exposition Center N of 17th Av") was
     # read as name continuation; the last name line is usually that location.
     if not premises and len(name) > 1:
@@ -276,7 +287,9 @@ def objection_to_document(
     # address are only in the long title, and the title is what gets cited.
     held = _HELD_BY_RE.search(long_title)
     if held:
-        business, address = held.group(2).strip(), held.group(3).strip(" ,.")
+        # Without a dba clause the holder IS the business name.
+        business = (held.group(2) or held.group(1)).strip()
+        address = held.group(3).strip(" ,.")
         label = "Liquor permit objection withdrawn" if withdrawn else "Liquor permit objection"
         doc.title = f"{label}: {business}, {address}"[:200]
         doc.extra["address"] = address
@@ -294,16 +307,28 @@ def ingest(
     skip_ids = skip_ids or set()
     emitted = 0
 
+    # Split the budget before spending any of it. There are ~540 notices and
+    # ~37 objections, so a single shared counter spent the whole limit on
+    # notices and never listed the objections at all -- at the CLI's default
+    # --limit 400, zero objections were ingested. This is the defect
+    # legistar.ingest already carries a regression test for, between its two
+    # record kinds instead of between committees. Objections are the half that
+    # carries the police or City Attorney's reason and the council vote.
+    objection_budget = min(limit // 4, 200)
+    notice_budget = limit - objection_budget
+
     communications = client.fetch_matters(since=since, limit=500, extra_filter=COMMUNICATION_FILTER)
     if progress:
         print(f"  [liquor] {len(communications)} clerk communications listed")
     for matter in communications:
         for doc in communication_to_documents(matter):
-            if emitted >= limit:
-                return
+            if emitted >= notice_budget:
+                break
             emitted += 1
             if doc.doc_id not in skip_ids:
                 yield doc
+        if emitted >= notice_budget:
+            break
     if progress:
         print(f"  [liquor] {emitted} permit notices")
 

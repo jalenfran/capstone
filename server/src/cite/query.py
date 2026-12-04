@@ -33,11 +33,30 @@ _IDENTIFIER_RE = re.compile(r"\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9][A-Za-z0-9-]{4,18}
 # A street address as a resident types it: "2405 mccutcheon road",
 # "106 W. Castle Rd". The street type is required -- it is what separates an
 # address from "40 apartments" or "2025 rezonings".
+#
+# _NOT_STREET_NAME excludes filler that otherwise gets swallowed into the street
+# name: "the 1000 block of Parsons Avenue" -- ordinary civic phrasing -- parsed
+# as the address "1000 block of parsons". That mattered for more than the junk
+# pin, which matches nothing and is harmless: the premises exclusion in
+# esindex.hybrid_search keys off address_candidates() being non-empty, so a
+# question about a block dropped every liquor permit, food facility and area
+# commission from the results -- the records most likely to answer it.
+_NOT_STREET_NAME = r"(?:block|of|the|a|an|and|near|between|at|on|in)"
+# Street names that start with a digit are ordinary here -- "E 5th Ave",
+# "898 3rd Street" -- so a name token may begin with one. The street type stays
+# required, which is what keeps "40 apartments" and "2025 rezonings" out.
+_STREET_NAME_TOKEN = r"(?:(?!" + _NOT_STREET_NAME + r"\s)[A-Za-z0-9][A-Za-z0-9'-]*\s+)"
+_STREET_TYPES = (
+    r"st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ct|court|ln|lane|"
+    r"pl|place|pkwy|parkway|way|pike|hwy|highway"
+)
+# Broadway is its own street type: "201 N Broadway" carries no Ave/St/Rd for
+# the main pattern to anchor on. It is a separate alternative rather than an
+# entry in _STREET_TYPES so that the "name required" rule still holds there.
 _ADDRESS_RE = re.compile(
     r"\b(\d{1,6})\s+(?:(?:[NSEW]|north|south|east|west)\.?\s+)?"
-    r"((?:[A-Za-z][A-Za-z'-]*\s+){1,3}?)"
-    r"(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ct|court|ln|lane|"
-    r"pl|place|pkwy|parkway|way|pike|hwy|highway)\b\.?",
+    r"(?:(" + _STREET_NAME_TOKEN + r"{1,3}?)(?:" + _STREET_TYPES + r")\b\.?"
+    r"|(broadway)\b)",
     re.I,
 )
 
@@ -242,7 +261,8 @@ def address_candidates(query: str) -> list[str]:
     slop for a directional in between (see `exact_address_matches`)."""
     found = []
     for match in _ADDRESS_RE.finditer(query or ""):
-        found.append(f"{match.group(1)} {' '.join(match.group(2).split())}".lower())
+        name = match.group(2) or match.group(3) or ""
+        found.append(f"{match.group(1)} {' '.join(name.split())}".lower())
     return list(dict.fromkeys(found))
 
 

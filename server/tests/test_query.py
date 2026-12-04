@@ -214,3 +214,51 @@ def test_wants_recency(query, expected):
     from cite.query import wants_recency
 
     assert wants_recency(query) is expected
+
+
+# ----------------------------------------------------------------------
+# Addresses: filler words are not street names
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        # "the 1000 block of Parsons Avenue" is how residents talk about a
+        # stretch of street. Parsed as an address it became "1000 block of
+        # parsons", and -- because hybrid_search drops premises sources
+        # whenever a question names an address -- it took every liquor permit,
+        # food facility and area commission out of the results with it.
+        ("What happened to the 1000 block of Parsons Avenue?", []),
+        ("Any code violations in the 800 block of mohawk st?", []),
+        # Real addresses are unaffected, including the awkward shapes.
+        ("did the city approve something at 2405 mccutcheon road?", ["2405 mccutcheon"]),
+        ("1479 N High St and 66 thurman ave", ["1479 high", "66 thurman"]),
+        ("permits at 1234 e main street", ["1234 main"]),
+    ],
+)
+def test_address_candidates_ignores_filler_words(query, expected):
+    from cite.query import address_candidates
+
+    assert address_candidates(query) == expected
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        # Numbered streets are ordinary in Columbus, and the street name group
+        # required a letter first, so none of these produced a candidate at
+        # all -- no address pin, on four questions of the committed eval set.
+        ("anything happening at 898 3rd street", ["898 3rd"]),
+        ("What did Columbus City Council decide about 2700 E. 6Th Ave?", ["2700 6th"]),
+        # Broadway carries no Ave/St/Rd for the pattern to anchor on.
+        ("did the city approve something at 201 north broadway?", ["201 broadway"]),
+        # ...without letting a bare number plus a street type through.
+        ("what was rezoned on the street?", []),
+        ("2025 rezonings", []),
+        ("What happened to the 40 apartments on Main?", []),
+    ],
+)
+def test_address_candidates_handles_numbered_streets_and_broadway(query, expected):
+    from cite.query import address_candidates
+
+    assert address_candidates(query) == expected

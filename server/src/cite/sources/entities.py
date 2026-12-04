@@ -54,7 +54,11 @@ _STREET_TYPES = {
     "AVE": "Ave", "AVENUE": "Ave", "ST": "St", "STREET": "St", "RD": "Rd",
     "ROAD": "Rd", "BLVD": "Blvd", "BOULEVARD": "Blvd", "PKWY": "Pkwy",
 }
-_DIRECTIONALS = {"N", "S", "E", "W"}
+# Both spellings, or the same corridor splits into two entities: 19 of the
+# liquor premises and 7 of the permit addresses write it out, which gave us
+# "North High St" and "High St" as separate streets -- the long-form records
+# siphoned off below min_records and subtracted from the arterial's count.
+_DIRECTIONALS = {"N", "S", "E", "W", "NORTH", "SOUTH", "EAST", "WEST"}
 
 # "1505 E MAIN ST", "533 S. 3RD ST.", "66 THURMAN AVE."
 _ADDRESS_RE = re.compile(

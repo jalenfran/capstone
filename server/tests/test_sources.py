@@ -508,3 +508,106 @@ def test_food_facility_not_meeting_standards_says_so_in_the_title():
 
     doc = facility_to_document(dict(FACILITY, STATUS_DESCRIP="Under Enforcement"), as_of="2026-11-08")
     assert doc.title.startswith("Food facility under enforcement: MAMA MIMI'S")
+
+
+def test_liquor_notice_with_the_address_on_the_dba_line():
+    """Three real 2025 notices write the address as "DBA 2049 Morse Rd".
+
+    _PREMISES_RE is tested against the raw line, which still carries the "DBA"
+    prefix, so the address was filed as the business name, the notice ended up
+    with no premises, and notice_to_document dropped it with no log line.
+    """
+    from cite.sources.liquor import communication_to_documents
+
+    matter = dict(COMMUNICATION, MatterTitle=(
+        "THE FOLLOWING COMMUNICATIONS WERE RECEIVED BY THE CITY CLERK'S OFFICE AS OF "
+        "WEDNESDAY JANUARY 3, 2024 \r\n\r\n"
+        "New Type: C1, C2\r\nTo: AAALE Grocery LLC\r\nDBA 2049 Morse Rd\r\n"
+        "Columbus, OH 43229\r\nPermit #: 10005574-1\r\n\r\n"
+        "Agenda Date:  1/08/2024"
+    ))
+    docs = communication_to_documents(matter)
+
+    assert [d.file_number for d in docs] == ["10005574-1"]
+    assert docs[0].extra["address"] == "2049 Morse Rd"
+
+
+def test_permit_with_one_unit_is_not_pluralized():
+    """161 of the 1,710 stored permits are single-unit, and this text is prose
+    the model quotes back into answers."""
+    from cite.sources.permits import permit_to_document
+
+    assert "1 dwelling unit;" in permit_to_document(dict(PERMIT, UNITS=1)).text
+    assert "2 dwelling units" in permit_to_document(dict(PERMIT, UNITS=2)).text
+
+
+def test_objection_without_a_dba_clause_still_carries_its_address():
+    """Two of the real objections are written "held by Speedway LLC, located
+    at ...", with no "doing business as". The clause was mandatory in the
+    regex, so those records kept a generic title and -- the part that matters
+    -- never got extra["address"] at all, which is how a premises record is
+    found."""
+    from cite.sources.liquor import objection_to_document
+
+    matter = {
+        "MatterId": 140001,
+        "MatterFile": "0179X-2026",
+        "MatterName": "Liquor Objection Withdrawal",
+        "MatterTitle": (
+            "To withdraw the objection to the renewal of liquor permit number 08418994-88 "
+            "held by Speedway LLC, located at 2875 Stelzer Rd., Columbus, OH 43219, and to "
+            "declare an emergency."
+        ),
+        "MatterBodyName": "Public Safety & Criminal Justice Committee",
+        "MatterIntroDate": "2026-02-02T00:00:00",
+    }
+    doc = objection_to_document(matter, "", [])
+
+    assert doc.extra["address"] == "2875 Stelzer Rd"
+    assert doc.title == "Liquor permit objection withdrawn: Speedway LLC, 2875 Stelzer Rd"
+    assert doc.attributes["zip"] == "43219"
+
+
+class FakeLiquorClient:
+    """Enough of LegistarClient for ingest(): notices first, objections second."""
+
+    def __init__(self, communications, objections):
+        self.communications = communications
+        self.objections = objections
+
+    def fetch_matters(self, since, limit, extra_filter=None, body_name=None):
+        return (self.objections if body_name else self.communications)[:limit]
+
+    def fetch_matter_text(self, matter_id):
+        return ""
+
+    def fetch_matter_history(self, matter_id):
+        return []
+
+
+def test_regression_liquor_limit_is_shared_between_notices_and_objections(monkeypatch):
+    """REGRESSION: one counter for both record kinds. ~540 notices are listed
+    first, so any limit below that returned before the objections were ever
+    fetched -- and the CLI defaults to --limit 400. Objections are the half
+    carrying the police reason and the council vote."""
+    from cite.sources import liquor
+
+    objection = dict(
+        MatterId=99001, MatterFile="0277X-2024", MatterName="Liquor Objection",
+        MatterTitle=(
+            "To object to the renewal of liquor permit number 1551069 held by Club Priority "
+            "Group LLC, doing business as Avalon, located at 205 N. Fifth St, Columbus, Ohio "
+            "43215 and to declare an emergency."
+        ),
+        MatterBodyName="Public Safety & Criminal Justice Committee",
+        MatterIntroDate="2024-12-02T00:00:00",
+    )
+    fake = FakeLiquorClient([COMMUNICATION] * 30, [objection] * 5)
+    monkeypatch.setattr(liquor, "LegistarClient", lambda: fake)
+
+    docs = list(liquor.ingest(limit=20, progress=False))
+
+    actions = [d.attributes.get("liquor_action") for d in docs]
+    assert "objection" in actions, "objections never reached: notices ate the whole budget"
+    assert actions.count("application") >= 1
+    assert len(docs) <= 20

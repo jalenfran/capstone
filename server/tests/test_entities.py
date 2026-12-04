@@ -90,3 +90,19 @@ def test_community_documents_are_ignored():
         for i in range(10)
     ]
     assert place_searches(docs) == []
+
+
+def test_streets_normalize_spelled_out_directionals():
+    """"North High St" and "N High St" are one corridor, not two.
+
+    _DIRECTIONALS held only the single letters, so the long form kept its
+    directional and became a separate street -- siphoning records off the
+    arterial's count and usually falling below min_records itself.
+    """
+    docs = [permit(f"{i} NORTH FOURTH STREET", n=i) for i in range(3)]
+    docs += [permit(f"{i} N FOURTH ST", n=100 + i) for i in range(2)]
+    docs += [legistar("...", title="Council Variance, 66 SOUTH FOURTH ST. (43215)", n=99)]
+
+    # Six records on one corridor, not four on "Fourth St" and two on a
+    # phantom "North Fourth St" that never clears min_records.
+    assert streets(docs) == ["Fourth St"]
