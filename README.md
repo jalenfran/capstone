@@ -1,18 +1,25 @@
-# 🏛️ Cite Columbus
+# Cite Columbus
 
-Ask a plain-English question about the City of Columbus, Ohio — zoning, city
-council decisions, code enforcement, liquor permits, restaurant inspections, or
-what the neighborhood thinks — and get a
-plain-English answer with a citation to the actual public record.
+**Ask Columbus. Get the receipts.**
 
-> **"What parking variances has council granted?"**
->
-> - **66 THURMAN AVE. (43206)** — a variance allowing only two total parking
->   spaces where the code requires eight, varying Section 3312.49 **[2]**
-> - **1501 GERRARD AVE. (43212)** — a reduction from 398 parking spaces to
->   274 **[3]**
->
-> *4 official records · 0 community posts — each linked to columbus.legistar.com*
+Ask a plain-English question about the City of Columbus, Ohio — zoning, council
+decisions, code enforcement, building and liquor permits, restaurant
+inspections, or what the neighborhood thinks — and get an answer that cites the
+public record behind every claim.
+
+**[See the landing page](https://jalenfran.github.io/capstone/)** ·
+[Quick start](#quick-start) · [How it works](#how-it-works) ·
+[Design notes](docs/DESIGN.md)
+
+<p align="center">
+  <img src="docs/images/replay.gif" width="880"
+       alt="A question types itself, six sources appear, and the answer writes itself with numbered citations that draw lines to their sources.">
+</p>
+
+<sub>A real answer, captured from the running system and replayed. Retrieval puts
+the six sources on screen in 0.07s; the local model then writes the answer, and
+every numbered citation points at its record. Blue is the official record, coral
+is what residents said.</sub>
 
 Built for **CSE 5914 Knowledge Based Systems**.
 
@@ -21,21 +28,38 @@ Built for **CSE 5914 Knowledge Based Systems**.
 ## What makes this different from "ChatGPT with a search box"
 
 1. **Everything is cited.** Every claim links to a specific Columbus public
-   record. No citation, no claim.
-2. **It knows the difference between law and gossip.** The bot reads the legal
-   record *and* what residents say, and never lets the second quietly contradict
-   the first. See [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
-3. **Retrieval quality is measured, not asserted.** `make eval` scores it on
-   144 questions, including ones paraphrased the way residents ask them:
-   Recall@5 of **0.924**, versus 0.854 keyword-only, and a relevant resident
-   thread in the top 5 for **90%** of "what do people think" questions. `make eval-leak` measures
-   how often the language model states a rumor as fact.
+   record: an ordinance, a permit, an inspection. No citation, no claim.
+2. **The record and the rumor mill are kept apart.** It reads the legal record
+   *and* what residents say on Reddit, labels which is which on every answer,
+   and never lets a post quietly overrule an ordinance. `make eval-leak` feeds
+   it 14 rumors written to contradict real records; the default model states
+   **0 of 14** as fact. See
+   [Context weighting](docs/DESIGN.md#3-context-weighting-the-hard-problem).
+3. **Measured, not asserted.** `make eval` scores retrieval on 144 questions,
+   including ones paraphrased the way residents ask them: Recall@5 of
+   **0.924**, versus 0.854 keyword-only, and a relevant resident thread in the
+   top 5 for **90.5%** of "what do people think" questions.
 4. **Sources appear before the answer does.** Retrieval takes ~70ms; local
-   generation takes 8–25s. The UI streams, so the full sources panel is on
-   screen while the model is still writing.
+   generation takes 8–25s. The UI streams, so the sources are on screen while
+   the model is still writing.
 5. **It runs entirely on your laptop.** Elasticsearch in Docker, embeddings and
    the language model in Ollama. No API keys, no data leaving the machine, no
    free-tier rate limit to hit mid-demo.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/high-street.png" alt="A line drawing of High Street, each building labelled with a real record: a council variance, a food inspection, a building permit, a liquor permit, an area commission and a resident post."></td>
+    <td width="50%"><img src="docs/images/kept-apart.png" alt="Three test rumors struck through, each answered by what the official record says."></td>
+  </tr>
+  <tr>
+    <td><sub>Every building on High Street has a paper trail: seven real records, one from each source.</sub></td>
+    <td><sub>Rumors from the leak eval, struck through against the record.</sub></td>
+  </tr>
+</table>
+
+The landing page on GitHub Pages is a static showcase. Asking a question there
+explains how to run it, because the index and the model run on your machine;
+the full app is what `make dev` serves.
 
 ---
 
@@ -52,7 +76,7 @@ The fetched corpus lives on Google Drive, not in git — it is data, and it woul
 bloat the repo for no reason. It is about **4 MB** compressed.
 
 ```bash
-git clone git@github.com:jalenfran/capstone.git
+git clone https://github.com/jalenfran/capstone.git
 cd capstone
 
 make setup             # venv, Python package, npm install

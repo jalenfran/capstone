@@ -46,8 +46,10 @@ claim carries a numbered citation to a specific record.
   (all / official / community), adjustable source count and community weight.
 - The question never goes in a URL (it would land in access logs).
 - Answers summarize public records and are not legal advice.
-- Deployment: local / demo only for now. Copy must not claim public
-  availability, uptime, users, or a hosted URL.
+- Deployment: the app runs locally only. The landing page is also published
+  as a static showcase on GitHub Pages (https://jalenfran.github.io/capstone/),
+  where asking opens run-it-locally instructions. Copy must not claim a hosted
+  app, uptime, or users.
 
 ## Evidence on Hand
 

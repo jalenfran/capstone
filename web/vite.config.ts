@@ -3,7 +3,11 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
-export default defineConfig({
+// `--mode pages` builds the static showcase for GitHub Pages: served under
+// /capstone/, no backend, every "ask" opens the run-it-locally panel.
+export default defineConfig(({ mode }) => ({
+  base: mode === "pages" ? "/capstone/" : "/",
+  build: { outDir: mode === "pages" ? "dist-pages" : "dist" },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
@@ -15,4 +19,4 @@ export default defineConfig({
       "/api": { target: "http://localhost:8000", changeOrigin: true },
     },
   },
-});
+}));
