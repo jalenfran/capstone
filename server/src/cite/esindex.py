@@ -201,6 +201,7 @@ def index_mapping(dims: int, embedder_name: str | None = None) -> dict[str, Any]
                 },
                 "url": {"type": "keyword", "index": False},
                 "date": {"type": "date", "format": "yyyy-MM-dd||strict_date_optional_time"},
+                "passed_date": {"type": "date", "format": "yyyy-MM-dd||strict_date_optional_time"},
                 "body_name": {"type": "keyword"},
                 "status": {"type": "keyword"},
                 # `keyword` for exact filtering and aggregation, plus an
@@ -265,6 +266,14 @@ class EmbedderError(RuntimeError):
 class QueryEmbeddingError(EmbedderError):
     """The question could not be embedded mid-session (e.g. Ollama stopped
     after the API started). The startup check cannot see this case."""
+
+
+class SearchUnavailableError(RuntimeError):
+    """Every retriever failed, so there is no ranking to return.
+
+    Distinct from an empty result: "nothing matches" and "search is down" need
+    different messages, and the second must never be reported as the first.
+    """
 
 
 def index_embedder_info(es: Elasticsearch, index: str = DEFAULT_INDEX) -> dict[str, Any] | None:
@@ -396,6 +405,8 @@ def index_chunks(
             }
             if chunk.date:
                 doc["date"] = chunk.date
+            if chunk.passed_date:
+                doc["passed_date"] = chunk.passed_date
             actions.append({"_index": index, "_id": chunk.chunk_id, "_source": doc})
 
         # `_id` is the deterministic chunk_id, so re-running ingest updates in
@@ -407,6 +418,52 @@ def index_chunks(
 
     es.indices.refresh(index=index)
     return total
+
+
+def delete_stale_chunks(
+    es: Elasticsearch,
+    chunk_ids_by_doc: dict[str, list[str]],
+    index: str = DEFAULT_INDEX,
+    max_terms: int = 10_000,
+) -> int:
+    """Delete chunks of these documents that this indexing run did not write.
+
+    Chunk ids are "<doc_id>#<n>". When a re-fetched or re-chunked document now
+    splits into fewer chunks, its old higher-numbered chunks used to stay in the
+    index forever and keep being retrieved. Run after a document's chunks are
+    indexed: anything carrying its doc_id but not one of its current chunk ids
+    is stale. A chunk that failed to index keeps its old copy (its id is still
+    in the current set), so a failed run never loses a document.
+
+    Returns the number of chunks deleted.
+    """
+    deleted = 0
+    docs: list[str] = []
+    ids: list[str] = []
+
+    def flush() -> int:
+        if not docs:
+            return 0
+        resp = es.delete_by_query(
+            index=index,
+            query={"bool": {
+                "filter": [{"terms": {"doc_id": docs}}],
+                "must_not": [{"terms": {"chunk_id": ids}}],
+            }},
+            conflicts="proceed",
+            refresh=True,
+        )
+        return int(resp.get("deleted", 0))
+
+    for doc_id, chunk_ids in chunk_ids_by_doc.items():
+        # Keep each query's terms lists under Elasticsearch's terms limit.
+        if docs and len(ids) + len(chunk_ids) > max_terms:
+            deleted += flush()
+            docs, ids = [], []
+        docs.append(doc_id)
+        ids.extend(chunk_ids)
+    deleted += flush()
+    return deleted
 
 
 # ----------------------------------------------------------------------
@@ -508,19 +565,35 @@ def _fused_ranking(
     pinned ahead of the fused list (see query.exact_identifier_matches and
     query.exact_address_matches)."""
     weights = rrf_weights or {}
+    # One retriever failing degrades the ranking; every retriever failing means
+    # Elasticsearch is down (or the index is gone). Returning [] then would be
+    # reported to the user as "nothing matches", which is false -- so raise.
+    attempted = 0
+    failures: list[Exception] = []
+
     lexical: list[dict[str, Any]] = []
     if "bm25" in retrievers:
+        attempted += 1
         try:
             lexical = _bm25_search(es, query, index, candidates, filters)
         except Exception as exc:  # a malformed query must not 500 the whole app
             log.warning("bm25 search failed: %s", exc)
+            failures.append(exc)
 
     semantic: list[dict[str, Any]] = []
     if query_vector is not None:
+        attempted += 1
         try:
             semantic = _knn_search(es, query_vector, index, candidates, filters)
         except Exception as exc:
             log.warning("knn search failed: %s", exc)
+            failures.append(exc)
+
+    if attempted and len(failures) == attempted:
+        raise SearchUnavailableError(
+            f"Search is unavailable: Elasticsearch did not answer ({type(failures[-1]).__name__}). "
+            "Is it running? Try `make up`."
+        ) from failures[-1]
 
     # --- Reciprocal Rank Fusion ---------------------------------------
     fused: dict[str, dict[str, Any]] = {}
@@ -652,7 +725,8 @@ def hybrid_search(
     pick this?" panel).
 
     Raises QueryEmbeddingError if kNN is requested but the question cannot be
-    embedded.
+    embedded, and SearchUnavailableError if every retriever fails (Elasticsearch
+    down), so an outage is never mistaken for "no results".
     """
     share = DEFAULT_COMMUNITY_SHARE if community_share is None else community_share
     share = min(max(share, 0.0), 1.0)
