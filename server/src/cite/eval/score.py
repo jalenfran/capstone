@@ -32,6 +32,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from ..esindex import hybrid_search
+from .questions import ANSWER_PHRASES
 
 MODES: dict[str, tuple[str, ...]] = {
     "bm25": ("bm25",),
@@ -68,6 +69,7 @@ def evaluate(
     broad_precisions: list[float] = []
     misses: list[dict[str, Any]] = []
     community_voices: list[int] = []
+    answers: list[int] = []
 
     for question in questions:
         expected = set(question["relevant_doc_ids"])
@@ -92,6 +94,11 @@ def evaluate(
                 h["_source"].get("tier") == "community" and h["_source"]["doc_id"] in expected
                 for h in results
             )))
+
+        phrases = question.get("answer_phrases") or ANSWER_PHRASES.get(question["question"])
+        if phrases:
+            seen = " ".join(" ".join(h["_source"].get("text", "").split()) for h in results).lower()
+            answers.append(int(any(" ".join(p.split()).lower() in seen for p in phrases)))
 
         rank = next((i for i, d in enumerate(retrieved, 1) if d in expected), None)
         hits_at_k += int(rank is not None)
@@ -127,6 +134,10 @@ def evaluate(
         "community_voice": (
             sum(community_voices) / len(community_voices) if community_voices else None
         ),
+        # Of the questions with an answer line, the share whose retrieved
+        # chunks (what the model reads) contain it. See questions.ANSWER_PHRASES.
+        "answer_at_k": sum(answers) / len(answers) if answers else None,
+        "answer_n": len(answers),
         "misses": misses,
     }
 
@@ -180,6 +191,16 @@ def format_report(results: dict[str, dict[str, Any]], k: int, verbose: bool = Fa
         row = f"{'community':<12}"
         for mode in modes:
             value = results[mode].get("community_voice")
+            row += f"{value:>10.3f}" if value is not None else f"{'-':>10}"
+        lines.append(row)
+
+    if any(results[m].get("answer_at_k") is not None for m in modes):
+        n = next(results[m]["answer_n"] for m in modes if results[m].get("answer_n"))
+        lines.append("")
+        lines.append(f"Answer@{k}: the answering line is in a retrieved chunk ({n} questions)")
+        row = f"{'answer':<12}"
+        for mode in modes:
+            value = results[mode].get("answer_at_k")
             row += f"{value:>10.3f}" if value is not None else f"{'-':>10}"
         lines.append(row)
 

@@ -10,6 +10,8 @@ const SOURCE_LINK_LABEL: Record<string, string> = {
   permits: "View the permit",
   liquor: "View on Legistar",
   inspections: "View inspections",
+  violations: "View the inspection",
+  zoning_code: "Read the code",
   commissions: "View the listing",
   reddit: "Read the thread",
 };
@@ -20,6 +22,8 @@ const SOURCE_NAME: Record<string, string> = {
   permits: "Building permits",
   liquor: "Liquor permits",
   inspections: "Columbus Public Health",
+  violations: "Columbus Public Health",
+  zoning_code: "Columbus City Code",
   commissions: "Area commissions",
   reddit: "Reddit",
 };

@@ -17,7 +17,7 @@ cite status
 
 ```
 src/cite/
-  sources/          one module per upstream API, all normalizing to SourceDocument
+  sources/          one module per source (an upstream API, or locally saved PDFs for the zoning code), all normalizing to SourceDocument
     base.py           SourceDocument — the shape everything becomes; `tier` lives here
     legistar.py       committee ordinances + action history (full text, no auth)
     coldata.py        code enforcement cases (ArcGIS open data)

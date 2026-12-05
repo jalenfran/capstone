@@ -39,7 +39,18 @@ from .esindex import (
 )
 from .llm import get_llm
 from .rag import answer_question
-from .sources import coldata, commissions, entities, inspections, legistar, liquor, permits, reddit
+from .sources import (
+    coldata,
+    commissions,
+    entities,
+    inspections,
+    legistar,
+    liquor,
+    permits,
+    reddit,
+    violations,
+    zoning_code,
+)
 from .store import RawStore
 
 
@@ -60,7 +71,7 @@ def _index_embedder(es, index: str):
 
 
 SOURCE_NAMES = [
-    "legistar", "coldata", "permits", "liquor", "inspections", "commissions", "reddit",
+    "legistar", "coldata", "permits", "liquor", "inspections", "violations", "zoning_code", "commissions", "reddit",
 ]
 
 
@@ -83,6 +94,12 @@ def _document_stream(source: str, args: argparse.Namespace, known: set[str] | No
         yield from liquor.ingest(since=args.since, limit=args.limit, skip_ids=known)
     elif source == "inspections":
         yield from inspections.ingest(limit=args.limit)
+    elif source == "violations":
+        # ~3,700 portal requests at one per 2s on a cold cache; resumable.
+        yield from violations.ingest(limit=args.limit, cached_only=args.cached_only)
+    elif source == "zoning_code":
+        # Local file only: Municode disallows AI crawlers (see zoning_code.py).
+        yield from zoning_code.ingest(pdf=args.zoning_pdf, pdf34=args.zoning34_pdf)
     elif source == "commissions":
         yield from commissions.ingest()
     elif source == "reddit":
@@ -310,8 +327,8 @@ def cmd_eval_set(args: argparse.Namespace) -> int:
     if args.handwritten_only:
         from .eval import refresh_handwritten
 
-        refresh_handwritten(es, args.index, path=path)
-        print(f"\nRe-resolved handwritten ground truth -> {path}")
+        refresh_handwritten(es, args.index, path=path, new_only=args.new_handwritten)
+        print(f"\n{'Added new' if args.new_handwritten else 'Re-resolved'} handwritten ground truth -> {path}")
         return 0
 
     paraphrase = None
@@ -566,6 +583,18 @@ def main(argv: list[str] | None = None) -> int:
             parser.add_argument("--since", default=settings.ingest_since)
             parser.add_argument("--limit", type=int, default=400)
             parser.add_argument(
+                "--zoning-pdf", default=str(zoning_code.DEFAULT_PDF),
+                help="Title 33 saved from Municode as a PDF (zoning_code source)",
+            )
+            parser.add_argument(
+                "--zoning34-pdf", default=str(zoning_code.DEFAULT_PDF_34),
+                help="Title 34 (2024 Zoning Code) PDF from the city (zoning_code source)",
+            )
+            parser.add_argument(
+                "--cached-only", action="store_true",
+                help="violations: rebuild from data/cache/violations/ only, no portal requests",
+            )
+            parser.add_argument(
                 "--subreddits", nargs="+", default=list(reddit.DEFAULT_SUBREDDITS),
                 help="subreddits for the community tier",
             )
@@ -631,6 +660,11 @@ def main(argv: list[str] | None = None) -> int:
         "--handwritten-only", action="store_true",
         help="only re-resolve the handwritten questions' ground truth (after a corpus "
              "change), keeping the generated and paraphrase questions as they are",
+    )
+    p_eval_set.add_argument(
+        "--new-handwritten", action="store_true",
+        help="with --handwritten-only: keep every stored label and resolve only handwritten "
+             "questions not yet in the file (after a NEW source lands)",
     )
     p_eval_set.set_defaults(func=cmd_eval_set)
 

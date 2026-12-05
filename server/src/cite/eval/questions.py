@@ -136,7 +136,74 @@ HANDWRITTEN: list[tuple[str, str, list[str | list[str]]]] = [
      ["development boom", "luxury housing"]),
     ("How do people feel about traffic on High Street?", "community",
      [["High St", "traffic"], ["High Street", "traffic"]]),
+    # --- added with the health violations source. "Columbus Public Health's
+    # inspection" appears only in violation records, so pairing a name or an
+    # address with it labels the inspections and not the facility listing.
+    # Narrowed by business type where a violation alone matches 1,000+ records
+    # (BROAD_GROUND_TRUTH_CAP), which would truncate the labels. ---
+    ("Which restaurants have been cited for pest problems?", "violations", ["Facilities: Pest control"]),
+    ("Has Mama Mimi's had any health code violations?", "violations",
+     [["MAMA MIMI'S", "Columbus Public Health's inspection"]]),
+    ("Which restaurants on North High Street had critical violations?", "violations",
+     [["Critical health violations", "N HIGH ST"]]),
+    ("Were any bakeries cited for not keeping cold food cold enough?", "violations",
+     [["a bakery at", "TCS, 41°F cold holding"]]),
+    ("Did the health department find problems at 1126 N High St?", "violations",
+     [["1126 N HIGH ST", "Columbus Public Health's inspection"]]),
+    ("Which grocery stores had critical health violations?", "violations",
+     [["Critical health violations", "a grocery store at"]]),
+    ("Have any bars been cited over handwashing?", "violations", [["a bar at", "handwashing"]]),
+    ("Which coffee shops don't have a certified food safety manager?", "violations",
+     [["a coffee shop at", "Manager Level Food Safety Certification"]]),
+    # --- added with the zoning code source: Title 34's use table and district
+    # standards (parsed from the PDF's layout), and Title 33 by section. ---
+    ("Can a restaurant with a drive-thru open in a CAC district?", "zoning_code",
+     ["Eating and Drinking Establishment with Pickup Unit/Drive-Thru"]),
+    ("How tall can buildings be in the Urban Core district?", "zoning_code", ["UCR D. Building Form"]),
+    ("What is the front setback in the UGN-2 district?", "zoning_code", ["UGN-2 C. Building Placement"]),
+    ("How many parking spaces does a restaurant need?", "zoning_code", ["Columbus City Code Section 3312.49"]),
+    ("What does section 3312.49 of the zoning code require?", "zoning_code",
+     ["Columbus City Code Section 3312.49"]),
+    ("Where can a microbrewery open under the new zoning code?", "zoning_code",
+     ["Micro-Brewery/Micro-Distillery"]),
+    ("How much of a storefront has to be windows in the RAC district?", "zoning_code", ["RAC F. Facade"]),
+    ("Do adult entertainment businesses need a special permit?", "zoning_code",
+     [["adult entertainment establishment", "special permit"]]),
+    # Uses named the way residents name them, not the way the use table does:
+    # a bar is an "Eating and Drinking Establishment", a nail salon "Personal
+    # Services". Only the B.40.020 definitions join the two.
+    ("Can I open a bar in a UGN-2 district?", "zoning_code", ["Eating and Drinking Establishment (≤ 2,500 sf)"]),
+    ("Can I open a nail salon in a CAC district?", "zoning_code", ["Personal Services (Office and Service Uses)"]),
 ]
+
+
+# The line that answers a question, for questions whose answer is ONE row of a
+# long document (a code section, a table). Recall counts the document as found
+# whichever of its chunks came back, but the model only reads that chunk: "How
+# many parking spaces does a restaurant need?" scored a hit while the chunk
+# retrieved held only Retail rows, and the model answered 1 per 250 sq ft
+# instead of 1 per 75. Answer@k checks the text the model actually sees.
+ANSWER_PHRASES: dict[str, list[str]] = {
+    "How many parking spaces does a restaurant need?":
+        ["Eating and Drinking Establishment (Eating And/Or Drinking Establishments): minimum 1 space per 75 sq ft"],
+    "Can a restaurant with a drive-thru open in a CAC district?":
+        ["Pickup Unit/Drive-Thru (Food and Beverage Establishments): allowed in CAC"],
+    # The district's Intent panel answers too: "Up to 12 Stories; Up to 16 Stories With Bonus".
+    "How tall can buildings be in the Urban Core district?": ["Stories: 12 max.", "Up to 12 Stories"],
+    "What is the front setback in the UGN-2 district?": ["Front (Facade Zone) (see note 1): 5' min.; 25' max."],
+    "Where can a microbrewery open under the new zoning code?":
+        ["Micro-Brewery/Micro-Distillery (Food and Beverage Establishments): allowed in"],
+    "How much of a storefront has to be windows in the RAC district?":
+        ["Ground Floor Facade, Non-Residential: Front 60% min."],
+    "Do adult entertainment businesses need a special permit?": ["requires a special permit"],
+    "Can I open a bar in a UGN-2 district?":
+        ["Eating and Drinking Establishment (≤ 2,500 sf) (Food and Beverage Establishments): allowed in all districts"],
+    "Can I open a nail salon in a CAC district?":
+        ["Personal Services (Office and Service Uses): allowed in all districts"],
+    "Which restaurants have been cited for pest problems?": ["Pest control"],
+    "Were any bakeries cited for not keeping cold food cold enough?": ["41°F cold holding"],
+    "Which coffee shops don't have a certified food safety manager?": ["Manager Level Food Safety Certification"],
+}
 
 
 _PERMIT_ADDR_RE = re.compile(r"\bat\s+(.+?),\s*Columbus, Ohio")
@@ -482,10 +549,14 @@ def _resolve_attribute(es, index: str, question: dict[str, Any]) -> list[str]:
     return [h["_source"]["doc_id"] for h in resp["hits"]["hits"]]
 
 
-def _resolve_handwritten(es, index: str, log=print) -> list[dict[str, Any]]:
+def _resolve_handwritten(
+    es, index: str, log=print, skip: set[str] | frozenset[str] = frozenset()
+) -> list[dict[str, Any]]:
     """Attach ground truth to the handwritten questions by searching the index."""
     resolved: list[dict[str, Any]] = []
     for question, qtype, phrases in HANDWRITTEN:
+        if question in skip:
+            continue
         should = [
             {"bool": {"filter": [{"match_phrase": {"text": q}} for q in p]}}
             if isinstance(p, list)
@@ -601,7 +672,7 @@ def build_question_set(
 
 
 def refresh_handwritten(
-    es, index: str, path: Path = DEFAULT_QUESTIONS_PATH, log=print
+    es, index: str, path: Path = DEFAULT_QUESTIONS_PATH, log=print, new_only: bool = False
 ) -> dict[str, Any]:
     """Re-resolve the handwritten rows' ground truth, keeping every generated row.
 
@@ -612,8 +683,19 @@ def refresh_handwritten(
     paraphrase rows -- LLM output, not reproducible -- so a before/after
     comparison would no longer be on the same questions. This changes only
     what the corpus change invalidated.
+
+    `new_only` keeps every stored row as it is and resolves only handwritten
+    questions the file does not have yet. Use it when a NEW source lands:
+    re-resolving the old rows by phrase would label the new source's records
+    as answers to them ("Parsons Avenue" matches 184 restaurant inspections),
+    hiding exactly the crowding the comparison is meant to catch.
     """
     payload = json.loads(path.read_text())
+    if new_only:
+        stored = {q["question"] for q in payload["questions"] if q.get("origin") == "handwritten"}
+        payload["questions"] += _resolve_handwritten(es, index, log=log, skip=stored)
+        path.write_text(json.dumps(payload, indent=2) + "\n")
+        return payload
     generated = [q for q in payload["questions"] if q.get("origin") != "handwritten"]
     handwritten = _resolve_handwritten(es, index, log=log)
     payload["questions"] = generated + handwritten

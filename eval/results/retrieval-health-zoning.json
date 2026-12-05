@@ -1,0 +1,786 @@
+{
+  "bm25": {
+    "recall_at_k": 0.7865853658536586,
+    "mrr": 0.7054878048780489,
+    "n": 164,
+    "per_type": {
+      "address_lookup": 1.0,
+      "address_variant": 1.0,
+      "commission": 1.0,
+      "community": 0.9565217391304348,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "food_facility": 1.0,
+      "liquor": 0.75,
+      "paraphrase": 0.2916666666666667,
+      "permit_lookup": 0.9333333333333333,
+      "semantic": 0.75,
+      "temporal": 0.5,
+      "violations": 0.5,
+      "zoning_code": 0.5
+    },
+    "per_type_precision": {
+      "commission": 0.2,
+      "community": 0.5478260869565217,
+      "district_change": 0.5333333333333333,
+      "food_facility": 0.4666666666666666,
+      "liquor": 0.35,
+      "semantic": 0.3,
+      "temporal": 0.225,
+      "violations": 0.225,
+      "zoning_code": 0.12000000000000002
+    },
+    "broad_precision": 0.38271604938271603,
+    "community_voice": 0.8260869565217391,
+    "answer_at_k": 0.3333333333333333,
+    "answer_n": 12,
+    "misses": [
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWM2506586",
+          "permits:building:NEWM2506592",
+          "permits:building:NEWM2506595"
+        ]
+      },
+      {
+        "question": "What are the most recent rezonings?",
+        "expected": [
+          "legistar:matter:138093",
+          "legistar:matter:138384",
+          "legistar:matter:138852"
+        ],
+        "got": [
+          "zoning_code:3323.07",
+          "violations:PR0056260:800d0140-e0cb-424a-bca0-b47300cb6433",
+          "violations:PR0046045:f8377347-ba6d-4d11-847a-b0e600975369"
+        ]
+      },
+      {
+        "question": "What was rezoned in March 2025?",
+        "expected": [
+          "legistar:matter:133069",
+          "legistar:matter:133072",
+          "legistar:matter:133083"
+        ],
+        "got": [
+          "legistar:matter:133249",
+          "legistar:matter:133201",
+          "legistar:matter:133202"
+        ]
+      },
+      {
+        "question": "What was rezoned in November 2024?",
+        "expected": [
+          "legistar:matter:131818",
+          "legistar:matter:132081",
+          "legistar:matter:132089"
+        ],
+        "got": [
+          "liquor:notice:131951:4",
+          "liquor:notice:132062:0",
+          "liquor:notice:132062:4"
+        ]
+      },
+      {
+        "question": "What are the most recent demolition permits?",
+        "expected": [
+          "permits:building:DEMO2611889",
+          "permits:building:DEMO2620340",
+          "permits:building:DEMO2623144"
+        ],
+        "got": [
+          "legistar:matter:138184",
+          "permits:building:DEMO2604805",
+          "violations:PR0056260:800d0140-e0cb-424a-bca0-b47300cb6433"
+        ]
+      },
+      {
+        "question": "Why do I have to pay fees for the university district improvements?",
+        "expected": [
+          "legistar:matter:133402"
+        ],
+        "got": [
+          "legistar:matter:138210",
+          "legistar:matter:131101",
+          "legistar:matter:133752"
+        ]
+      },
+      {
+        "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+        "expected": [
+          "legistar:matter:137572"
+        ],
+        "got": [
+          "legistar:matter:132090",
+          "legistar:matter:132089",
+          "legistar:matter:133076"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:131320",
+          "legistar:matter:137280",
+          "legistar:matter:136715"
+        ]
+      },
+      {
+        "question": "Who is getting paid to fix up the duplexes on Kelton Ave?",
+        "expected": [
+          "legistar:matter:135871"
+        ],
+        "got": [
+          "legistar:matter:129550",
+          "zoning_code:3345.04",
+          "zoning_code:3347.02"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:132430",
+          "legistar:matter:134504",
+          "legistar:matter:133910"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:137007",
+          "zoning_code:3372.905"
+        ]
+      },
+      {
+        "question": "Who pays for the Christmas lights at Bicentennial Park?",
+        "expected": [
+          "legistar:matter:138391"
+        ],
+        "got": [
+          "legistar:matter:136991",
+          "legistar:matter:136593",
+          "legistar:matter:134317"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:134134",
+          "legistar:matter:134122",
+          "commissions:area:15"
+        ]
+      },
+      {
+        "question": "Why is the city taking a tiny piece of land on Mt Vernon Ave for bike lanes?",
+        "expected": [
+          "legistar:matter:133637"
+        ],
+        "got": [
+          "legistar:matter:137389",
+          "violations:PR0045996:4fdcc236-300a-4822-a0ec-b34000ccb03a",
+          "inspections:facility:PR0045996"
+        ]
+      },
+      {
+        "question": "Why is the city spending over $325k on the SR 161 road project near Cleveland Ave?",
+        "expected": [
+          "legistar:matter:135898"
+        ],
+        "got": [
+          "legistar:matter:132506",
+          "zoning_code:3372.883",
+          "legistar:matter:130767"
+        ]
+      },
+      {
+        "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
+        "expected": [
+          "legistar:matter:136192"
+        ],
+        "got": [
+          "legistar:matter:136191",
+          "legistar:matter:137188",
+          "legistar:matter:129850"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "violations:PR0041715:6c91798c-83d4-48b2-80ec-b2d500b1da8f",
+          "violations:PR0017546:304434f6-8884-4a07-a873-b2a400bea453",
+          "legistar:matter:130710"
+        ]
+      },
+      {
+        "question": "Can OhioHealth build taller buildings at their Olentangy River Road hospital?",
+        "expected": [
+          "legistar:matter:134046"
+        ],
+        "got": [
+          "legistar:matter:137753",
+          "legistar:matter:135723",
+          "legistar:matter:134424"
+        ]
+      },
+      {
+        "question": "Who tore down the old building on Lockbourne Road?",
+        "expected": [
+          "permits:building:DEMO2639277"
+        ],
+        "got": [
+          "legistar:matter:133358",
+          "legistar:matter:132912",
+          "legistar:matter:129466"
+        ]
+      },
+      {
+        "question": "Who is building the new apartments on Cypress Run Way?",
+        "expected": [
+          "permits:building:NEWM2408661"
+        ],
+        "got": [
+          "permits:building:NEWM2408671",
+          "permits:building:NEWM2408663",
+          "permits:building:NEWM2408666"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:133070",
+          "permits:building:NEWC2514018",
+          "permits:building:NEWM2527466"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:134679",
+          "permits:building:NEWC2520067",
+          "permits:building:NEWC2532504"
+        ]
+      },
+      {
+        "question": "Has anything been rezoned to allow apartments?",
+        "expected": [
+          "legistar:matter:128880",
+          "legistar:matter:128984",
+          "legistar:matter:128990"
+        ],
+        "got": [
+          "zoning_code:3310.02",
+          "legistar:matter:129678",
+          "legistar:matter:137436"
+        ]
+      },
+      {
+        "question": "What new apartment buildings got building permits?",
+        "expected": [
+          "permits:building:NEWM2318459",
+          "permits:building:NEWM2318471",
+          "permits:building:NEWM2318481"
+        ],
+        "got": [
+          "permits:building:NEWC2404504",
+          "permits:building:NEWC2309081",
+          "permits:building:NEWC2348931"
+        ]
+      },
+      {
+        "question": "Which places applied to serve alcohol until 2:30 in the morning?",
+        "expected": [
+          "liquor:notice:128866:6",
+          "liquor:notice:128992:0",
+          "liquor:notice:128992:5"
+        ],
+        "got": [
+          "liquor:notice:139019:9",
+          "liquor:notice:138881:3",
+          "liquor:notice:138498:1"
+        ]
+      },
+      {
+        "question": "What do residents think about the new apartments being built?",
+        "expected": [
+          "reddit:post:1l1tfvy",
+          "reddit:post:1lcdrk9",
+          "reddit:post:1vv6tjz"
+        ],
+        "got": [
+          "legistar:matter:131360",
+          "legistar:matter:132079",
+          "legistar:matter:132088"
+        ]
+      },
+      {
+        "question": "Which restaurants have been cited for pest problems?",
+        "expected": [
+          "violations:PR0000519:cb9207d9-4b01-43cf-82cd-b39100ce871f",
+          "violations:PR0000899:26332fb9-6d95-4962-ae10-b1db008efa55",
+          "violations:PR0001045:20468dbd-3f48-45b9-9711-b43c00fff2b3"
+        ],
+        "got": [
+          "inspections:facility:PR0045160",
+          "inspections:facility:PR0003544",
+          "legistar:matter:138762"
+        ]
+      },
+      {
+        "question": "Which restaurants on North High Street had critical violations?",
+        "expected": [
+          "violations:PR0000063:b531d9ab-8ed9-4d87-8924-b29600cb2492",
+          "violations:PR0000623:9a8418b9-132c-4bab-955e-b42e010819da",
+          "violations:PR0000712:29b97bb1-ff7a-448d-849b-b24f00b990ec"
+        ],
+        "got": [
+          "violations:PR0001965:7ca4abff-8501-4450-98ad-b34100d1116d",
+          "zoning_code:3372.681",
+          "legistar:matter:134251"
+        ]
+      },
+      {
+        "question": "Were any bakeries cited for not keeping cold food cold enough?",
+        "expected": [
+          "violations:PR0002820:88e9a722-2a23-4348-810d-b32a00e8ee49",
+          "violations:PR0002820:fb1d2d52-5e82-466e-9350-b47b00929309",
+          "violations:PR0003377:359aa786-1922-43be-a76a-b17900bfb650"
+        ],
+        "got": [
+          "inspections:facility:PR0052932",
+          "inspections:facility:PR0031083",
+          "inspections:facility:PR0055810"
+        ]
+      },
+      {
+        "question": "Which coffee shops don't have a certified food safety manager?",
+        "expected": [
+          "violations:PR0038769:fcc6cd7e-613b-46fe-a5b3-b2ce00b9d540",
+          "violations:PR0047577:5880f8de-f5cc-4dfc-aad9-b2a500b8d58a",
+          "violations:PR0049319:875b83b5-460b-4878-bb2f-b2ea00eef105"
+        ],
+        "got": [
+          "zoning_code:A.10.010",
+          "zoning_code:A.10.020",
+          "zoning_code:A.10.030"
+        ]
+      },
+      {
+        "question": "Can a restaurant with a drive-thru open in a CAC district?",
+        "expected": [
+          "zoning_code:B.40.020",
+          "zoning_code:E.20.100"
+        ],
+        "got": [
+          "zoning_code:A.10.010",
+          "zoning_code:A.10.020",
+          "zoning_code:A.10.030"
+        ]
+      },
+      {
+        "question": "How many parking spaces does a restaurant need?",
+        "expected": [
+          "legistar:matter:137188",
+          "zoning_code:3312.49"
+        ],
+        "got": [
+          "zoning_code:A.10.010",
+          "zoning_code:A.10.020",
+          "zoning_code:A.10.030"
+        ]
+      },
+      {
+        "question": "Where can a microbrewery open under the new zoning code?",
+        "expected": [
+          "reddit:post:1wmf3ic",
+          "zoning_code:B.40.020",
+          "zoning_code:E.20.100"
+        ],
+        "got": [
+          "zoning_code:A.10.010",
+          "zoning_code:A.10.020",
+          "zoning_code:A.10.030"
+        ]
+      },
+      {
+        "question": "How much of a storefront has to be windows in the RAC district?",
+        "expected": [
+          "zoning_code:E.20.090"
+        ],
+        "got": [
+          "zoning_code:3372.605",
+          "zoning_code:3325.241",
+          "zoning_code:3325.341"
+        ]
+      },
+      {
+        "question": "Can I open a nail salon in a CAC district?",
+        "expected": [
+          "zoning_code:E.20.100"
+        ],
+        "got": [
+          "zoning_code:A.10.010",
+          "zoning_code:A.10.020",
+          "zoning_code:A.10.030"
+        ]
+      }
+    ]
+  },
+  "knn": {
+    "recall_at_k": 0.926829268292683,
+    "mrr": 0.8066056910569106,
+    "n": 164,
+    "per_type": {
+      "address_lookup": 0.9333333333333333,
+      "address_variant": 1.0,
+      "commission": 1.0,
+      "community": 1.0,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "food_facility": 0.6666666666666666,
+      "liquor": 1.0,
+      "paraphrase": 0.625,
+      "permit_lookup": 0.9333333333333333,
+      "semantic": 1.0,
+      "temporal": 1.0,
+      "violations": 1.0,
+      "zoning_code": 1.0
+    },
+    "per_type_precision": {
+      "commission": 0.2,
+      "community": 0.5739130434782609,
+      "district_change": 1.0,
+      "food_facility": 0.39999999999999997,
+      "liquor": 0.45,
+      "semantic": 0.725,
+      "temporal": 0.825,
+      "violations": 0.8,
+      "zoning_code": 0.24000000000000005
+    },
+    "broad_precision": 0.6518518518518518,
+    "community_voice": 0.9130434782608695,
+    "answer_at_k": 0.9166666666666666,
+    "answer_n": 12,
+    "misses": [
+      {
+        "question": "What did Columbus City Council decide about 2546 Stelzer Rd?",
+        "expected": [
+          "legistar:matter:130576"
+        ],
+        "got": [
+          "legistar:matter:134909",
+          "legistar:matter:136455",
+          "legistar:matter:136454"
+        ]
+      },
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWM2506596",
+          "permits:building:NEWM2506595",
+          "permits:building:NEWM2506592"
+        ]
+      },
+      {
+        "question": "Can M/I Homes build 138 apartments on Central College Road?",
+        "expected": [
+          "legistar:matter:134299"
+        ],
+        "got": [
+          "legistar:matter:134243",
+          "legistar:matter:135618",
+          "permits:building:NEWM2631325"
+        ]
+      },
+      {
+        "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+        "expected": [
+          "legistar:matter:137572"
+        ],
+        "got": [
+          "legistar:matter:132090",
+          "legistar:matter:132089",
+          "permits:building:DEMO2525631"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:136279",
+          "legistar:matter:131726",
+          "legistar:matter:135490"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:135453",
+          "legistar:matter:133398",
+          "legistar:matter:133387"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:132213",
+          "legistar:matter:134340"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:129939",
+          "legistar:matter:129948",
+          "legistar:matter:133505"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "legistar:matter:134225",
+          "legistar:matter:134186",
+          "legistar:matter:133571"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:137535",
+          "legistar:matter:133070",
+          "permits:building:NEWM2514088"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:133129",
+          "legistar:matter:134680",
+          "legistar:matter:132341"
+        ]
+      },
+      {
+        "question": "Are any restaurants under enforcement by the health department?",
+        "expected": [
+          "inspections:facility:PR0010306",
+          "inspections:facility:PR0041363",
+          "inspections:facility:PR0048003"
+        ],
+        "got": [
+          "violations:PR0042290:3492fdfa-75a5-4001-a9a0-b36a00f66af3",
+          "violations:PR0051062:6a3cf294-fd45-450c-ab47-b40200e5ffb4",
+          "violations:PR0048280:14a81147-3457-44c0-95a3-b44900da84f9"
+        ]
+      }
+    ]
+  },
+  "hybrid": {
+    "recall_at_k": 0.9329268292682927,
+    "mrr": 0.8240853658536585,
+    "n": 164,
+    "per_type": {
+      "address_lookup": 1.0,
+      "address_variant": 1.0,
+      "commission": 1.0,
+      "community": 1.0,
+      "district_change": 1.0,
+      "file_number": 1.0,
+      "food_facility": 0.6666666666666666,
+      "liquor": 1.0,
+      "paraphrase": 0.625,
+      "permit_lookup": 0.9333333333333333,
+      "semantic": 1.0,
+      "temporal": 1.0,
+      "violations": 1.0,
+      "zoning_code": 1.0
+    },
+    "per_type_precision": {
+      "commission": 0.2,
+      "community": 0.6173913043478262,
+      "district_change": 1.0,
+      "food_facility": 0.4666666666666666,
+      "liquor": 0.55,
+      "semantic": 0.725,
+      "temporal": 0.8,
+      "violations": 0.8,
+      "zoning_code": 0.24000000000000005
+    },
+    "broad_precision": 0.6691358024691358,
+    "community_voice": 0.9130434782608695,
+    "answer_at_k": 0.9166666666666666,
+    "answer_n": 12,
+    "misses": [
+      {
+        "question": "what is being built at 1595 georgesville road?",
+        "expected": [
+          "permits:building:NEWM2506571"
+        ],
+        "got": [
+          "permits:building:NEWM2506596",
+          "permits:building:NEWM2506595",
+          "permits:building:NEWM2506592"
+        ]
+      },
+      {
+        "question": "Why is the city giving tax breaks to the new building on Crosswind Drive?",
+        "expected": [
+          "legistar:matter:137572"
+        ],
+        "got": [
+          "legistar:matter:132089",
+          "legistar:matter:132090",
+          "permits:building:DEMO2525631"
+        ]
+      },
+      {
+        "question": "Who is the city paying to help people with down payments for homes?",
+        "expected": [
+          "legistar:matter:133011"
+        ],
+        "got": [
+          "legistar:matter:136279",
+          "legistar:matter:131726",
+          "legistar:matter:135490"
+        ]
+      },
+      {
+        "question": "Why is the city paying for more zoning help in 2025?",
+        "expected": [
+          "legistar:matter:133345"
+        ],
+        "got": [
+          "legistar:matter:135453",
+          "legistar:matter:133398",
+          "legistar:matter:133387"
+        ]
+      },
+      {
+        "question": "What city land is being bought to keep as nature preserves?",
+        "expected": [
+          "legistar:matter:134335"
+        ],
+        "got": [
+          "legistar:matter:129342",
+          "legistar:matter:132213",
+          "legistar:matter:134340"
+        ]
+      },
+      {
+        "question": "How much money does each neighborhood advisory board get this year?",
+        "expected": [
+          "legistar:matter:129670"
+        ],
+        "got": [
+          "legistar:matter:129939",
+          "legistar:matter:129948",
+          "legistar:matter:133505"
+        ]
+      },
+      {
+        "question": "Can I get more details on the new apartment complex planned for Dublin-Granville Road?",
+        "expected": [
+          "legistar:matter:136192"
+        ],
+        "got": [
+          "legistar:matter:136191",
+          "legistar:matter:137188",
+          "legistar:matter:129850"
+        ]
+      },
+      {
+        "question": "Can they turn that old house on Cleveland Ave into apartments?",
+        "expected": [
+          "legistar:matter:129604"
+        ],
+        "got": [
+          "legistar:matter:134225",
+          "legistar:matter:134186",
+          "legistar:matter:133571"
+        ]
+      },
+      {
+        "question": "Who is building that new apartment complex on N Hague Ave?",
+        "expected": [
+          "permits:building:NEWM2514142"
+        ],
+        "got": [
+          "legistar:matter:133070",
+          "permits:building:NEWM2514088",
+          "permits:building:NEWM2514144"
+        ]
+      },
+      {
+        "question": "What is Preferred Living doing at that apartment on Trabue?",
+        "expected": [
+          "permits:building:NEWM2448579"
+        ],
+        "got": [
+          "legistar:matter:134679",
+          "legistar:matter:133129",
+          "permits:building:NEWM2448587"
+        ]
+      },
+      {
+        "question": "Are any restaurants under enforcement by the health department?",
+        "expected": [
+          "inspections:facility:PR0010306",
+          "inspections:facility:PR0041363",
+          "inspections:facility:PR0048003"
+        ],
+        "got": [
+          "violations:PR0042290:3492fdfa-75a5-4001-a9a0-b36a00f66af3",
+          "violations:PR0051062:6a3cf294-fd45-450c-ab47-b40200e5ffb4",
+          "violations:PR0048280:14a81147-3457-44c0-95a3-b44900da84f9"
+        ]
+      }
+    ]
+  }
+}

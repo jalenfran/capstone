@@ -73,7 +73,7 @@ export function RunLocally() {
         <p className="mt-3 text-base leading-relaxed text-muted">
           This page is a showcase. Answers come from the city&rsquo;s records indexed in
           Elasticsearch and a language model in Ollama, both running locally, so there is no
-          server here to ask. Setup takes about five minutes.
+          server here to ask. Setup takes about twenty minutes, most of it building the search index.
         </p>
 
         {question && (

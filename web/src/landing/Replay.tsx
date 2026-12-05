@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AnswerBody } from "@/components/AnswerBody";
 import { EXAMPLE_ANSWER, EXAMPLE_CITATIONS, EXAMPLE_QUESTION } from "./example";
 import { openApp } from "@/lib/router";
-import { sourceSwatch } from "@/lib/sources";
+import { SOURCE_ORDER, sourceSwatch } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 import type { SourceId, Tier } from "@/types";
 import { SOURCE_LABEL, SOURCE_SHORT } from "./content";
@@ -123,9 +123,7 @@ export function Replay() {
         : { x: box.width * 0.7, y: box.height / 2, w: 200, h: 60 };
     });
     const srcColors = EXAMPLE_CITATIONS.map((c) => token(`--color-src-${c.source}`));
-    const all = ["legistar", "inspections", "permits", "liquor", "coldata", "reddit", "commissions"].map(
-      (s) => token(`--color-src-${s}`),
-    );
+    const all = SOURCE_ORDER.map((s) => token(`--color-src-${s}`));
 
     const n = Math.round(Math.min(2600, Math.max(900, (box.width * box.height) / 480)));
     motes.current = Array.from({ length: n }, (_, i) => {

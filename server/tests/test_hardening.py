@@ -62,7 +62,8 @@ def test_every_retriever_failing_raises():
 
 def test_one_retriever_failing_still_returns_results(monkeypatch):
     monkeypatch.setattr(esindex, "_bm25_search", lambda *a, **k: (_ for _ in ()).throw(ValueError("bad")))
-    monkeypatch.setattr(esindex, "_knn_search", lambda *a, **k: [_hit("legistar:1")])
+    # The real _knn_search stamps each hit with its cosine as `_similarity`.
+    monkeypatch.setattr(esindex, "_knn_search", lambda *a, **k: [{**_hit("legistar:1"), "_similarity": 0.8}])
     hits = esindex._fused_ranking(
         object(), "q", [1.0] * 4, "idx", 30, [], ("bm25", "knn"), 0, pin_identifiers=False
     )
