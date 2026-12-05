@@ -14,6 +14,7 @@ Provider selection order (first that is configured wins):
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -57,6 +58,13 @@ class ExtractiveLLM:
 
     name = "extractive (no LLM)"
 
+    def __init__(self, fallback_reason: str | None = None):
+        # Set when this stands in for a provider that was wanted but could not
+        # start (or none was reachable). The API uses it to retry the real
+        # provider later instead of serving extractive answers until a restart.
+        # None means extractive was asked for by name.
+        self.fallback_reason = fallback_reason
+
     def stream(self, system: str, user: str) -> Iterator[str]:
         yield from _stream_fallback(self, system, user)
 
@@ -73,7 +81,9 @@ class ExtractiveLLM:
             "",
         ]
         for i, passage in enumerate(passages[:3], start=1):
-            snippet = " ".join(passage.split())[:600]
+            # Passages are HTML-escaped for the prompt fence (rag._format_passage);
+            # undo that here, or readers see "&amp;" and "&lt;approved&gt;".
+            snippet = " ".join(html.unescape(passage).split())[:600]
             lines.append(f"{i}. {snippet}")
             lines.append("")
         return "\n".join(lines)
@@ -196,6 +206,8 @@ class OllamaLLM:
             stream=True,
         ) as resp:
             resp.raise_for_status()
+            produced = False
+            thinking: list[str] = []
             for line in resp.iter_lines(decode_unicode=True):
                 if not line:
                     continue
@@ -203,11 +215,23 @@ class OllamaLLM:
                     chunk = json.loads(line)
                 except ValueError:
                     continue
-                piece = (chunk.get("message") or {}).get("content") or ""
+                message = chunk.get("message") or {}
+                piece = message.get("content") or ""
                 if piece:
+                    produced = True
                     yield piece
+                elif message.get("thinking"):
+                    thinking.append(message["thinking"])
                 if chunk.get("done"):
                     break
+            # Same salvage as generate(): a build that ignores think:false puts
+            # the whole answer in `thinking`, and the UI would show "empty
+            # response". Held back until the end so it is used only as a last
+            # resort, never mixed into a real answer.
+            if not produced and thinking:
+                text = "".join(thinking).strip()
+                if text:
+                    yield text
 
     def generate(self, system: str, user: str) -> str:
         payload = {
@@ -257,7 +281,10 @@ def get_llm(name: str | None = None) -> LLM:
         elif os.getenv("GROQ_API_KEY"):
             name = "groq"
         else:
-            name = "extractive"
+            return ExtractiveLLM(fallback_reason="no LLM provider was reachable (is Ollama running?)")
+
+    if name == "extractive":
+        return ExtractiveLLM()
 
     try:
         if name == "gemini":
@@ -270,5 +297,7 @@ def get_llm(name: str | None = None) -> LLM:
         # Missing package, missing key, unreachable host -- all degrade to
         # extractive rather than taking the app down.
         log.warning("LLM provider %r unavailable (%s); falling back to extractive", name, exc)
+        return ExtractiveLLM(fallback_reason=f"LLM provider {name!r} unavailable ({type(exc).__name__})")
 
-    return ExtractiveLLM()
+    log.warning("unknown LLM provider %r; falling back to extractive", name)
+    return ExtractiveLLM(fallback_reason=f"unknown LLM provider {name!r}")

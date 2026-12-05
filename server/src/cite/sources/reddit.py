@@ -74,6 +74,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -537,6 +538,26 @@ def _iso(epoch: float | None) -> str | None:
         return None
 
 
+# A Reddit permalink as the API and the archive return it:
+# "/r/Columbus/comments/abc123/some_title/". Anything else is not used.
+_PERMALINK_RE = re.compile(r"^/r/[A-Za-z0-9_]{2,21}/comments/[A-Za-z0-9]+(?:/[^\s?#]*)?$")
+
+
+def post_url(post: dict[str, Any]) -> str:
+    """The citation link for a post.
+
+    The permalink comes from a third-party archive and was appended to
+    "https://www.reddit.com" unchecked, so "@evil.example/x" would have made a
+    link to another host, and a missing one linked to Reddit's front page.
+    Anything that is not a well-formed permalink falls back to the post's
+    canonical short link, built from its id.
+    """
+    permalink = str(post.get("permalink") or "")
+    if _PERMALINK_RE.match(permalink):
+        return f"https://www.reddit.com{permalink}"
+    return f"https://www.reddit.com/comments/{post.get('id', '')}/"
+
+
 def post_to_document(post: dict[str, Any], comments: list[dict[str, Any]]) -> SourceDocument | None:
     """Fold a post and its top comments into ONE community document.
 
@@ -551,6 +572,7 @@ def post_to_document(post: dict[str, Any], comments: list[dict[str, Any]]) -> So
 
     title = sanitize_document_text(post.get("title") or "")
     body = sanitize_document_text(post.get("selftext") or "")
+    subreddit = post.get("subreddit") or "Columbus"
 
     parts = [p for p in (title, body) if p]
 
@@ -575,11 +597,11 @@ def post_to_document(post: dict[str, Any], comments: list[dict[str, Any]]) -> So
         doc_id=f"reddit:post:{post_id}",
         tier="community",  # <- the entire reason this source exists
         source="reddit",
-        title=title[:200] or f"r/Columbus post {post_id}",
+        title=title[:200] or f"r/{subreddit} post {post_id}",
         text=full_text,
-        url=f"https://www.reddit.com{post.get('permalink', '')}",
+        url=post_url(post),
         date=_iso(post.get("created_utc")),
-        body_name=f"r/{post.get('subreddit', 'Columbus')}",
+        body_name=f"r/{subreddit}",
         status="",
         file_number="",
         extra={

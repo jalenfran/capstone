@@ -52,6 +52,9 @@ class Chunk:
     section: str          # 'Title' | 'Explanation' | 'Body' | 'text'
     chunk_index: int
     attributes: dict[str, str] = field(default_factory=dict)
+    # When City Council passed the record (Legistar only). `date` is the
+    # introduction date, which the model used to report as the day it passed.
+    passed_date: str | None = None
 
 
 def _split_sections(text: str) -> list[tuple[str, str]]:
@@ -152,6 +155,7 @@ def chunk_document(doc: SourceDocument) -> list[Chunk]:
                     section=section_name,
                     chunk_index=index,
                     attributes=doc.attributes,
+                    passed_date=(doc.extra or {}).get("passed_date") or None,
                 )
             )
             index += 1

@@ -1,14 +1,9 @@
-import { Segmented } from "@/components/ui/Segmented";
 import { SidePanel, SidePanelClose } from "@/components/ui/SidePanel";
 import { Slider } from "@/components/ui/Slider";
-import { cn } from "@/lib/utils";
-import { SCOPE_OPTIONS, type Scope } from "@/lib/scope";
 
 interface StatusRailProps {
   open: boolean;
   onClose: () => void;
-  scope: Scope;
-  onScopeChange: (scope: Scope) => void;
   topK: number;
   onTopKChange: (k: number) => void;
   communityWeight: number;
@@ -25,11 +20,25 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/**
+ * What the community-weight slider will actually do, in words.
+ *
+ * The slider replaced a separate All / Official / Community switch: 0% is
+ * official records only and 100% is resident posts only (the API gives a tier
+ * with a zero share no slots at all), so the two ends say so outright.
+ */
+function weightHint(topK: number, weight: number): string {
+  if (weight <= 0) return "Official records only. No resident posts will be cited.";
+  if (weight >= 1) return "Resident posts only. No official records will be cited.";
+  return (
+    `Share of sources from resident posts: ${Math.round(topK * weight)} of ${topK}. ` +
+    "Unused slots go to the other kind only if it has relevant matches."
+  );
+}
+
 export function StatusRail({
   open,
   onClose,
-  scope,
-  onScopeChange,
   topK,
   onTopKChange,
   communityWeight,
@@ -50,27 +59,7 @@ export function StatusRail({
         <SidePanelClose inlineAt="lg" onClose={onClose} />
       </div>
 
-      <div
-        className={cn(
-          "flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
-        )}
-      >
-        <Section title="Scope">
-          <Segmented
-            label="Which records to search"
-            value={scope}
-            onChange={onScopeChange}
-            options={SCOPE_OPTIONS}
-            disabled={disabled}
-          />
-          <p className="text-[13px] leading-relaxed text-muted">
-            <span className="font-medium text-accent">Official records</span> are the
-            city&rsquo;s binding decisions.{" "}
-            <span className="font-medium text-community">Community posts</span> are
-            residents&rsquo; opinions.
-          </p>
-        </Section>
-
+      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-6">
         <Section title="Retrieval">
           <Slider
             label="Sources"
@@ -94,9 +83,15 @@ export function StatusRail({
             // a quieter blue for the official remainder.
             fill="var(--color-community)"
             rest="color-mix(in oklch, var(--color-accent) 40%, var(--color-line))"
-            hint={`Share of sources from resident posts: ${Math.round(topK * communityWeight)} of ${topK}. Unused slots go to the other kind only if it has relevant matches; 0% means no community posts.`}
+            hint={weightHint(topK, communityWeight)}
             disabled={disabled}
           />
+          <p className="text-[13px] leading-relaxed text-muted">
+            <span className="font-medium text-accent">Official records</span> are the
+            city&rsquo;s binding decisions.{" "}
+            <span className="font-medium text-community">Community posts</span> are
+            residents&rsquo; opinions.
+          </p>
         </Section>
 
         <p className="mt-auto border-t border-line pt-4 text-[13px] leading-relaxed text-muted">

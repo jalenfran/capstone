@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { AlertCircle, Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -138,10 +138,23 @@ export function InfoPopover({ status, loading }: InfoPopoverProps) {
             ) : (
               <p className="text-[13px] leading-relaxed text-muted">
                 No index yet. Run{" "}
-                <code className="tabular text-[13px] text-text">make ingest</code>.
+                <code className="tabular text-[13px] text-text">make corpus-download</code>, then{" "}
+                <code className="tabular text-[13px] text-text">make index</code>.
               </p>
             )}
           </Section>
+
+          {/* The API reports problems it can explain (most often: the embedding
+              model the index was built with is not running). Surface them here
+              rather than letting the first question be the one to find out. */}
+          {status?.error && (
+            <Section title="Problem">
+              <p className="flex gap-2 text-[13px] leading-relaxed text-muted">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alert" aria-hidden />
+                <span className="min-w-0 break-words">{status.error}</span>
+              </p>
+            </Section>
+          )}
 
           {status?.llm && (
             <Section title="Models">

@@ -157,7 +157,7 @@
 
 @layer utilities {
   /* Section label, in the UI face. Not a kicker above a heading: it is the
-     heading of a small group (Scope, Retrieval, Try one). */
+     heading of a small group (Retrieval, Try one). */
   .label-section {
     font-family: var(--font-sans);
     font-size: 0.75rem;

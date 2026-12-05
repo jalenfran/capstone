@@ -39,7 +39,7 @@ from typing import Any
 from elasticsearch import Elasticsearch
 
 from .embeddings import Embedder
-from .esindex import DEFAULT_INDEX, EmbedderError, hybrid_search
+from .esindex import DEFAULT_INDEX, EmbedderError, SearchUnavailableError, hybrid_search
 from .llm import LLM
 from .security import SanitizedQuery, contains_injection, sanitize_query
 
@@ -138,6 +138,39 @@ class Answer:
         return bool(self.citations)
 
 
+# What a document's `date` means, per source. Unlabelled, the model read a
+# Legistar introduction date as the day an ordinance passed: "City Council
+# passed Z25-015 on June 26, 2025" -- it was introduced then and passed July 17.
+DATE_LABELS: dict[str, str] = {
+    "legistar": "introduced",
+    "liquor": "introduced",
+    "coldata": "filed",
+    "permits": "issued",
+    "reddit": "posted",
+}
+
+
+def _dates(source: dict[str, Any]) -> list[str]:
+    """Labelled dates for a passage header: ["introduced 2025-06-26", "passed 2025-07-17"]."""
+    out = []
+    if source.get("date"):
+        label = DATE_LABELS.get(str(source.get("source", "")), "dated")
+        out.append(f"{label} {str(source['date'])[:10]}")
+    if source.get("passed_date"):
+        out.append(f"passed {str(source['passed_date'])[:10]}")
+    return out
+
+
+def _citation_date(source: dict[str, Any]) -> str | None:
+    """The date to show on a citation card: when it passed, if it did.
+
+    The card shows status and date side by side ("Passed · 2025-06-26"), so the
+    introduction date there told readers the wrong passage date too.
+    """
+    value = source.get("passed_date") or source.get("date")
+    return str(value)[:10] if value else None
+
+
 def _format_passage(number: int, source: dict[str, Any]) -> str:
     """Render one retrieved chunk with its provenance header.
 
@@ -156,8 +189,7 @@ def _format_passage(number: int, source: dict[str, Any]) -> str:
         bits.append(source["status"])
     if source.get("body_name"):
         bits.append(source["body_name"])
-    if source.get("date"):
-        bits.append(str(source["date"])[:10])
+    bits.extend(_dates(source))
     meta = " | ".join(bits)
 
     title = html.escape(str(source.get("title", "")), quote=True)
@@ -194,7 +226,7 @@ def build_prompt(question: str, hits: Sequence[dict[str, Any]]) -> tuple[str, li
                 tier=src.get("tier", "official"),
                 title=src.get("title", "(untitled)"),
                 url=src.get("url", ""),
-                date=(str(src["date"])[:10] if src.get("date") else None),
+                date=_citation_date(src),
                 status=src.get("status", ""),
                 file_number=src.get("file_number", ""),
                 source=src.get("source", ""),
@@ -272,6 +304,15 @@ def answer_question(
             sanitized=clean,
             llm_name=getattr(llm, "name", "?"),
             warnings=warnings + ["embedder unavailable"],
+        )
+    except SearchUnavailableError as exc:
+        log.warning("retrieval failed: %s", exc)
+        return Answer(
+            text=str(exc),
+            query=clean.text,
+            sanitized=clean,
+            llm_name=getattr(llm, "name", "?"),
+            warnings=warnings + ["retrieval error"],
         )
     except Exception as exc:
         log.exception("retrieval failed")
@@ -375,6 +416,13 @@ def retrieve(
         return RetrievalResult(
             [], "", clean, warnings, error="embedder_unavailable", error_message=str(exc)
         )
+    except SearchUnavailableError as exc:
+        # Elasticsearch down mid-session. Before this was raised, the outage
+        # came back as zero hits and the user was told nothing matched.
+        log.warning("retrieval failed: %s", exc)
+        return RetrievalResult(
+            [], "", clean, warnings, error="search_unavailable", error_message=str(exc)
+        )
     except Exception as exc:
         log.exception("retrieval failed")
         return RetrievalResult([], "", clean, warnings, error=f"search_unavailable:{type(exc).__name__}")
@@ -456,7 +504,7 @@ def answer_question_stream(
             "code": "generation_failed",
             "message": (
                 f"The language model call failed ({type(exc).__name__}). The "
-                "retrieved sources below are still accurate."
+                "sources in the Sources panel are still accurate."
             ),
         }
         return
@@ -464,7 +512,7 @@ def answer_question_stream(
     if not produced_any:
         yield {
             "type": "token",
-            "text": "The model returned an empty response. The retrieved sources are below.",
+            "text": "The model returned an empty response. The retrieved sources are in the Sources panel.",
         }
 
     yield {"type": "done"}

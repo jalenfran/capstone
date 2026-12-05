@@ -28,9 +28,42 @@ const SOURCE_NAME: Record<string, string> = {
   reddit: "Reddit",
 };
 
+/**
+ * Hosts each source's records live on. Citation URLs come from ingested data --
+ * Reddit's are built from a permalink a third-party archive supplied -- so a
+ * link is shown only if it is https and, for a known source, on that source's
+ * host. Sources not listed here only need https, so a new source still links.
+ */
+const SOURCE_HOSTS: Record<string, string[]> = {
+  legistar: ["columbus.legistar.com"],
+  liquor: ["columbus.legistar.com"],
+  coldata: ["ca.columbus.gov"],
+  permits: ["ca.columbus.gov"],
+  inspections: ["col-eco-prod.envisionconnect.com"],
+  commissions: ["opendata.columbus.gov", "www.columbus.gov", "columbus.gov"],
+  reddit: ["www.reddit.com", "old.reddit.com", "reddit.com"],
+};
+
+function safeUrl(raw: string, source: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password) return null;
+  const hosts = SOURCE_HOSTS[source];
+  if (hosts && !hosts.includes(url.hostname)) return null;
+  // A bare host (e.g. a Reddit post with no permalink) links nowhere useful.
+  // Some sources route in the fragment (food inspections: "/#/pa1/detail/...").
+  if (url.pathname === "/" && !url.search && !url.hash) return null;
+  return url.href;
+}
+
 export function CitationCard({ citation }: { citation: Citation }) {
   const official = citation.tier === "official";
   const meta = [citation.file_number, citation.status, citation.date].filter(Boolean);
+  const href = citation.url ? safeUrl(citation.url, citation.source) : null;
 
   return (
     <article
@@ -66,9 +99,9 @@ export function CitationCard({ citation }: { citation: Citation }) {
           {citation.snippet}
         </p>
 
-        {citation.url && (
+        {href && (
           <a
-            href={citation.url}
+            href={href}
             target="_blank"
             rel="noreferrer noopener"
             className={cn(

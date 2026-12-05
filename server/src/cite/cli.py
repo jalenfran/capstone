@@ -27,7 +27,9 @@ from .config import settings
 from .embeddings import get_embedder
 from .esindex import (
     EmbedderError,
+    SearchUnavailableError,
     create_index,
+    delete_stale_chunks,
     hybrid_search,
     index_chunks,
     index_embedder_info,
@@ -171,15 +173,22 @@ def build_index(es, store: RawStore, sources, embedder, index: str, log=print) -
     for source in sources:
         documents = store.load(source)
         buffer: list = []
+        chunk_ids_by_doc: dict[str, list[str]] = {}
         for document in documents:
-            buffer.extend(chunk_document(document))
+            chunks = chunk_document(document)
+            chunk_ids_by_doc[document.doc_id] = [c.chunk_id for c in chunks]
+            buffer.extend(chunks)
             if len(buffer) >= 256:
                 total_chunks += index_chunks(es, buffer, embedder, index=index)
                 buffer = []
         if buffer:
             total_chunks += index_chunks(es, buffer, embedder, index=index)
         total_docs += len(documents)
-        log(f"  {source}: {len(documents)} documents")
+        # A document that now splits into fewer chunks leaves its old tail
+        # behind under the same doc_id; remove it.
+        stale = delete_stale_chunks(es, chunk_ids_by_doc, index=index)
+        log(f"  {source}: {len(documents)} documents"
+            + (f" ({stale} stale chunks removed)" if stale else ""))
     return total_docs, total_chunks
 
 
@@ -249,7 +258,8 @@ def cmd_ask(args: argparse.Namespace) -> int:
     print(f"[llm: {llm.name} | embedder: {getattr(embedder, 'model_name', '?')}]\n")
 
     answer = answer_question(
-        args.question, es, embedder, llm, index=args.index, k=args.k
+        args.question, es, embedder, llm, index=args.index, k=args.k,
+        community_share=args.community_share,
     )
 
     print(textwrap.fill(answer.text, width=88, replace_whitespace=False))
@@ -285,7 +295,7 @@ def cmd_search(args: argparse.Namespace) -> int:
             es, args.query, embedder, index=args.index, k=args.k, tiers=tiers,
             community_share=args.community_share,
         )
-    except EmbedderError as exc:
+    except (EmbedderError, SearchUnavailableError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     if not hits:
@@ -614,6 +624,11 @@ def main(argv: list[str] | None = None) -> int:
     p_ask = sub.add_parser("ask", help="ask a question (full RAG)")
     p_ask.add_argument("question")
     p_ask.add_argument("-k", type=int, default=settings.top_k)
+    p_ask.add_argument(
+        "--community-share", type=float, default=None,
+        help="fraction of the k sources drawn from community posts (0-1); "
+             "default matches the web UI",
+    )
     p_ask.set_defaults(func=cmd_ask)
 
     p_search = sub.add_parser("search", help="retrieval only, no LLM")
