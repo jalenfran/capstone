@@ -456,7 +456,7 @@ def answer_question_stream(
             "code": "generation_failed",
             "message": (
                 f"The language model call failed ({type(exc).__name__}). The "
-                "retrieved sources below are still accurate."
+                "sources in the Sources panel are still accurate."
             ),
         }
         return
@@ -464,7 +464,7 @@ def answer_question_stream(
     if not produced_any:
         yield {
             "type": "token",
-            "text": "The model returned an empty response. The retrieved sources are below.",
+            "text": "The model returned an empty response. The retrieved sources are in the Sources panel.",
         }
 
     yield {"type": "done"}

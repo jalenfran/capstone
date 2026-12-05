@@ -52,6 +52,5 @@ export type AskEvent =
 export interface AskOptions {
   question: string;
   k: number;
-  tiers: Tier[] | null;
   communityWeight: number;
 }
