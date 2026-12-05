@@ -21,11 +21,16 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,6 +40,7 @@ from .config import settings
 from .esindex import (
     DEFAULT_COMMUNITY_SHARE,
     EmbedderError,
+    SearchUnavailableError,
     hybrid_search,
     make_client,
     resolve_embedder,
@@ -49,7 +55,92 @@ app = FastAPI(
     title="Cite Columbus API",
     version="0.1.0",
     description="Civic RAG over City of Columbus public records.",
+    docs_url="/docs" if settings.api_docs else None,
+    redoc_url="/redoc" if settings.api_docs else None,
+    openapi_url="/openapi.json" if settings.api_docs else None,
 )
+
+
+# ----------------------------------------------------------------------
+# Security headers
+# ----------------------------------------------------------------------
+# The policy the built UI needs and nothing more: its own scripts, Google Fonts,
+# inline style attributes (React sets them), and the data: favicon. The docs
+# pages load Swagger/ReDoc from a CDN, so they are exempt from the CSP; set
+# CITE_API_DOCS=0 to turn them off outright.
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+_DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+class SecurityHeadersMiddleware:
+    """Add security headers to every response.
+
+    Plain ASGI rather than @app.middleware("http"): it edits the response's
+    start message and passes the body through untouched, so the /api/ask event
+    stream is never buffered.
+    """
+
+    def __init__(self, app_):
+        self.app = app_
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        is_docs = scope.get("path", "").startswith(_DOCS_PATHS)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                present = {name.lower() for name, _ in headers}
+                extra = [
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                ]
+                if not is_docs:
+                    extra.append((b"content-security-policy", CONTENT_SECURITY_POLICY.encode()))
+                headers += [(k, v) for k, v in extra if k not in present]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+
+def _json_safe(value: Any) -> Any:
+    """Replace NaN and Infinity, which JSON cannot represent, with strings."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_json_safe(v) for v in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's usual 422, made safe to serialize.
+
+    The default handler echoes the rejected input, so `"community_weight": NaN`
+    produced an error body JSON cannot encode and the client got a 500 instead
+    of a 422.
+    """
+    return JSONResponse(status_code=422, content={"detail": _json_safe(jsonable_encoder(exc.errors()))})
 
 # The Vite dev server runs on a different origin. In production the frontend is
 # built to static files and served from this same origin, so this is dev-only
@@ -67,6 +158,19 @@ app.add_middleware(
 # Lazily-built singletons
 # ----------------------------------------------------------------------
 _backends: dict[str, Any] = {}
+# FastAPI runs these sync endpoints in a thread pool, so two first requests
+# arriving together would otherwise both build everything (and both probe
+# Ollama).
+_backends_lock = threading.Lock()
+
+# How often to retry the real LLM while serving the extractive fallback.
+LLM_RETRY_SECONDS = 30.0
+_llm_retry_at = 0.0
+
+
+def _llm_fallback_reason(llm: Any) -> str | None:
+    """Why `llm` is a stand-in for the provider we wanted, or None if it is not."""
+    return getattr(llm, "fallback_reason", None)
 
 
 def backends():
@@ -75,19 +179,47 @@ def backends():
     The embedder is the one the index was built with (resolve_embedder), never
     a silent substitute. Nothing is cached until all three exist, so a failed
     start -- Elasticsearch or Ollama not up yet -- is retried on the next
-    request instead of being stuck half-built or stuck on a fallback.
+    request instead of being stuck half-built.
+
+    The LLM never fails to build -- get_llm() degrades to extractive -- so
+    while it is a fallback, the real provider is retried every
+    LLM_RETRY_SECONDS. Otherwise an Ollama that was down for the first request
+    meant extractive answers until the API was restarted.
     """
-    if not _backends:
-        es = make_client(settings.es_url)
-        embedder = resolve_embedder(es, settings.index, settings.embedder)
-        llm = get_llm(settings.llm or None)
-        log.info(
-            "backends ready: embedder=%s llm=%s",
-            getattr(embedder, "model_name", "?"),
-            getattr(llm, "name", "?"),
-        )
-        _backends.update(es=es, embedder=embedder, llm=llm)
-    return _backends["es"], _backends["embedder"], _backends["llm"]
+    global _llm_retry_at
+    with _backends_lock:
+        if not _backends:
+            es = make_client(settings.es_url)
+            embedder = resolve_embedder(es, settings.index, settings.embedder)
+            llm = get_llm(settings.llm or None)
+            log.info(
+                "backends ready: embedder=%s llm=%s",
+                getattr(embedder, "model_name", "?"),
+                getattr(llm, "name", "?"),
+            )
+            if _llm_fallback_reason(llm):
+                log.warning("serving extractive answers: %s", _llm_fallback_reason(llm))
+            _llm_retry_at = time.monotonic() + LLM_RETRY_SECONDS
+            _backends.update(es=es, embedder=embedder, llm=llm)
+        elif _llm_fallback_reason(_backends["llm"]) and time.monotonic() >= _llm_retry_at:
+            _llm_retry_at = time.monotonic() + LLM_RETRY_SECONDS
+            llm = get_llm(settings.llm or None)
+            if not _llm_fallback_reason(llm):
+                log.info("LLM recovered: %s", getattr(llm, "name", "?"))
+                _backends["llm"] = llm
+        return _backends["es"], _backends["embedder"], _backends["llm"]
+
+
+def _client_error(exc: Exception) -> str:
+    """What a client may be told about `exc`.
+
+    EmbedderError and SearchUnavailableError are written for users (which model
+    to start, `make up`). Anything else can carry internal hostnames, URLs or
+    paths, so it is logged in full and reported only by type.
+    """
+    if isinstance(exc, (EmbedderError, SearchUnavailableError)):
+        return str(exc)
+    return f"{type(exc).__name__} (details are in the API log)"
 
 
 # ----------------------------------------------------------------------
@@ -96,14 +228,18 @@ def backends():
 Tier = Literal["official", "community"]
 
 
+# allow_inf_nan=False on the weights: reject NaN and Infinity explicitly rather
+# than relying on ge/le comparisons (NaN compares false with everything). The
+# 422 for them is made JSON-safe by validation_error() above.
 class AskRequest(BaseModel):
     question: str = Field(max_length=2000)
     k: int = Field(default=settings.top_k, ge=1, le=12)
-    tiers: list[Tier] | None = None
+    tiers: list[Tier] | None = Field(default=None, max_length=2)
     community_weight: float = Field(
         default=DEFAULT_COMMUNITY_SHARE,
         ge=0.0,
         le=1.0,
+        allow_inf_nan=False,
         description="Fraction of the k sources drawn from community posts; 0 means none.",
     )
 
@@ -111,8 +247,10 @@ class AskRequest(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(max_length=2000)
     k: int = Field(default=6, ge=1, le=25)
-    tiers: list[Tier] | None = None
-    community_weight: float = Field(default=DEFAULT_COMMUNITY_SHARE, ge=0.0, le=1.0)
+    tiers: list[Tier] | None = Field(default=None, max_length=2)
+    community_weight: float = Field(
+        default=DEFAULT_COMMUNITY_SHARE, ge=0.0, le=1.0, allow_inf_nan=False
+    )
 
 
 # ----------------------------------------------------------------------
@@ -121,15 +259,37 @@ class SearchRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> JSONResponse:
-    """Readiness check for Docker or a load balancer: 200 only when search can
-    actually answer, 503 with the reason otherwise."""
+    """Readiness check for Docker or a load balancer: 200 only when the app can
+    give real answers, 503 with the reason otherwise.
+
+    "degraded" means search works but answers are extractive because the LLM
+    is down; that is 503 too, so a platform stops routing to (or restarts) an
+    instance quietly serving worse answers. CITE_LLM=extractive is a choice,
+    not a fallback, and reports ok.
+    """
     try:
-        es, _, _ = backends()
+        es, embedder, llm = backends()
         if not es.ping():
-            raise RuntimeError(f"Elasticsearch unreachable at {settings.es_url}")
+            return JSONResponse(
+                {"status": "unavailable", "error": "Elasticsearch is unreachable."},
+                status_code=503,
+            )
     except Exception as exc:
-        return JSONResponse({"status": "unavailable", "error": str(exc)}, status_code=503)
-    return JSONResponse({"status": "ok"})
+        log.warning("health check failed: %s", exc)
+        return JSONResponse(
+            {"status": "unavailable", "error": _client_error(exc)}, status_code=503
+        )
+    fallback = _llm_fallback_reason(llm)
+    if fallback:
+        return JSONResponse(
+            {"status": "degraded", "llm": getattr(llm, "name", "?"), "error": fallback},
+            status_code=503,
+        )
+    return JSONResponse({
+        "status": "ok",
+        "llm": getattr(llm, "name", "?"),
+        "embedder": getattr(embedder, "model_name", "?"),
+    })
 
 
 @app.get("/api/status")
@@ -162,9 +322,15 @@ def status() -> dict[str, Any]:
     except Exception as exc:
         # Most often the index's embedder (e.g. Ollama) is not running. Keep
         # going so the corpus numbers still render alongside the error.
-        payload["error"] = f"backend init failed: {exc}"
+        log.warning("backend init failed: %s", exc)
+        payload["error"] = f"backend init failed: {_client_error(exc)}"
     else:
         payload["llm"] = getattr(llm, "name", None)
+        if _llm_fallback_reason(llm):
+            payload["error"] = (
+                f"Answers are quoting records verbatim: {_llm_fallback_reason(llm)}. "
+                f"Retrying every {LLM_RETRY_SECONDS:.0f}s."
+            )
         payload["embedder"] = {
             "name": getattr(embedder, "model_name", "?"),
             "dimensions": getattr(embedder, "dimensions", 0),
@@ -190,7 +356,8 @@ def status() -> dict[str, Any]:
             b["key"]: b["doc_count"] for b in aggs["aggregations"]["sources"]["buckets"]
         }
     except Exception as exc:
-        payload.setdefault("error", str(exc))
+        log.warning("index status failed: %s", exc)
+        payload.setdefault("error", _client_error(exc))
 
     return payload
 
@@ -215,7 +382,7 @@ def ask(request: AskRequest) -> StreamingResponse:
         # Same event shape as any other failure, so the UI shows the reason in
         # place of the answer instead of a generic "request rejected (500)".
         events: Iterator[dict[str, Any]] = iter([
-            {"type": "error", "code": "backend_unavailable", "message": str(exc)}
+            {"type": "error", "code": "backend_unavailable", "message": _client_error(exc)}
         ])
     else:
         events = answer_question_stream(
@@ -248,7 +415,8 @@ def search(request: SearchRequest) -> dict[str, Any]:
     try:
         es, embedder, _ = backends()
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        log.warning("backends unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail=_client_error(exc)) from exc
     clean = sanitize_query(request.query)
     if clean.is_empty:
         return {"query": "", "results": [], "warnings": clean.notes}
@@ -258,7 +426,7 @@ def search(request: SearchRequest) -> dict[str, Any]:
             es, clean.text, embedder, index=settings.index, k=request.k, tiers=request.tiers,
             community_share=request.community_weight,
         )
-    except EmbedderError as exc:
+    except (EmbedderError, SearchUnavailableError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {
         "query": clean.text,
@@ -272,6 +440,7 @@ def search(request: SearchRequest) -> dict[str, Any]:
                 "snippet": " ".join((h["_source"].get("text") or "").split())[:280],
                 "url": h["_source"].get("url"),
                 "date": h["_source"].get("date"),
+                "passed_date": h["_source"].get("passed_date"),
                 "status": h["_source"].get("status"),
                 "file_number": h["_source"].get("file_number"),
                 "score": h.get("_rrf_score"),

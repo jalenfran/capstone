@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from calendar import monthrange
 from typing import Any
 
@@ -107,18 +108,26 @@ _TO_RE = re.compile(r"\b(?:to|into)\b[:\s]+([A-Za-z0-9][A-Za-z0-9-]{0,12})", re.
 _FROM_RE = re.compile(r"\bfrom\b[:\s]+([A-Za-z0-9][A-Za-z0-9-]{0,12})", re.I)
 
 
+# How long a district vocabulary is trusted. Indexing runs in a separate CLI
+# process that cannot clear the API's cache, so an expiry is what lets a
+# running API pick up codes from a re-index.
+VOCABULARY_TTL_SECONDS = 300.0
+
+_vocabulary_cache: dict[tuple[int, str], tuple[float, frozenset[str]]] = {}
+
+
 def district_vocabulary(es, index: str) -> frozenset[str]:
     """Every district code that appears in the index, as uppercase strings.
 
-    Cheap (one terms aggregation) and cached per client+index, because it
-    changes only when the corpus is re-ingested.
+    Cheap (one terms aggregation) and cached per client+index for
+    VOCABULARY_TTL_SECONDS. A failed lookup is NOT cached: before, a first
+    lookup made while Elasticsearch was still starting stored an empty set for
+    the life of the API process, silently disabling "rezoned to X" filtering.
     """
-    cache: dict[tuple[int, str], frozenset[str]] = getattr(
-        district_vocabulary, "_cache", {}
-    )
     key = (id(es), index)
-    if key in cache:
-        return cache[key]
+    cached = _vocabulary_cache.get(key)
+    if cached and cached[0] > time.monotonic():
+        return cached[1]
 
     codes: set[str] = set()
     try:
@@ -135,12 +144,12 @@ def district_vocabulary(es, index: str) -> frozenset[str]:
                 codes.add(str(bucket["key"]).upper())
     except Exception as exc:
         # No attributes indexed yet, or ES unhappy. Degrade to "no filtering"
-        # rather than failing the search.
+        # for this question, and ask again next time.
         log.debug("district vocabulary unavailable: %s", exc)
+        return frozenset()
 
     result = frozenset(codes)
-    cache[key] = result
-    district_vocabulary._cache = cache  # type: ignore[attr-defined]
+    _vocabulary_cache[key] = (time.monotonic() + VOCABULARY_TTL_SECONDS, result)
     return result
 
 
