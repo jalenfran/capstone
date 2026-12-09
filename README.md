@@ -107,7 +107,7 @@ Nothing needs unzipping by hand. If you want to anyway,
 
 ```bash
 make setup && make up
-make fetch            # download every source to data/raw/  (~2.5 h)
+make fetch            # download every source to data/raw/  (several hours)
 make index            # ~15 min
 make corpus-export    # -> cite-columbus-corpus.tar.gz, upload it and update CORPUS_URL
 make dev
@@ -115,6 +115,11 @@ make dev
 
 `make fetch` is resumable and idempotent — re-running only pulls what is
 missing, so an interrupted fetch costs nothing.
+
+The zoning code is the one source it can't download: Municode blocks crawlers,
+so save Title 33 to `data/zoning/columbus-title-33-34.pdf` (and the city's
+Title 34 PDF to `data/zoning/columbus-title-34.pdf`) first. Without them,
+`make fetch` skips the zoning code and fetches everything else.
 
 ### Optional: local answer generation
 
@@ -349,7 +354,7 @@ either half.
 ## Quality
 
 ```bash
-make test    # 267 tests
+make test    # 396 tests
 make lint    # ruff + tsc + oxlint (warnings fail)
 make eval    # retrieval metrics
 ```
@@ -446,7 +451,7 @@ so you can override.
 | Changed chunking and want to see the effect | `make reindex` — offline, ~90s, no re-fetch |
 | `ModuleNotFoundError: cite` | `pip install -e ./server` — or just `make setup` |
 | `make setup` fails on `npm` | Node 18+ is required; `make setup` installs the web dependencies too |
-| `make corpus-import` says the archive is missing | Download it from the Drive link at the top, or pass `FILE=/path/to/cite-columbus-corpus.tar.gz`. Or run `make fetch` yourself (~2.5 h). |
+| `make corpus-import` says the archive is missing | Download it from the Drive link at the top, or pass `FILE=/path/to/cite-columbus-corpus.tar.gz`. Or run `make fetch` yourself (several hours). |
 | Answers say "no LLM configured" | Start Ollama, or set a cloud key in `.env`. `make status` shows what was detected. |
 | Ollama answers come back empty | You're on a thinking model without `think:false`. Handled in `llm.py`; check there if you swapped models. |
 | Citation links say "Invalid parameters" | Stale index from before the URL fix — re-run `make ingest`. |

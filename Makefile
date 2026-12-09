@@ -26,8 +26,8 @@ help:
 	@echo "  make down          stop Elasticsearch"
 	@echo ""
 	@echo "Data  (fetch = network -> data/raw/ ; index = data/raw/ -> Elasticsearch)"
-	@echo "  make fetch         download every source to data/raw/ (~75 min, once)"
-	@echo "  make corpus-download get the shared corpus and unpack it (~4 MB)"
+	@echo "  make fetch         download every source to data/raw/ (several hours, once)"
+	@echo "  make corpus-download get the shared corpus and unpack it (~10 MB)"
 	@echo "  make corpus-export   publish a new corpus snapshot for the team"
 	@echo "  make index         (re)build the search index from data/raw/ (fast)"
 	@echo "  make reindex       rebuild the index from scratch, offline"
@@ -57,7 +57,7 @@ setup: web-setup
 	$(PIP) install --upgrade pip
 	$(PIP) install -e "./server[dev]"
 	@echo ""
-	@echo "Installed. Next:  make up && make fetch && make index && make dev"
+	@echo "Installed. Next:  make up && make corpus-download && make index && make dev"
 
 web-setup:
 	cd web && npm install
@@ -82,8 +82,14 @@ fetch:
 	$(CITE) fetch --sources inspections --limit 5000
 	$(CITE) fetch --sources commissions
 	$(CITE) fetch --sources reddit   --subreddits Columbus OSU --limit 800
+	$(CITE) fetch --sources violations
+	@if [ -f data/zoning/columbus-title-33-34.pdf ]; then \
+		$(CITE) fetch --sources zoning_code; \
+	else \
+		echo "Skipping zoning_code: save Title 33 from Municode to data/zoning/columbus-title-33-34.pdf (see README)."; \
+	fi
 
-# The whole corpus compresses to ~4 MB, so the 2.5-hour fetch is a one-person
+# The whole corpus compresses to ~10 MB, so the slow fetch is a one-person
 # job: whoever runs it exports a snapshot and everyone else imports it.
 corpus-export:
 	@tar czf cite-columbus-corpus.tar.gz data/raw
@@ -122,7 +128,7 @@ corpus-import:
 		echo "  Easiest:  make corpus-download"; \
 		echo "  Or point at a file you already have:"; \
 		echo "    make corpus-import FILE=~/Downloads/cite-columbus-corpus.tar.gz"; \
-		echo "  Or fetch everything from source (~30 min):  make fetch"; \
+		echo "  Or fetch everything from source (several hours):  make fetch"; \
 		exit 1; \
 	fi; \
 	echo "Unpacking $$f"; \
